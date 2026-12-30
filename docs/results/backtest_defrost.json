@@ -1,0 +1,301 @@
+{
+  "nguon": "data/december_2026 (dữ liệu mô phỏng)",
+  "chon_tham_so": [
+    "2026-12-08",
+    "2026-12-16"
+  ],
+  "danh_gia": [
+    "2026-12-17",
+    "2026-12-31"
+  ],
+  "ghi_chu_tieu_chi": "Tiêu chí chọn mức đệm đã đổi sau khi xem kết quả đánh giá, nên phần đánh giá không còn độc lập hoàn toàn.",
+  "bang_chon_muc_dem": [
+    {
+      "buffer": 0.0,
+      "du_kg": 36.0,
+      "hong_kg": 25.2,
+      "thieu_kg": 33.6,
+      "luot_thieu": 13,
+      "so_luot": 36,
+      "chi_phi_trieu": 18.31
+    },
+    {
+      "buffer": 0.025,
+      "du_kg": 63.1,
+      "hong_kg": 44.2,
+      "thieu_kg": 15.5,
+      "luot_thieu": 5,
+      "so_luot": 36,
+      "chi_phi_trieu": 15.6
+    },
+    {
+      "buffer": 0.05,
+      "du_kg": 99.6,
+      "hong_kg": 69.7,
+      "thieu_kg": 6.7,
+      "luot_thieu": 4,
+      "so_luot": 36,
+      "chi_phi_trieu": 17.88
+    },
+    {
+      "buffer": 0.075,
+      "du_kg": 140.0,
+      "hong_kg": 98.0,
+      "thieu_kg": 1.8,
+      "luot_thieu": 2,
+      "so_luot": 36,
+      "chi_phi_trieu": 22.24
+    },
+    {
+      "buffer": 0.1,
+      "du_kg": 183.5,
+      "hong_kg": 128.5,
+      "thieu_kg": 0.0,
+      "luot_thieu": 0,
+      "so_luot": 36,
+      "chi_phi_trieu": 28.26
+    },
+    {
+      "buffer": 0.15,
+      "du_kg": 274.1,
+      "hong_kg": 191.9,
+      "thieu_kg": 0.0,
+      "luot_thieu": 0,
+      "so_luot": 36,
+      "chi_phi_trieu": 42.21
+    }
+  ],
+  "ty_le_pha_1": 0.75,
+  "muc_dem": 0.1,
+  "ty_le_hong_chung": 0.7,
+  "ngay_thuong_va_cuoi_tuan": {
+    "Cố định theo mức cao (P95 cùng loại ngày)": {
+      "du_kg": 1009.4,
+      "hong_kg": 706.6,
+      "thieu_kg": 25.4,
+      "luot_thieu": 4,
+      "so_luot": 48,
+      "chi_phi_trieu": 165.1
+    },
+    "Cố định theo trung bình cùng loại ngày": {
+      "du_kg": 195.8,
+      "hong_kg": 137.0,
+      "thieu_kg": 202.1,
+      "luot_thieu": 18,
+      "so_luot": 48,
+      "chi_phi_trieu": 106.93
+    },
+    "1 pha, dự báo sáng, đệm 10.0%": {
+      "du_kg": 242.6,
+      "hong_kg": 169.8,
+      "thieu_kg": 0.5,
+      "luot_thieu": 0,
+      "so_luot": 48,
+      "chi_phi_trieu": 37.54
+    },
+    "2 pha, sáng 75%, đệm 10.0% (đang dùng)": {
+      "du_kg": 250.5,
+      "hong_kg": 175.4,
+      "thieu_kg": 0.0,
+      "luot_thieu": 0,
+      "so_luot": 48,
+      "chi_phi_trieu": 38.58
+    }
+  },
+  "ngay_le": {
+    "Cố định theo mức cao (P95 cùng loại ngày)": {
+      "du_kg": 117.5,
+      "hong_kg": 82.2,
+      "thieu_kg": 61.8,
+      "luot_thieu": 5,
+      "so_luot": 12,
+      "chi_phi_trieu": 41.59
+    },
+    "Cố định theo trung bình cùng loại ngày": {
+      "du_kg": 64.9,
+      "hong_kg": 45.4,
+      "thieu_kg": 155.1,
+      "luot_thieu": 8,
+      "so_luot": 12,
+      "chi_phi_trieu": 68.94
+    },
+    "1 pha, dự báo sáng, đệm 10.0%": {
+      "du_kg": 128.5,
+      "hong_kg": 89.9,
+      "thieu_kg": 7.8,
+      "luot_thieu": 2,
+      "so_luot": 12,
+      "chi_phi_trieu": 22.76
+    },
+    "2 pha, sáng 75%, đệm 10.0% (đang dùng)": {
+      "du_kg": 126.4,
+      "hong_kg": 88.5,
+      "thieu_kg": 6.2,
+      "luot_thieu": 1,
+      "so_luot": 12,
+      "chi_phi_trieu": 21.83
+    }
+  },
+  "sai_so_khach_mape_pct": {
+    "du_bao_sang": 4.9,
+    "du_bao_15h": 4.7
+  },
+  "do_nhay_ty_le_pha_1": [
+    {
+      "ratio": 0.5,
+      "du_kg": 250.5,
+      "hong_kg": 175.4,
+      "thieu_kg": 4.4,
+      "luot_thieu": 3,
+      "so_luot": 48,
+      "chi_phi_trieu": 40.25
+    },
+    {
+      "ratio": 0.55,
+      "du_kg": 250.5,
+      "hong_kg": 175.4,
+      "thieu_kg": 0.0,
+      "luot_thieu": 0,
+      "so_luot": 48,
+      "chi_phi_trieu": 38.58
+    },
+    {
+      "ratio": 0.6,
+      "du_kg": 250.5,
+      "hong_kg": 175.4,
+      "thieu_kg": 0.0,
+      "luot_thieu": 0,
+      "so_luot": 48,
+      "chi_phi_trieu": 38.58
+    },
+    {
+      "ratio": 0.65,
+      "du_kg": 250.5,
+      "hong_kg": 175.4,
+      "thieu_kg": 0.0,
+      "luot_thieu": 0,
+      "so_luot": 48,
+      "chi_phi_trieu": 38.58
+    },
+    {
+      "ratio": 0.7,
+      "du_kg": 250.5,
+      "hong_kg": 175.4,
+      "thieu_kg": 0.0,
+      "luot_thieu": 0,
+      "so_luot": 48,
+      "chi_phi_trieu": 38.58
+    },
+    {
+      "ratio": 0.75,
+      "du_kg": 250.5,
+      "hong_kg": 175.4,
+      "thieu_kg": 0.0,
+      "luot_thieu": 0,
+      "so_luot": 48,
+      "chi_phi_trieu": 38.58
+    },
+    {
+      "ratio": 0.8,
+      "du_kg": 250.5,
+      "hong_kg": 175.4,
+      "thieu_kg": 0.0,
+      "luot_thieu": 0,
+      "so_luot": 48,
+      "chi_phi_trieu": 38.58
+    },
+    {
+      "ratio": 0.85,
+      "du_kg": 250.5,
+      "hong_kg": 175.4,
+      "thieu_kg": 0.0,
+      "luot_thieu": 0,
+      "so_luot": 48,
+      "chi_phi_trieu": 38.58
+    },
+    {
+      "ratio": 0.9,
+      "du_kg": 250.5,
+      "hong_kg": 175.4,
+      "thieu_kg": 0.0,
+      "luot_thieu": 0,
+      "so_luot": 48,
+      "chi_phi_trieu": 38.58
+    },
+    {
+      "ratio": 0.95,
+      "du_kg": 250.5,
+      "hong_kg": 175.4,
+      "thieu_kg": 0.0,
+      "luot_thieu": 0,
+      "so_luot": 48,
+      "chi_phi_trieu": 38.58
+    },
+    {
+      "ratio": 1.0,
+      "du_kg": 250.5,
+      "hong_kg": 175.4,
+      "thieu_kg": 0.0,
+      "luot_thieu": 0,
+      "so_luot": 48,
+      "chi_phi_trieu": 38.58
+    }
+  ],
+  "do_nhay_muc_dem": [
+    {
+      "buffer": 0.0,
+      "du_kg": 59.6,
+      "hong_kg": 41.7,
+      "thieu_kg": 62.9,
+      "luot_thieu": 21,
+      "so_luot": 48,
+      "chi_phi_trieu": 33.07
+    },
+    {
+      "buffer": 0.025,
+      "du_kg": 94.2,
+      "hong_kg": 65.9,
+      "thieu_kg": 34.0,
+      "luot_thieu": 15,
+      "so_luot": 48,
+      "chi_phi_trieu": 27.42
+    },
+    {
+      "buffer": 0.05,
+      "du_kg": 137.1,
+      "hong_kg": 96.0,
+      "thieu_kg": 13.5,
+      "luot_thieu": 7,
+      "so_luot": 48,
+      "chi_phi_trieu": 26.23
+    },
+    {
+      "buffer": 0.075,
+      "du_kg": 190.1,
+      "hong_kg": 133.1,
+      "thieu_kg": 3.0,
+      "luot_thieu": 3,
+      "so_luot": 48,
+      "chi_phi_trieu": 30.42
+    },
+    {
+      "buffer": 0.1,
+      "du_kg": 250.5,
+      "hong_kg": 175.4,
+      "thieu_kg": 0.0,
+      "luot_thieu": 0,
+      "so_luot": 48,
+      "chi_phi_trieu": 38.58
+    },
+    {
+      "buffer": 0.15,
+      "du_kg": 377.4,
+      "hong_kg": 264.2,
+      "thieu_kg": 0.0,
+      "luot_thieu": 0,
+      "so_luot": 48,
+      "chi_phi_trieu": 58.12
+    }
+  ],
+  "giam_du_so_voi_P95_pct": 75.2
+}

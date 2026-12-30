@@ -1,0 +1,122 @@
+{
+  "_ghi_chu": "Giá, quy cách của 15 mặt hàng đặt Bếp Trung Tâm. 35002968: danh mục tính theo KG, can đóng 5 lít; tạm coi 1 lít = 1 kg, cần xác nhận.",
+  "extraItems": [
+    {
+      "sku": "NVL-BO-01",
+      "name": "Ba chỉ bò Mỹ cuộn nướng",
+      "group": "THỊT BÒ SƠ CHẾ",
+      "type": "Prep",
+      "uom": "KG",
+      "rate_per_pax": 0.05,
+      "substitute": "",
+      "note": "Định mức 0,05 kg/khách theo data/december_2026"
+    }
+  ],
+  "keyItems": [
+    {
+      "sku": "NVL-BO-01",
+      "cost": 185000,
+      "pkg": "Túi hút chân không (5 kg)",
+      "pkgSize": 5,
+      "pkgUnit": "túi"
+    },
+    {
+      "sku": "35001769",
+      "cost": 320000,
+      "pkg": "Túi hút chân không (5 kg)",
+      "pkgSize": 5,
+      "pkgUnit": "túi"
+    },
+    {
+      "sku": "35001491",
+      "cost": 295000,
+      "pkg": "Túi hút chân không (5 kg)",
+      "pkgSize": 5,
+      "pkgUnit": "túi"
+    },
+    {
+      "sku": "35002978",
+      "cost": 260000,
+      "pkg": "Túi hút chân không (5 kg)",
+      "pkgSize": 5,
+      "pkgUnit": "túi"
+    },
+    {
+      "sku": "35001994",
+      "cost": 168000,
+      "pkg": "Túi hút chân không (5 kg)",
+      "pkgSize": 5,
+      "pkgUnit": "túi"
+    },
+    {
+      "sku": "10001139",
+      "cost": 175000,
+      "pkg": "Túi hút chân không (5 kg)",
+      "pkgSize": 5,
+      "pkgUnit": "túi"
+    },
+    {
+      "sku": "10007108",
+      "cost": 195000,
+      "pkg": "Túi cấp đông (3 kg)",
+      "pkgSize": 3,
+      "pkgUnit": "túi"
+    },
+    {
+      "sku": "35002968",
+      "cost": 48000,
+      "pkg": "Can tiêu chuẩn (5 Lít)",
+      "pkgSize": 5,
+      "pkgUnit": "can"
+    },
+    {
+      "sku": "10009804",
+      "cost": 42000,
+      "pkg": "Thùng nhựa (10 kg)",
+      "pkgSize": 10,
+      "pkgUnit": "thùng"
+    },
+    {
+      "sku": "10001236",
+      "cost": 3200,
+      "pkg": "Vỉ nhựa (30 quả)",
+      "pkgSize": 30,
+      "pkgUnit": "vỉ"
+    },
+    {
+      "sku": "10011828",
+      "cost": 165000,
+      "pkg": "Gói nguyên (1 kg)",
+      "pkgSize": 1,
+      "pkgUnit": "gói"
+    },
+    {
+      "sku": "NL-01",
+      "cost": 18000,
+      "pkg": "Thùng carton (10 kg)",
+      "pkgSize": 10,
+      "pkgUnit": "thùng"
+    },
+    {
+      "sku": "NL-02",
+      "cost": 2500,
+      "pkg": "Thùng (60 cốc)",
+      "pkgSize": 60,
+      "pkgUnit": "thùng"
+    },
+    {
+      "sku": "DU-13",
+      "cost": 16500,
+      "pkg": "Thùng (24 lon)",
+      "pkgSize": 24,
+      "pkgUnit": "thùng"
+    },
+    {
+      "sku": "DU-17",
+      "cost": 42000,
+      "pkg": "Thùng (20 chai)",
+      "pkgSize": 20,
+      "pkgUnit": "thùng"
+    }
+  ]
+}

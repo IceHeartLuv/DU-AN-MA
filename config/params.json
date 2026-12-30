@@ -1,0 +1,218 @@
+{
+  "_ghi_chu": "Nguồn tham số DUY NHẤT của app, máy chủ và script phân tích. Mục 'forecast' và 'defrost' do analytics_engine/fit_parameters.py tính từ data/december_2026 (dữ liệu mô phỏng); các mục khác sửa tay.",
+  "outlets": [
+    {
+      "code": "CN1",
+      "label": "CN1 (Hoàn Kiếm)",
+      "fullName": "CN1 (Hoàn Kiếm / Trung tâm)",
+      "type": "BRANCH"
+    },
+    {
+      "code": "CN2",
+      "label": "CN2 (Cầu Giấy)",
+      "fullName": "CN2 (Cầu Giấy / Phố ẩm thực)",
+      "type": "BRANCH"
+    },
+    {
+      "code": "CN3",
+      "label": "CN3 (Đống Đa)",
+      "fullName": "CN3 (Đống Đa / Văn phòng)",
+      "type": "BRANCH"
+    },
+    {
+      "code": "CN4",
+      "label": "CN4 (Hà Đông)",
+      "fullName": "CN4 (Hà Đông / Dân cư)",
+      "type": "BRANCH"
+    },
+    {
+      "code": "CK",
+      "label": "Bếp Trung Tâm",
+      "fullName": "Bếp Trung Tâm (Central Commissary)",
+      "type": "CENTRAL_KITCHEN"
+    }
+  ],
+  "stations": {
+    "STATION_MEAT": {
+      "title": "🥩 Bếp Thịt & Hải Sản",
+      "color": "#ff7875",
+      "groups": [
+        "THỊT BÒ SƠ CHẾ",
+        "THỊT HEO & GÀ",
+        "HẢI SẢN",
+        "SỐT TẨM ƯỚP THỊT"
+      ]
+    },
+    "STATION_HOT": {
+      "title": "🍲 Bếp Nóng & Lẩu",
+      "color": "#fa8c16",
+      "groups": [
+        "TINH BỘT & MÓN NÓNG",
+        "GIA VỊ & CỐT LẨU"
+      ]
+    },
+    "STATION_COLD": {
+      "title": "🥗 Bếp Lạnh & Panchan",
+      "color": "#52c41a",
+      "groups": [
+        "RAU-CỦ-NẤM",
+        "PANCHAN & SALAD",
+        "SỐT CHẤM & SALAD"
+      ]
+    },
+    "STATION_BAR": {
+      "title": "🍹 Quầy Bar & Tráng Miệng",
+      "color": "#13c2c2",
+      "groups": [
+        "ĐỒ UỐNG LON & CHAI",
+        "ĐỒ UỐNG & PHA CHẾ",
+        "TRÁI CÂY & TRÁNG MIỆNG"
+      ]
+    },
+    "STATION_FLOOR": {
+      "title": "🔥 Khu Than, Vỉ & Phục Vụ Sảnh",
+      "color": "#f97316",
+      "groups": [
+        "NHIÊN LIỆU & CHẤT ĐỐT",
+        "CCDC BÀN NƯỚNG & SẢNH",
+        "BAO BÌ & TIÊU HAO"
+      ]
+    },
+    "STATION_STEWARD": {
+      "title": "🧼 Khu Rửa Bát & Vệ Sinh",
+      "color": "#38bdf8",
+      "groups": [
+        "HÓA CHẤT & VỆ SINH"
+      ]
+    },
+    "STATION_CHEF": {
+      "title": "👨‍🍳 Tổng Bếp Trưởng & Quản Lý",
+      "color": "#faad14",
+      "groups": "ALL",
+      "manager": true
+    }
+  },
+  "capacity": {
+    "base": {
+      "tables": 18,
+      "seats": 88
+    },
+    "full": {
+      "tables": 24,
+      "seats": 118
+    },
+    "openZoneC": {
+      "minBooked": 50,
+      "minGroup": 20
+    },
+    "turnRate": {
+      "weekday": 1.7,
+      "weekdayLargeGroup": 2.2,
+      "weekend": 2.5,
+      "holiday": 2.8
+    },
+    "largeGroupPax": 30,
+    "paxPerTable": 3.6
+  },
+  "holidays": {
+    "01-01": "Tết Dương Lịch",
+    "02-14": "Valentine (14/2)",
+    "03-08": "Quốc Tế Phụ Nữ (8/3)",
+    "04-30": "Giải Phóng Miền Nam (30/4)",
+    "05-01": "Quốc Tế Lao Động (1/5)",
+    "09-02": "Quốc Khánh (2/9)",
+    "10-20": "Phụ Nữ Việt Nam (20/10)",
+    "12-24": "Đêm Giáng Sinh (24/12)",
+    "12-25": "Ngày Giáng Sinh (25/12)",
+    "12-31": "Đêm Giao Thừa (31/12)"
+  },
+  "forecast": {
+    "_nguon": "data/december_2026 (mô phỏng), 01-31/12/2026. Lễ chỉ có 3 ngày: độ tin cậy thấp.",
+    "classes": {
+      "holiday": {
+        "a": 21.292,
+        "b": 1.2875,
+        "noShow": 0.0503,
+        "meanWalkIn": 130.1,
+        "meanRetailTotal": 210.3,
+        "minBooked": 68,
+        "days": 3,
+        "rows": 12
+      },
+      "weekday": {
+        "a": 10.033,
+        "b": 0.6928,
+        "noShow": 0.0703,
+        "meanWalkIn": 40.6,
+        "meanRetailTotal": 81.2,
+        "minBooked": 37,
+        "days": 20,
+        "rows": 80
+      },
+      "weekend": {
+        "a": 3.22,
+        "b": 1.4074,
+        "noShow": 0.0565,
+        "meanWalkIn": 92.8,
+        "meanRetailTotal": 152.9,
+        "minBooked": 47,
+        "days": 8,
+        "rows": 32
+      }
+    },
+    "groupShowRate": 0.98,
+    "bookingProgress": {
+      "morning": 0.35,
+      "afternoon": 0.952,
+      "final": 1.0
+    }
+  },
+  "defrost": {
+    "meatGroups": [
+      "THỊT BÒ SƠ CHẾ",
+      "THỊT HEO & GÀ",
+      "HẢI SẢN"
+    ],
+    "phase1Ratio": 0.75,
+    "buffer": 0.1,
+    "_nguon": "analytics_engine/backtest_defrost.py"
+  },
+  "alcohol": {
+    "skus": [
+      "DU-13",
+      "DU-17"
+    ],
+    "boost": {
+      "weekday": 1.0,
+      "weekend": 0.99,
+      "holiday": 1.45,
+      "largeGroup": 1.27,
+      "largeGroupMin": 40
+    }
+  },
+  "grillChangesPerTable": 3.5,
+  "safetyStockRatio": {
+    "_ghi_chu": "Tồn an toàn = tỷ lệ x nhu cầu một ngày. Giả định vận hành, chưa tính từ dữ liệu thật.",
+    "THỊT BÒ SƠ CHẾ": 0.3,
+    "THỊT HEO & GÀ": 0.3,
+    "HẢI SẢN": 0.25,
+    "SỐT TẨM ƯỚP THỊT": 0.5,
+    "PANCHAN & SALAD": 0.4,
+    "TINH BỘT & MÓN NÓNG": 0.4,
+    "NHIÊN LIỆU & CHẤT ĐỐT": 1.0,
+    "ĐỒ UỐNG LON & CHAI": 1.0,
+    "default": 0.5
+  },
+  "calibration": {
+    "alpha": 0.3,
+    "minSamples": 7,
+    "maxStep": 0.1
+  },
+  "costs": {
+    "_ghi_chu": "Giả định dùng trong thí nghiệm rã đông.",
+    "meatVndPerKg": 220000,
+    "shortageVndPerKg": 380000,
+    "spoilRate": 0.7
+  },
+  "syncIntervalMinutes": 5
+}

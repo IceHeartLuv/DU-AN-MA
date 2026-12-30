@@ -7,7 +7,6 @@ BENCHMARK & HIỆU CHỈNH THAM SỐ MÔ HÌNH K-BBQ ERP DỰA TRÊN BỘ DỮ L
   3. Tham số hiện hành trong build_app_js.py (Header KPI, Tab 1, Tab 2, Tab 5)
 """
 import os
-import shutil
 import numpy as np
 import pandas as pd
 import matplotlib
@@ -20,9 +19,7 @@ plt.rcParams['axes.unicode_minus'] = False
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.abspath(os.path.join(BASE_DIR, '..', 'data'))
 FIG_DIR = os.path.abspath(os.path.join(BASE_DIR, '..', 'docs', 'figures'))
-ART_DIR = r'C:\Users\ADMIN\.gemini\antigravity\brain\a737dcd5-5ea8-4210-bcde-1f3ead28cfed'
 os.makedirs(FIG_DIR, exist_ok=True)
-os.makedirs(ART_DIR, exist_ok=True)
 
 # 1. ĐỌC DỮ LIỆU THỰC TẾ TỪ EXCEL
 df_erp = pd.read_excel(os.path.join(DATA_DIR, 'Danh_Muc_NVL_Chuan_ERP.xlsx'))
@@ -193,8 +190,6 @@ ax3.legend(loc='upper right', fontsize=7.2)
 
 plt.tight_layout()
 p_fig = os.path.join(FIG_DIR, 'fig6_parameter_benchmark.png')
-p_art = os.path.join(ART_DIR, 'fig6_parameter_benchmark.png')
 fig.savefig(p_fig, dpi=220, bbox_inches='tight', facecolor='white')
-shutil.copyfile(p_fig, p_art)
 plt.close(fig)
 print(f"\nSaved benchmark chart: {p_fig} ({os.path.getsize(p_fig)} bytes)")
