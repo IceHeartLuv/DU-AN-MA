@@ -1,0 +1,7 @@
+# Python cache & temporary files
+__pycache__/
+*.py[cod]
+*$py.class
+*.log
+.DS_Store
+Thumbs.db
