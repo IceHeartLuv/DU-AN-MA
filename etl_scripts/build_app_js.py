@@ -157,11 +157,12 @@ document.addEventListener('DOMContentLoaded', () => {
     detectBranchFromUrl();
     calculateAndRender();
     pullStateFromBackend();
-    // Tự động đồng bộ dữ liệu thời gian thực giữa các cổng (:8000, :8001..:8004) mỗi 5 giây
+    // Tự động đồng bộ dữ liệu giữa các cổng (:8000, :8001..:8004) định kỳ 30 phút/lần (1.800.000 ms)
+    const AUTO_SYNC_INTERVAL_MS = 30 * 60 * 1000;
     setInterval(() => {
         if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
         pullStateFromBackend(true);
-    }, 5000);
+    }, AUTO_SYNC_INTERVAL_MS);
 });
 
 // ==========================================================================
@@ -685,7 +686,8 @@ function calculateAndRender() {
     let estimatedPax = retailEstimatedPax + groupActualPax;
         
     let finalPax = Math.min(Math.round(estimatedPax), maxPaxCapacity);
-    let tablesServed = Math.min(Math.round(finalPax / 4.2), Math.round(activeTables * turnRate));
+    // Đã hiệu chỉnh theo Benchmark dữ liệu 30 ngày: trung bình 3.6 khách/bàn (thay cho 4.2 cũ)
+    let tablesServed = Math.min(Math.round(finalPax / 3.6), Math.round(activeTables * turnRate));
 
     // Cập nhật DOM mặt bằng
     document.getElementById('activeSeats').textContent = activeSeats;
@@ -715,8 +717,8 @@ function calculateAndRender() {
     document.getElementById('paxProgress').style.width = `${paxPct}%`;
     document.getElementById('kpiPaxNote').textContent = `Tỷ lệ tải: ${paxPct}% (${triggerC ? 'Khu C đã mở' : 'Chỉ mở Khu A+B'})`;
 
-    // Thịt nướng rã đông
-    const totalMeat = Math.round(finalPax * 0.56 * 10) / 10;
+    // Thịt nướng rã đông (Đã hiệu chỉnh theo Benchmark dữ liệu 30 ngày: 0.48 kg/khách thay cho 0.56 cũ)
+    const totalMeat = Math.round(finalPax * 0.48 * 10) / 10;
     const p1Meat = Math.round(totalMeat * 0.75 * 10) / 10;
     const p2Meat = Math.round((totalMeat - p1Meat) * 10) / 10;
     document.getElementById('kpiMeatTotal').textContent = totalMeat.toFixed(1);
@@ -914,8 +916,8 @@ function syncKpiWithOverrides() {
     const finalPax = currentCalculation.finalPax;
     const overrides = loadOverrides();
 
-    // Tính nền tảng thịt rã đông theo công thức gốc
-    const baseMeatTotal = Math.round(finalPax * 0.56 * 10) / 10;
+    // Tính nền tảng thịt rã đông theo công thức gốc đã hiệu chỉnh Benchmark (0.48 kg/khách)
+    const baseMeatTotal = Math.round(finalPax * 0.48 * 10) / 10;
     const baseP1Meat = Math.round(baseMeatTotal * 0.75 * 10) / 10;
     const baseP2Meat = Math.round((baseMeatTotal - baseP1Meat) * 10) / 10;
 
@@ -1206,8 +1208,8 @@ const KEY_CK_ITEMS = [
     { sku: '10009804', name: 'Kim Chi Cải Thảo Nhập Khẩu', uom: 'kg', isInt: false, cost: 42000, rate: 0.1220, pkg: 'Thùng nhựa (10 kg)', pkgSize: 10, pkgUnit: 'thùng' },
     { sku: '10001236', name: 'Trứng gà tươi', uom: 'quả', isInt: true, cost: 3200, rate: 0.4634, pkg: 'Vỉ nhựa (30 quả)', pkgSize: 30, pkgUnit: 'vỉ' },
     { sku: '10011828', name: 'Phô mai bào Mozzarella 1kg', uom: 'kg', isInt: false, cost: 165000, rate: 0.0132, pkg: 'Gói nguyên (1 kg)', pkgSize: 1, pkgUnit: 'gói' },
-    { sku: 'NL-01', name: 'Than mùn cưa ép không khói', uom: 'kg', isInt: false, cost: 18000, rate: 0.1800, pkg: 'Thùng carton (10 kg)', pkgSize: 10, pkgUnit: 'thùng' },
-    { sku: 'NL-02', name: 'Cồn thạch không khói', uom: 'cốc', isInt: true, cost: 2500, rate: 0.3500, pkg: 'Thùng (60 cốc)', pkgSize: 60, pkgUnit: 'thùng' },
+    { sku: 'NL-01', name: 'Than mùn cưa ép không khói', uom: 'kg', isInt: false, cost: 18000, rate: 0.1250, pkg: 'Thùng carton (10 kg)', pkgSize: 10, pkgUnit: 'thùng' },
+    { sku: 'NL-02', name: 'Cồn thạch không khói', uom: 'cốc', isInt: true, cost: 2500, rate: 0.4200, pkg: 'Thùng (60 cốc)', pkgSize: 60, pkgUnit: 'thùng' },
     { sku: 'DU-13', name: 'Bia Tiger Bạc', uom: 'lon', isInt: true, cost: 16500, rate: 0.6500, pkg: 'Thùng (24 lon)', pkgSize: 24, pkgUnit: 'thùng' },
     { sku: 'DU-17', name: 'Rượu Soju HIM trái cây', uom: 'chai', isInt: true, cost: 42000, rate: 0.1400, pkg: 'Thùng (20 chai)', pkgSize: 20, pkgUnit: 'thùng' }
 ];

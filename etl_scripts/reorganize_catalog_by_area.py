@@ -133,8 +133,8 @@ EXTRA_ITEMS = [
     {"group": "ĐỒ UỐNG LON & CHAI", "sku": "DU-18", "name": "Rượu Soju HIM truyền thống (360ml)", "type": "Prep", "uom": "CHAI", "rate_per_pax": 0.0900, "substitute": "Rượu Soju HIM trái cây", "note": "Thùng 20 chai • Min SS: 10 thùng • Ướp lạnh 4°C"},
 
     # 5A. NHIÊN LIỆU & CHẤT ĐỐT (Khu Than, Vỉ & Phục Vụ Sảnh)
-    {"group": "NHIÊN LIỆU & CHẤT ĐỐT", "sku": "NL-01", "name": "Than mùn cưa ép không khói", "type": "Prep", "uom": "KG", "rate_per_pax": 0.1071, "substitute": "", "note": "0.45 kg/bàn • Thùng carton 10kg • Khu lò ủ than"},
-    {"group": "NHIÊN LIỆU & CHẤT ĐỐT", "sku": "NL-02", "name": "Cồn thạch không khói (Mồi than)", "type": "Prep", "uom": "CỐC", "rate_per_pax": 0.3500, "substitute": "", "note": "1.5 cốc/bàn • Thùng 60 cốc • Khu lò ủ than"},
+    {"group": "NHIÊN LIỆU & CHẤT ĐỐT", "sku": "NL-01", "name": "Than mùn cưa ép không khói", "type": "Prep", "uom": "KG", "rate_per_pax": 0.1250, "substitute": "", "note": "0.45 kg/bàn (3.6 khách/bàn) • Thùng carton 10kg • Đã hiệu chỉnh theo Benchmark"},
+    {"group": "NHIÊN LIỆU & CHẤT ĐỐT", "sku": "NL-02", "name": "Cồn thạch không khói (Mồi than)", "type": "Prep", "uom": "CỐC", "rate_per_pax": 0.4200, "substitute": "", "note": "1.5 cốc/bàn (3.6 khách/bàn) • Thùng 60 cốc • Đã hiệu chỉnh theo Benchmark"},
     {"group": "NHIÊN LIỆU & CHẤT ĐỐT", "sku": "NL-03", "name": "Bình gas mini du lịch (Bếp lẩu)", "type": "Prep", "uom": "BÌNH", "rate_per_pax": 0.0450, "substitute": "", "note": "0.2 bình/nồi lẩu • Thùng 28 bình"},
     {"group": "NHIÊN LIỆU & CHẤT ĐỐT", "sku": "NL-04", "name": "Súng khò gas công nghiệp", "type": "Tồn NVL", "uom": "CHIẾC", "rate_per_pax": 0.0000, "substitute": "", "note": "CCDC nhóm than tại khu lò ủ • Min SS: 2 chiếc"},
 
@@ -178,9 +178,13 @@ def main():
     records = []
     existing_skus = set()
 
-    # Cập nhật lại group cho DU-13 & DU-17 nếu đã tồn tại từ lần chạy trước
+    # Cập nhật lại group & rate đã hiệu chỉnh theo Benchmark cho các SKU đã tồn tại
     SKU_GROUP_OVERRIDE['DU-13'] = 'ĐỒ UỐNG LON & CHAI'
     SKU_GROUP_OVERRIDE['DU-17'] = 'ĐỒ UỐNG LON & CHAI'
+    BENCHMARK_RATE_CALIBRATION = {
+        'NL-01': 0.1250,
+        'NL-02': 0.4200,
+    }
 
     for _, r in df.iterrows():
         sku = str(r['sku'])
@@ -199,7 +203,7 @@ def main():
             'name': name,
             'type': str(r['type']).strip(),
             'uom': str(r['uom']).strip().upper(),
-            'rate_per_pax': float(r['rate_per_pax']),
+            'rate_per_pax': float(BENCHMARK_RATE_CALIBRATION.get(sku, r['rate_per_pax'])),
             'substitute': str(r['substitute']).strip(),
             'note': str(r['note']).strip(),
         })
@@ -254,6 +258,7 @@ def main():
                     item_group = excluded.item_group,
                     item_type = excluded.item_type,
                     uom = excluded.uom,
+                    rate_per_pax = excluded.rate_per_pax,
                     substitute = excluded.substitute,
                     note = excluded.note
             """, (

@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Bộ Câu Hỏi &amp; Hướng Dẫn Trả Lời Bảo Vệ Đồ Án Project 1 (K-BBQ Smart Kitchen ERP)</title>
+    <style>
+        @page {
+            size: A4 portrait;
+            margin: 13mm 15mm 13mm 18mm;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: "Times New Roman", Times, serif;
+            font-size: 11.2pt;
+            line-height: 1.38;
+            color: #111827;
+            margin: 0;
+            padding: 0;
+            background: #ffffff;
+        }
+        .header-bar {
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1.5px solid #0f172a;
+            padding-bottom: 5px;
+            margin-bottom: 10px;
+            font-size: 10pt;
+        }
+        .title-block {
+            text-align: center;
+            background: #f8fafc;
+            border: 1.5px solid #1e293b;
+            border-radius: 4px;
+            padding: 10px 14px;
+            margin-bottom: 12px;
+        }
+        .title-block h1 {
+            font-size: 14.5pt;
+            margin: 0 0 4px 0;
+            color: #0f172a;
+            text-transform: uppercase;
+        }
+        .title-block p {
+            margin: 2px 0;
+            font-size: 10.8pt;
+            color: #334155;
+            text-align: center;
+        }
+        h2 {
+            font-size: 11.8pt;
+            text-transform: uppercase;
+            color: #ffffff;
+            background: #1e293b;
+            padding: 5px 10px;
+            margin: 12px 0 8px 0;
+            border-radius: 3px;
+            page-break-after: avoid;
+        }
+        .qa-card {
+            border: 1px solid #cbd5e1;
+            border-left: 4px solid #0284c7;
+            border-radius: 4px;
+            padding: 7px 10px;
+            margin-bottom: 7px;
+            background: #ffffff;
+            page-break-inside: avoid;
+        }
+        .qa-card.new-q {
+            border-left-color: #7c3aed;
+        }
+        .qa-q {
+            font-weight: bold;
+            color: #0f172a;
+            font-size: 11.2pt;
+            margin-bottom: 4px;
+        }
+        .qa-q .q-badge {
+            display: inline-block;
+            background: #e11d48;
+            color: #ffffff;
+            font-size: 9pt;
+            padding: 1px 6px;
+            border-radius: 3px;
+            margin-right: 5px;
+            vertical-align: middle;
+        }
+        .qa-card.new-q .qa-q .q-badge {
+            background: #7c3aed;
+        }
+        .qa-intent {
+            font-size: 10.2pt;
+            font-style: italic;
+            color: #475569;
+            margin-bottom: 5px;
+            background: #f8fafc;
+            padding: 3px 7px;
+            border-radius: 3px;
+        }
+        .qa-ans {
+            margin: 0;
+            text-align: justify;
+        }
+        .qa-ans ul, .qa-ans ol {
+            margin: 3px 0 3px 18px;
+            padding: 0;
+        }
+        .qa-ans li {
+            margin-bottom: 2px;
+        }
+        .qa-code {
+            margin-top: 5px;
+            font-size: 9.8pt;
+            color: #0369a1;
+            font-family: "Courier New", Courier, monospace;
+            background: #f0f9ff;
+            padding: 2px 6px;
+            border-radius: 3px;
+            display: inline-block;
+        }
+        .golden-box {
+            background: #fffbeb;
+            border: 1.5px solid #f59e0b;
+            border-radius: 4px;
+            padding: 8px 12px;
+            margin-bottom: 10px;
+            page-break-inside: avoid;
+        }
+        .golden-box h3 {
+            margin: 0 0 5px 0;
+            color: #b45309;
+            font-size: 11.5pt;
+            text-transform: uppercase;
+        }
+        .golden-box ul {
+            margin: 3px 0 0 18px;
+            padding: 0;
+        }
+        .golden-box li {
+            margin-bottom: 3px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 6px 0 10px 0;
+            font-size: 10pt;
+            page-break-inside: avoid;
+        }
+        th, td {
+            border: 1px solid #475569;
+            padding: 4px 6px;
+            vertical-align: middle;
+        }
+        th {
+            background: #e2e8f0;
+            font-weight: bold;
+            text-align: center;
+        }
+        code {
+            font-family: "Courier New", Courier, monospace;
+            font-size: 9.8pt;
+            background: #f1f5f9;
+            padding: 0 3px;
+            border-radius: 2px;
+        }
+        .footer-note {
+            margin-top: 12px;
+            padding-top: 5px;
+            border-top: 1px solid #cbd5e1;
+            font-size: 9.5pt;
+            color: #475569;
+            display: flex;
+            justify-content: space-between;
+        }
+    </style>
+</head>
+<body>
+    <div class="header-bar">
+        <div><strong>HỌC PHẦN: PROJECT 1 (ĐỒ ÁN 1)</strong></div>
+        <div><strong>TÀI LIỆU ÔN TẬP BẢO VỆ CUỐI KỲ — PRJ1 RESTAURANT™ ERP</strong></div>
+    </div>
+
+    <div class="title-block">
+        <h1>BỘ 14 CÂU HỎI &amp; HƯỚNG DẪN TRẢ LỜI BẢO VỆ ĐỒ ÁN (ĐIỂM XUẤT SẮC)</h1>
+        <p><strong>Đề tài:</strong> Hệ Thống Hoạch Định Nguồn Lực, Dự Trù Nguyên Vật Liệu Thông Minh &amp; Quản Trị Kho Bếp Chuỗi Nhà Hàng K-BBQ</p>
+        <p><strong>Phiên bản cập nhật đầy đủ:</strong> 166 mã SKU / 6 Khu vực • 9 Bảng SQLite • 10 Cổng IPv4/IPv6 • 5 Tab Liên Thông • AI BOM &amp; Benchmark Thực Tế</p>
+    </div>
+
+    <!-- 5 CON SỐ VÀNG -->
+    <div class="golden-box">
+        <h3>5 CON SỐ "VÀNG" CẦN THUỘC LÒNG TRƯỚC KHI LÊN BẢO VỆ</h3>
+        <ul>
+            <li><strong>Quy mô chuỗi &amp; mặt bằng:</strong> 1 Bếp Trung Tâm (<code>CK</code>) + 4 Chi nhánh (<code>CN1..CN4</code>); mỗi quán <strong>24 bàn / 118 ghế</strong> (Khu A: 40, Khu B: 48, Khu C: 30 mở động khi T7/CN, Lễ Tết, Đoàn &ge; 20, hoặc Đặt lẻ &ge; 50).</li>
+            <li><strong>Quy mô phần mềm Full-Stack:</strong> <strong>166 mã hàng</strong> phân khu sạch vào <strong>6 khu vực / 7 trạm</strong>, <strong>9 bảng SQLite</strong> (<code>kbbq_erp.db</code>), <strong>10 cổng</strong> mạng, <strong>5 Tab liên thông</strong> + Xuất <strong>Excel 5 Worksheets</strong>.</li>
+            <li><strong>Hiệu quả Rã đông 2 Pha (30 ngày Monte Carlo ~1.500 lượt bàn):</strong> Giảm <strong>90,9% lãng phí thịt thừa</strong> (185,4 kg &rarr; 16,8 kg/tháng), tiết kiệm <strong>~37,1 triệu VNĐ/tháng/chi nhánh</strong>.</li>
+            <li><strong>Kết quả Benchmark hiệu chỉnh từ dữ liệu thực:</strong> <code>3.6</code> khách/bàn (sửa từ 4.2 lệch +16,8%), <code>0.48 kg</code> thịt/khách (sửa từ 0.56 lệch +17,3%), Than <code>NL-01 = 0.125 kg/khách</code> (sửa từ 0.18 lệch +43,6%), Cồn <code>NL-02 = 0.42 cốc/khách</code>.</li>
+            <li><strong>Phân tích độ nhạy khách vãng lai (&beta;):</strong> Khi &beta; tăng +10% (<code>50% &rarr; 60%</code>) với 45 khách đặt lẻ, tổng khách nhảy vọt <strong>+25,3%</strong> (83 &rarr; 104 khách), thịt tăng <strong>+11.7 kg</strong> và thùng than 10kg nhảy gấp đôi <strong>1 &rarr; 2 thùng</strong>.</li>
+        </ul>
+    </div>
+
+    <h2>PHẦN 1: CÁC CÂU HỎI VỀ TOÁN HỌC, THỐNG KÊ &amp; PHÂN TÍCH ĐỘ NHẠY</h2>
+
+    <div class="qa-card">
+        <div class="qa-q"><span class="q-badge">CÂU 1</span> Tại sao công thức tồn kho an toàn SS = Z &times; &radic;(L &times; &sigma;&sup2;) em lại chọn Z = 2.33 mà không dùng 1.65 hay 1.96?</div>
+        <div class="qa-intent"><strong>Ý đồ GV:</strong> Kiểm tra hiểu bản chất Phân phối chuẩn tắc N(0,1) và Mức độ phục vụ (Service Level).</div>
+        <div class="qa-ans">
+            <ul>
+                <li>Trong phân phối chuẩn tắc N(0,1), <strong>Z = 2.33</strong> ứng với xác suất phục vụ <strong>SL = 99%</strong> (rủi ro cạn kho chỉ 1%). Trong khi Z = 1.65 chỉ đạt 90%, Z = 1.96 đạt 95%.</li>
+                <li>Với nhà hàng K-BBQ, <strong>Than mùn cưa, Cồn thạch và Thịt đinh (STAR)</strong> là vật tư sống còn — hết than là dừng bàn, phải đuổi khách. Chi phí đứt hàng lớn gấp nhiều lần chi phí lưu kho vài thùng than, nên bắt buộc giữ SL = 99%. Với món nhóm <code>DOG</code> hoặc đồ uống dễ thay thế mới hạ xuống 90–95%.</li>
+            </ul>
+        </div>
+        <div class="qa-code">Code: analytics_engine/generate_kbbq_analytics.py (dòng 396 - 401)</div>
+    </div>
+
+    <div class="qa-card">
+        <div class="qa-q"><span class="q-badge">CÂU 2</span> Mô hình EOQ (Wilson) giả định nhu cầu tĩnh, nhưng F&amp;B biến động mạnh theo cuối tuần &amp; lễ tết. Áp dụng EOQ có bị mâu thuẫn không?</div>
+        <div class="qa-intent"><strong>Ý đồ GV:</strong> Bắt bẻ giả định lý thuyết (Deterministic Demand) khi đưa vào môi trường ngẫu nhiên (Stochastic).</div>
+        <div class="qa-ans">
+            Em hoàn toàn đồng ý EOQ thuần túy giả định nhu cầu cố định. Vì vậy đồ án <strong>không dùng EOQ đơn lẻ</strong> mà triển khai mô hình hỗn hợp <strong>Hybrid Control (ROP + Safety Stock + EOQ)</strong>: EOQ đóng vai trò <strong>kích thước lô đặt tối ưu chi phí</strong> (làm tròn theo quy cách thùng/túi), còn <strong>ROP + Safety Stock</strong> làm bộ đệm chống biến động. Cuối tuần bán nhanh hơn sẽ đẩy tồn kho chạm ROP sớm hơn để kích hoạt đặt hàng sớm hơn.
+        </div>
+        <div class="qa-code">Code: analytics_engine/generate_kbbq_analytics.py (dòng 402 - 406)</div>
+    </div>
+
+    <div class="qa-card">
+        <div class="qa-q"><span class="q-badge">CÂU 3</span> Trong Menu Engineering (Kasavana &amp; Smith), tại sao dùng Contribution Margin (VNĐ tuyệt đối) mà không dùng Gross Margin (%)?</div>
+        <div class="qa-intent"><strong>Ý đồ GV:</strong> Kiểm tra tư duy tài chính F&amp;B (tiền mặt thực thu vs. phần trăm).</div>
+        <div class="qa-ans">
+            <em>"Nhà hàng trả tiền mặt bằng, tiền điện và lương nhân viên bằng TIỀN MẶT (VNĐ), không trả bằng PHẦN TRĂM (%)."</em> Ví dụ: 1 lon nước ngọt vốn 9.500đ bán 25.000đ có Margin <strong>62%</strong> nhưng chỉ lời <strong>15.500đ</strong>; trong khi 1 đĩa Dẻ sườn bò Galbi Margin chỉ <strong>~50%</strong> nhưng thu về <strong>&gt;100.000đ</strong> (bằng bán gần 7 lon nước). Dùng CM tuyệt đối giúp nhận diện đúng món mang tiền thật về két (<code>STAR</code>).
+        </div>
+        <div class="qa-code">Code: frontend/app.js (computeMenuEngineeringData) &amp; generate_kbbq_analytics.py (dòng 540 - 558)</div>
+    </div>
+
+    <div class="qa-card new-q">
+        <div class="qa-q"><span class="q-badge">CÂU 4</span> Tại sao công thức khách đón chia cho (1 &minus; &beta;)? Nếu khách vãng lai tăng từ 50% lên 60% thì kết quả thay đổi thế nào?</div>
+        <div class="qa-intent"><strong>Ý đồ GV:</strong> Kiểm tra tư duy đại số &amp; khả năng phân tích độ nhạy tham số (Sensitivity Analysis).</div>
+        <div class="qa-ans">
+            <ul>
+                <li>Tổng khách T = Khách đặt hữu hiệu (<code>NetBooked</code>) + Khách vãng lai (<code>&beta; &middot; T</code>) &rArr; <code>T(1 &minus; &beta;) = NetBooked</code> &rArr; <code>T = NetBooked / (1 &minus; &beta;)</code>. Cộng thêm khách đoàn tập thể đặt cọc (<code>0.98 &middot; G</code>) rồi chặn trần công suất 24 bàn.</li>
+                <li>Do tính chất <strong>phi tuyến Hyperbolic 1/(1 &minus; &beta;)</strong>, khi cố định 45 khách đặt lẻ (&alpha; = 8%) và tăng &beta; từ <code>50% &rarr; 60%</code> (+10 điểm %), tổng khách đón <strong>tăng vọt +25,3%</strong> (83 &rarr; 104 khách), thịt rã đông tăng <strong>+11.7 kg</strong> (46.5 &rarr; 58.2 kg), và lượng than 9.0 &rarr; 11.3 kg khiến số thùng than 10kg <strong>nhảy gấp đôi từ 1 lên 2 thùng</strong>.</li>
+            </ul>
+        </div>
+        <div class="qa-code">Code: frontend/app.js (calculateAndRender) | Biểu đồ: docs/figures/fig5_sensitivity_analysis.png</div>
+    </div>
+
+    <div class="qa-card new-q">
+        <div class="qa-q"><span class="q-badge">CÂU 5</span> Tại sao phải tách 2 nhóm Driver (đầu khách &amp; lượt bàn)? Các con số 3.6 khách/bàn và 0.48 kg thịt lấy từ đâu?</div>
+        <div class="qa-intent"><strong>Ý đồ GV:</strong> Kiểm tra xem sinh viên có kiểm chứng tham số bằng dữ liệu thực tế không.</div>
+        <div class="qa-ans">
+            Thịt, kim chi, đồ uống tiêu hao theo <strong>số miệng ăn (Pax-Driven)</strong>; còn than mùn cưa (0.45 kg/bàn), cồn thạch (1.5 cốc/bàn), thay vỉ (3.5 lượt/bàn) tiêu hao theo <strong>số lượt bàn đốt lò (Table-Turn-Driven)</strong>. Em đã chạy Benchmark đối chiếu trên bộ dữ liệu 30 ngày (<code>Daily_Sales_Fact</code> ~1.500 lượt bàn) phát hiện tham số ban đầu bị lệch: 4.2 khách/bàn lệch +16,8% so với thực tế <strong>3.59 khách/bàn</strong>; 0.56 kg thịt lệch +17,3% so với <strong>0.4775 kg</strong>; Than Tab 2 (0.18) lệch +43,6% so với <strong>0.1254 kg</strong> &rarr; Em đã hiệu chỉnh toàn bộ về chuẩn <code>3.6</code>, <code>0.48</code>, <code>0.125</code>.
+        </div>
+        <div class="qa-code">Code: analytics_engine/benchmark_parameters.py | Biểu đồ: docs/figures/fig6_parameter_benchmark.png</div>
+    </div>
+
+    <h2>PHẦN 2: CÁC CÂU HỎI VỀ THUẬT TOÁN VẬN HÀNH &amp; AI TỰ HỌC BOM</h2>
+
+    <div class="qa-card">
+        <div class="qa-q"><span class="q-badge">CÂU 6</span> Tại sao cần thuật toán Rã đông thịt 2 pha (75% sáng / 25% chiều) và đoạn code `np.random.uniform(0.97, 1.03)` có tác dụng gì?</div>
+        <div class="qa-intent"><strong>Ý đồ GV:</strong> Kiểm tra hiểu quy trình an toàn thực phẩm bếp nướng và kiểm thử độ bền thuật toán.</div>
+        <div class="qa-ans">
+            <ul>
+                <li>Thịt rã đông chỉ giữ chất lượng tối đa 24h ở 0–4&deg;C; xả đông hết 100% từ sáng gặp hôm vắng sẽ bị thâm đen, chảy dịch và hủy bỏ tới 70% lượng dư. Rã đông 2 pha giúp Pha 1 (07:00) lo 75% nền an toàn, còn Pha 2 (15:00) dựa vào Booking chiều tối mới quyết định có rã đông thêm hay giữ đông &minus;18&deg;C &rarr; giảm <strong>90,9% lãng phí thịt</strong>.</li>
+                <li><code>np.random.uniform(0.97, 1.03)</code> mô phỏng sai số dự báo thực tế &plusmn;3% để chứng minh mô hình vẫn bền vững (robust) khi thực tế có độ lệch.</li>
+            </ul>
+        </div>
+        <div class="qa-code">Code: analytics_engine/generate_kbbq_analytics.py (dòng 331 - 380)</div>
+    </div>
+
+    <div class="qa-card new-q">
+        <div class="qa-q"><span class="q-badge">CÂU 7</span> Thuật toán AI Tự học định mức BOM ở Tab 5 hoạt động thế nào? Tại sao chọn &alpha; = 0.30 mà không chọn 0.1 hay 0.8?</div>
+        <div class="qa-intent"><strong>Ý đồ GV:</strong> Kiểm tra kiến thức chuỗi thời gian (Exponential Smoothing) và đánh đổi Bias–Variance.</div>
+        <div class="qa-ans">
+            Khi Bếp trưởng sửa tay lượng thực tế <code>Q_manual</code> cho <code>P_final</code> khách ở Tab 1, hệ thống tính định mức quan sát <code>r_obs = Q_manual / P_final</code> và cập nhật theo San bằng mũ: <code>r_new = 0.70 &middot; r_old + 0.30 &middot; r_obs</code>. Qua Grid Search Benchmark trên 30 ca có nhiễu: <code>&alpha; = 0.10</code> hội tụ quá chậm (<code>RMSE = 4.93 g</code>), <code>&alpha; = 0.70–0.80</code> bị dao động theo nhiễu 1 ngày (<code>RMSE = 4.55 g</code>), còn <strong>&alpha; = 0.30–0.35</strong> đạt cực tiểu <strong>RMSE = 3.74–3.77 g</strong> và hội tụ &gt;90% sau 6–7 ca.
+        </div>
+        <div class="qa-code">Code: frontend/app.js (renderAnalyticsTab, applyAICalibration) &amp; server/database.py (tbl_bom_calibrations)</div>
+    </div>
+
+    <div class="qa-card">
+        <div class="qa-q"><span class="q-badge">CÂU 8</span> Hệ thống chống thất thoát kho (Loss Prevention) cuối ngày 22h30 ở Tab 4 hoạt động ra sao?</div>
+        <div class="qa-intent"><strong>Ý đồ GV:</strong> Kiểm tra phương trình kế toán kho và liên thông giữa các phân hệ.</div>
+        <div class="qa-ans">
+            Áp dụng phương trình cân bằng vật chất liên thông cả 4 Tab: <code>Tồn Lý Thuyết = Tồn Đầu (Tab 1) + Nhập CK (Tab 2) + Mượn (Tab 3) &minus; Cho Mượn (Tab 3) &minus; Bán POS (Tab 1)</code>. So sánh với <code>Đếm Thực Tế 22h30</code> để tính &Delta; và giá trị VNĐ: lệch âm sâu (<code>&lt; &minus;60.000đ</code>) báo đỏ <strong>thất thoát / không bấm bill POS</strong>; lệch dương báo vàng <strong>cắt non định lượng</strong>. Nút <strong>Áp Tồn Sang Tab 2</strong> khép kín vòng lặp tồn kho 24h cho đơn đặt hàng sáng hôm sau.
+        </div>
+        <div class="qa-code">Code: frontend/app.js (renderEODTable, syncEodActualToCKStock)</div>
+    </div>
+
+    <div class="qa-card">
+        <div class="qa-q"><span class="q-badge">CÂU 9</span> Dữ liệu 30 ngày là giả lập Monte Carlo — làm sao chứng minh nó phản ánh đúng thực tế nhà hàng K-BBQ?</div>
+        <div class="qa-intent"><strong>Ý đồ GV:</strong> Kiểm tra tính hợp lệ của mô phỏng (Simulation Validity).</div>
+        <div class="qa-ans">
+            Em không dùng số ngẫu nhiên đều vô nghĩa mà dùng <strong>phân phối xác suất có điều kiện</strong> khớp hành vi F&amp;B thực tế: quy mô bàn 2–6 khách theo tỷ lệ <code>[25%, 25%, 30%, 10%, 10%]</code>; ca tối uống bia/rượu gấp 3–5 lần ca trưa; gói Buffet Standard ăn ~480g thịt, VIP ăn ~580g; và mỗi món gắn tỷ lệ hao hụt sơ chế (Yield Waste 3–12%) lấy trực tiếp từ file BOM gốc.
+        </div>
+        <div class="qa-code">Code: analytics_engine/generate_kbbq_analytics.py (dòng 186 - 280)</div>
+    </div>
+
+    <h2>PHẦN 3: KIẾN TRÚC CSDL SQLITE 9 BẢNG, ĐỒNG BỘ ĐA CỔNG &amp; THỰC TIỄN</h2>
+
+    <div class="qa-card new-q">
+        <div class="qa-q"><span class="q-badge">CÂU 10</span> Nhiều chi nhánh (:8001..:8004) cùng ghi vào 1 file SQLite cùng lúc có bị lỗi `Database Locked` không? Xử lý thế nào?</div>
+        <div class="qa-intent"><strong>Ý đồ GV:</strong> Kiểm tra hiểu biết về xử lý đồng thời (Concurrency Control) và ACID.</div>
+        <div class="qa-ans">
+            Máy chủ <code>chain_server.py</code> chạy đa luồng (<code>ReusableThreadingHTTPServer</code> hỗ trợ song song IPv4 &amp; IPv6). Để tránh xung đột ghi SQLite, toàn bộ hàm đọc/ghi trong <code>server/database.py</code> đều được bọc trong khóa loại trừ tương hỗ <code>DB_LOCK = threading.Lock()</code> kết hợp mệnh đề nguyên tử <code>INSERT ... ON CONFLICT DO UPDATE</code> (Upsert). Ngoài ra, mọi sửa tay Tab 1 vừa cập nhật bảng trạng thái <code>tbl_forecast_details</code> vừa ghi vết bất biến vào bảng kiểm toán <code>tbl_forecast_adjustments</code>.
+        </div>
+        <div class="qa-code">Code: server/database.py (dòng 19, 384 - 564) &amp; server/chain_server.py</div>
+    </div>
+
+    <div class="qa-card new-q">
+        <div class="qa-q"><span class="q-badge">CÂU 11</span> Tại sao lưu cả `localStorage` lẫn SQLite? Và tại sao đặt chu kỳ tự động đồng bộ là 30 phút/lần?</div>
+        <div class="qa-intent"><strong>Ý đồ GV:</strong> Kiểm tra tư duy thiết kế Offline-First và tối ưu hiệu năng mạng.</div>
+        <div class="qa-ans">
+            <ul>
+                <li><strong>Kiến trúc Offline-First (Dual-Persistence):</strong> Ghi tức thì vào <code>localStorage</code> cho phản hồi 0 ms; nếu mạng nội bộ gián đoạn, bếp vẫn xem và sửa dự trù bình thường không bị tê liệt ca làm việc.</li>
+                <li><strong>Đồng bộ 30 phút/lần (1.800.000 ms):</strong> Mọi thao tác ghi (POST) vẫn đẩy lên SQLite ngay lập tức, còn việc kéo dữ liệu nền (GET) giữa các cổng đặt định kỳ 30 phút/lần để giảm tải server mà vẫn bám sát tiến độ ca; khi cần đồng bộ gấp chỉ cần bấm trực tiếp vào huy hiệu <code>🟢 SQLite Đồng Bộ</code> trên Header.</li>
+            </ul>
+        </div>
+        <div class="qa-code">Code: frontend/app.js (AUTO_SYNC_INTERVAL_MS, pushToBackend, pullStateFromBackend)</div>
+    </div>
+
+    <div class="qa-card new-q">
+        <div class="qa-q"><span class="q-badge">CÂU 12</span> Em đã tổ chức 166 mã nguyên vật liệu và phân quyền khu vực trong nhà hàng như thế nào?</div>
+        <div class="qa-intent"><strong>Ý đồ GV:</strong> Kiểm tra sự am hiểu nghiệp vụ thực tế của mô hình nhà hàng nướng.</div>
+        <div class="qa-ans">
+            Em đã rà soát toàn bộ thực phẩm + 16 đồ uống lon/chai + 26 vật tư phi thực phẩm (chất đốt, vỉ nướng, hóa chất, bao bì), loại bỏ trùng lặp SKU và tách không chồng chéo vào <strong>6 khu vực vận hành</strong>: (1) Bếp Thịt &amp; Hải Sản (39 mã), (2) Bếp Nóng &amp; Lẩu (33 mã), (3) Bếp Lạnh &amp; Panchan (36 mã — gồm cả Lê/Táo làm salad &amp; sốt), (4) Quầy Bar &amp; Tráng Miệng (32 mã), (5) Khu Than, Vỉ &amp; Sảnh (20 mã), (6) Khu Rửa Bát &amp; Vệ Sinh (6 mã), cùng (7) Tổng Bếp Trưởng xem toàn bộ 166 mã. Các mặt hàng rời rạc (Trứng, Bia, Soju, Cồn, Gas, Tạp dề...) đều bị ép làm tròn số nguyên bởi <code>isIntegerUom()</code>.
+        </div>
+        <div class="qa-code">Code: etl_scripts/reorganize_catalog_by_area.py &amp; frontend/app.js (STATIONS_CONFIG, isIntegerUom)</div>
+    </div>
+
+    <div class="qa-card">
+        <div class="qa-q"><span class="q-badge">CÂU 13</span> Hệ thống của em khác gì so với các phần mềm POS phổ biến như KiotViet, iPOS, Sapo?</div>
+        <div class="qa-intent"><strong>Ý đồ GV:</strong> Khẳng định tính mới (Novelty) và giá trị thực tiễn của đề tài.</div>
+        <div class="qa-ans">
+            Các phần mềm POS thương mại mạnh về <strong>Descriptive (Ghi nhận quá khứ)</strong> — khách ăn xong mới trừ kho. Đồ án tập trung vào <strong>Predictive &amp; Prescriptive (Dự báo &amp; Ra lệnh hành động trước ca)</strong>: tự tính lượng thịt cần rã đông 2 pha, tự đóng/mở Khu C tiết kiệm điện, tự làm tròn quy cách kiện Bếp Trung Tâm, tự cấn trừ vay mượn nội bộ IST sang kiểm kê 22h30 và tự học hiệu chỉnh BOM bằng AI.
+        </div>
+    </div>
+
+    <div class="qa-card new-q">
+        <div class="qa-q"><span class="q-badge">CÂU 14</span> Nếu mở rộng lên 50 chi nhánh thì nút thắt ở đâu? Hạn chế hiện tại của dự án là gì?</div>
+        <div class="qa-intent"><strong>Ý đồ GV:</strong> Đánh giá tư duy kỹ sư thực tế, khả năng tự phản biện và tầm nhìn mở rộng (Scalability).</div>
+        <div class="qa-ans">
+            <ul>
+                <li><strong>Hạn chế hiện tại (nêu thẳng thắn):</strong> (1) Phân quyền 7 trạm đang xác thực ở phía Client; (2) Cổng Bếp Trung Tâm (<code>:8000</code>) chưa có màn hình gom tổng 1 bảng cho cả 4 chi nhánh; (3) Chưa kết nối API máy POS thật nên cột <code>Bán POS</code> Tab 4 đang đồng bộ từ dự trù Tab 1.</li>
+                <li><strong>Hướng nâng cấp khi lên 50 chi nhánh:</strong> Chuyển SQLite sang <strong>PostgreSQL</strong> (phân vùng theo Branch &amp; Date), nâng Backend sang <strong>FastAPI + JWT Auth + Redis Cache</strong> và dùng <strong>Message Broker (Kafka/RabbitMQ)</strong> cho phiếu IST thời gian thực.</li>
+            </ul>
+        </div>
+    </div>
+
+    <h2>PHẦN 4: KỊCH BẢN DEMO LIVE 3 PHÚT &amp; BẢN ĐỒ MỞ NHANH CODE</h2>
+    <table>
+        <thead>
+            <tr>
+                <th width="14%">Thời gian</th>
+                <th width="30%">Thao tác Demo trực tiếp</th>
+                <th width="56%">Điểm nhấn cần chỉ cho Giảng viên thấy (và hàm code tương ứng)</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td style="text-align:center;"><strong>0:00 – 0:30</strong></td>
+                <td>Header &amp; Zoning 24 bàn</td>
+                <td>Gõ <code>60</code> vào <strong>Khách Đoàn (Cty/Trường)</strong> &rarr; Khu C tự bật <strong>MỞ (24 bàn / 118 ghế)</strong>, 4 thẻ KPI nhảy theo (<code>calculateAndRender</code>).</td>
+            </tr>
+            <tr>
+                <td style="text-align:center;"><strong>0:30 – 1:00</strong></td>
+                <td>Tab 1 &amp; Đổi Khu Vực</td>
+                <td>Bấm <code>🔑 Đổi Khu</code> chọn <strong>Khu Than/Sảnh</strong> &rarr; <strong>Quầy Bar</strong> chứng minh 166 mã tách sạch 6 khu. Sửa tay 1 món &rarr; ô vàng &amp; KPI tự cộng (<code>saveOverride</code>).</td>
+            </tr>
+            <tr>
+                <td style="text-align:center;"><strong>1:00 – 1:50</strong></td>
+                <td>Tab 2 &rarr; Tab 3 &rarr; Tab 4</td>
+                <td>Tab 2 hiện nhãn đồng bộ từ Tab 1, bấm <code>+</code> kiện &amp; <code>Gửi Đơn</code>. Tab 3 lập phiếu IST &rarr; Tab 4 tự cộng <code>Mượn (+)</code> / trừ <code>Cho Mượn (-)</code> &amp; bấm <code>Áp Tồn Sang Tab 2</code>.</td>
+            </tr>
+            <tr>
+                <td style="text-align:center;"><strong>1:50 – 3:00</strong></td>
+                <td>Tab 5 &amp; Xuất Excel 5 Sheets</td>
+                <td>Tab 5 bấm <code>⚡ Áp dụng</code> AI BOM (&alpha;=0.30) cập nhật SQLite, lọc thẻ <code>STAR</code>, rồi bấm <code>📥 Xuất Excel</code> mở file <code>.xls</code> đủ 5 Worksheets.</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="footer-note">
+        <span>PRJ1 RESTAURANT™ — K-BBQ Smart Kitchen ERP</span>
+        <span>Bộ câu hỏi bảo vệ đồ án Project 1 (Cập nhật: 31/12/2026)</span>
+    </div>
+</body>
+</html>

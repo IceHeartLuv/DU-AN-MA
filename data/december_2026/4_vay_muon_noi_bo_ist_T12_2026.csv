@@ -1,0 +1,23 @@
+﻿IST_ID,Date,Time,Lender_Outlet,Borrower_Outlet,SKU,Item_Name,Qty,UoM,Urgency,Reason,Status
+IST-20261204-001,2026-12-04,19:40,CN2,CN1,35001769,Rẻ sườn bò ngắn lọc gân sơ,10.0,KG,RED,Đoàn công ty FPT 55 khách gọi thêm nhiều Dẻ sườn bò,COMPLETED
+IST-20261205-002,2026-12-05,20:05,CN4,CN2,NVL-BO-01,Ba chỉ bò Mỹ cuộn nướng,15.0,KG,RED,Cao điểm Thứ 7 khách vãng lai tăng đột biến,COMPLETED
+IST-20261206-003,2026-12-06,19:20,CN3,CN1,DU-13,Bia Tiger Bạc (330ml),48.0,LON,YELLOW,Tủ mát bia ca tối CN1 sắp chạm đáy,COMPLETED
+IST-20261210-004,2026-12-10,19:50,CN1,CN2,NVL-BO-01,Ba chỉ bò Mỹ cuộn nướng,15.0,KG,RED,Đoàn sinh viên 65 khách gọi liên tục Ba chỉ bò Mỹ,COMPLETED
+IST-20261210-005,2026-12-10,20:15,CN3,CN4,NL-01,Than mùn cưa ép không khói,20.0,KG,YELLOW,Đoàn trường học 40 khách đốt than vượt dự kiến,COMPLETED
+IST-20261212-006,2026-12-12,20:10,CN3,CN2,10009804,Kim Chi Cải Thảo Nhập Khẩu,10.0,KG,YELLOW,Cháy Kim chi panchan giờ cao điểm Thứ 7,COMPLETED
+IST-20261213-007,2026-12-13,19:30,CN4,CN1,35001769,Rẻ sườn bò ngắn lọc gân sơ,10.0,KG,RED,"Chủ Nhật full Khu C, thiếu Dẻ sườn bò",COMPLETED
+IST-20261216-008,2026-12-16,19:15,CN3,CN1,35001769,Rẻ sườn bò ngắn lọc gân sơ,15.0,KG,RED,Tiệc Year-End Party Ngân hàng 70 khách gói VIP,COMPLETED
+IST-20261216-009,2026-12-16,20:00,CN4,CN2,DU-13,Bia Tiger Bạc (330ml),72.0,LON,RED,Đoàn công ty Logistics 50 khách uống bia gấp đôi dự báo,COMPLETED
+IST-20261219-010,2026-12-19,19:45,CN4,CN3,NL-01,Than mùn cưa ép không khói,30.0,KG,RED,Cháy than cục bộ tối Thứ 7 cận Giáng Sinh,COMPLETED
+IST-20261220-011,2026-12-20,20:20,CN1,CN2,10001236,Trứng gà tươi,60.0,QUẢ,YELLOW,Thiếu trứng gà làm cơm trộn & trứng hấp tối Chủ Nhật,COMPLETED
+IST-20261222-012,2026-12-22,19:35,CN1,CN3,NVL-BO-01,Ba chỉ bò Mỹ cuộn nướng,15.0,KG,RED,Tiệc họp mặt 22/12 đoàn 60 khách phát sinh thêm bàn,COMPLETED
+IST-20261222-013,2026-12-22,20:05,CN2,CN4,DU-13,Bia Tiger Bạc (330ml),48.0,LON,YELLOW,Đoàn công ty xây dựng 55 khách gọi thêm bia,COMPLETED
+IST-20261224-014,2026-12-24,19:10,CN4,CN1,35001769,Rẻ sườn bò ngắn lọc gân sơ,20.0,KG,RED,Đêm Giáng Sinh 24/12 full 100% công suất 24 bàn,COMPLETED
+IST-20261224-015,2026-12-24,19:55,CN3,CN2,NVL-BO-01,Ba chỉ bò Mỹ cuộn nướng,20.0,KG,RED,Đêm Noel khách vãng lai xếp hàng ngoài sảnh,COMPLETED
+IST-20261224-016,2026-12-24,20:30,CN4,CN1,NL-01,Than mùn cưa ép không khói,30.0,KG,RED,"Xoay bàn liên tục 2.8 lượt đêm Noel, thiếu than",COMPLETED
+IST-20261225-017,2026-12-25,19:40,CN3,CN2,35001491,Lõi vai bò sơ chế - thịt lạnh,10.0,KG,YELLOW,Tối Giáng Sinh 25/12 khách gọi nhiều Lõi vai bò,COMPLETED
+IST-20261226-018,2026-12-26,20:00,CN4,CN1,DU-13,Bia Tiger Bạc (330ml),72.0,LON,RED,Thứ 7 ngay sau Noel lượng khách uống bia tăng mạnh,COMPLETED
+IST-20261229-019,2026-12-29,19:25,CN4,CN2,NVL-BO-01,Ba chỉ bò Mỹ cuộn nướng,20.0,KG,RED,Tiệc tất niên Khoa CNTT 75 khách vượt dự trù ca 2,COMPLETED
+IST-20261229-020,2026-12-29,20:10,CN1,CN3,10009804,Kim Chi Cải Thảo Nhập Khẩu,10.0,KG,YELLOW,Đoàn kiểm toán 50 khách gọi nhiều canh kim chi,COMPLETED
+IST-20261231-021,2026-12-31,19:15,CN4,CN1,35001769,Rẻ sườn bò ngắn lọc gân sơ,25.0,KG,RED,Đêm Giao Thừa 31/12 công suất đỉnh 24 bàn,COMPLETED
+IST-20261231-022,2026-12-31,20:00,CN3,CN2,DU-13,Bia Tiger Bạc (330ml),96.0,LON,RED,Đêm Giao Thừa 31/12 lượng tiêu thụ bia tăng 1.9x,COMPLETED

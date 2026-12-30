@@ -5,3 +5,9 @@ __pycache__/
 *.log
 .DS_Store
 Thumbs.db
+
+# Excel lock files
+~$*
+.pytest_cache/
+*.db-wal
+*.db-shm

@@ -1557,7 +1557,7 @@
     "name": "Cồn thạch không khói (Mồi than)",
     "type": "Prep",
     "uom": "CỐC",
-    "rate_per_pax": 0.35,
+    "rate_per_pax": 0.42,
     "substitute": "",
     "note": "1.5 cốc/bàn • Thùng 60 cốc • Khu lò ủ than"
   },
@@ -1579,7 +1579,7 @@
     "name": "Than mùn cưa ép không khói",
     "type": "Prep",
     "uom": "KG",
-    "rate_per_pax": 0.1071,
+    "rate_per_pax": 0.125,
     "substitute": "",
     "note": "0.45 kg/bàn • Thùng carton 10kg • Khu lò ủ than"
   },
