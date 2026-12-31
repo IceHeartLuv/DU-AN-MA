@@ -249,7 +249,7 @@
     }
   },
   "shelfLife": {
-    "_ghi_chu": "GIẢ ĐỊNH, cần bếp trưởng duyệt: file gốc không có hạn dùng. Số ngày dùng được kể từ ngày nhập, tính cho hàng còn nguyên túi; dùng được hết ngày cuối. skus: ngoại lệ theo mã. Nhóm không có tên ở đây (than, CCDC, bao bì, hóa chất) thì không theo dõi hạn. warnShare: báo sắp hết hạn khi còn từ tỷ lệ này của hạn dùng trở xuống, ít nhất 1 ngày.",
+    "_ghi_chu": "Đã duyệt ngày 31/12/2026; file gốc không có hạn dùng nên đây là số tự đặt. Số ngày dùng được kể từ ngày nhập, tính cho hàng còn nguyên túi; dùng được hết ngày cuối. skus: ngoại lệ theo mã. Nhóm không có tên ở đây (than, CCDC, bao bì, hóa chất) thì không theo dõi hạn. warnShare: báo sắp hết hạn khi còn từ tỷ lệ này của hạn dùng trở xuống, ít nhất 1 ngày.",
     "warnShare": 0.1,
     "chilledMeat": 7,
     "groups": {
