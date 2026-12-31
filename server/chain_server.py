@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """Máy chủ web và API cho chuỗi K-BBQ."""
 import ctypes
+import glob
+import hashlib
 import json
 import os
 import re
@@ -27,6 +29,18 @@ COOKIE = 'kbbq_session'
 PORTS = [8080, 8000, 8001, 8002, 8003, 8004]
 CSP = ("default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; "
        "img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
+
+
+def code_stamp():
+    """Dấu vân tay của mã máy chủ và cấu hình. Hai thứ này chỉ được nạp lúc khởi động, còn frontend/ luôn đọc mới từ đĩa."""
+    h = hashlib.sha256()
+    for path in sorted(glob.glob(os.path.join(SERVER_DIR, '*.py')) + glob.glob(os.path.join(database.CONFIG_DIR, '*.json'))):
+        with open(path, 'rb') as f:
+            h.update(os.path.basename(path).encode() + f.read())
+    return h.hexdigest()
+
+
+STARTED_WITH = code_stamp()
 
 
 def disable_windows_quickedit():
@@ -142,7 +156,7 @@ class Handler(SimpleHTTPRequestHandler):
         url = urlparse(self.path)
         path = url.path.rstrip('/')
         if path == '/api/bootstrap':
-            return self._api(lambda c: ({'ok': True, 'user': self._user(c), 'params': self.params, 'catalog': service.catalog(c)},))
+            return self._api(self._bootstrap)
         if path == '/api/state':
             day = parse_qs(url.query).get('date', [None])[0]
             return self._api(lambda c: (service.get_state(c, self._user(c), self.params, day),))
@@ -153,6 +167,12 @@ class Handler(SimpleHTTPRequestHandler):
         if path == '' or re.fullmatch(r'/[0-4]', path):
             self.path = '/index.html'
         return super().do_GET()
+
+    def _bootstrap(self, conn):
+        user = self._user(conn)
+        params = service.visible_params(self.params, user)
+        return ({'ok': True, 'user': user, 'params': params, 'catalog': service.catalog(conn, auth.Access(user, self.params).manager),
+                 'stale': code_stamp() != STARTED_WITH},)
 
     def _calibration(self, conn):
         self._user(conn)

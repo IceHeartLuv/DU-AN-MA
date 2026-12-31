@@ -5,7 +5,6 @@ Tồn kho không được lưu thành một con số: tồn = tổng so_luong tr
 """
 import json
 import os
-import shutil
 import sqlite3
 import time
 from contextlib import contextmanager
@@ -15,7 +14,7 @@ ROOT_DIR = os.path.abspath(os.path.join(SERVER_DIR, '..'))
 DATA_DIR = os.path.join(ROOT_DIR, 'data')
 CONFIG_DIR = os.path.join(ROOT_DIR, 'config')
 DB_PATH = os.environ.get('KBBQ_DB') or os.path.join(DATA_DIR, 'kbbq_erp.db')
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 INTEGER_UOMS = {'QUA', 'QUẢ', 'PCS', 'LON', 'CHAI', 'CHIẾC', 'HỘP', 'GÓI', 'CỐC', 'BÌNH', 'BỘ', 'CUỘN', 'TỜ', 'SỢI',
                 'THÙNG', 'BOX', 'BOT'}
@@ -31,6 +30,7 @@ CREATE TABLE IF NOT EXISTS tbl_daily_forecast (
     plan_date TEXT NOT NULL, outlet_id TEXT NOT NULL REFERENCES tbl_outlets(outlet_id),
     booked_morning INTEGER CHECK (booked_morning >= 0), booked_afternoon INTEGER CHECK (booked_afternoon >= 0),
     group_pax INTEGER NOT NULL DEFAULT 0 CHECK (group_pax >= 0), actual_pax INTEGER CHECK (actual_pax >= 0),
+    group_afternoon INTEGER CHECK (group_afternoon >= 0),
     updated_by TEXT, updated_at TEXT DEFAULT CURRENT_TIMESTAMP, version INTEGER NOT NULL DEFAULT 1,
     PRIMARY KEY (plan_date, outlet_id));
 CREATE TABLE IF NOT EXISTS tbl_forecast_details (
@@ -55,8 +55,8 @@ CREATE TABLE IF NOT EXISTS tbl_ist (
     ist_id TEXT PRIMARY KEY, plan_date TEXT NOT NULL,
     lender_id TEXT NOT NULL REFERENCES tbl_outlets(outlet_id), borrower_id TEXT NOT NULL REFERENCES tbl_outlets(outlet_id),
     item_sku TEXT NOT NULL REFERENCES tbl_items(item_sku), qty REAL NOT NULL CHECK (qty > 0),
-    urgency TEXT NOT NULL, reason TEXT, status TEXT NOT NULL CHECK (status IN ('IN_TRANSIT', 'COMPLETED', 'CANCELLED')),
-    created_by TEXT, created_at TEXT, closed_by TEXT, closed_at TEXT, CHECK (lender_id <> borrower_id));
+    urgency TEXT NOT NULL, reason TEXT, status TEXT NOT NULL CHECK (status IN ('PENDING', 'IN_TRANSIT', 'COMPLETED', 'CANCELLED', 'REJECTED')),
+    created_by TEXT, created_at TEXT, closed_by TEXT, closed_at TEXT, approved_by TEXT, approved_at TEXT, CHECK (lender_id <> borrower_id));
 CREATE TABLE IF NOT EXISTS tbl_consumption (
     plan_date TEXT NOT NULL, outlet_id TEXT NOT NULL REFERENCES tbl_outlets(outlet_id),
     item_sku TEXT NOT NULL REFERENCES tbl_items(item_sku), qty REAL NOT NULL CHECK (qty >= 0),
@@ -184,20 +184,32 @@ def init_db(path=None):
         version = conn.execute('PRAGMA user_version').fetchone()[0]
         if version > SCHEMA_VERSION:
             raise RuntimeError(f'CSDL phiên bản {version} mới hơn chương trình ({SCHEMA_VERSION})')
-        if version == 0 and 'tbl_items' in _tables(conn):
+        if version < SCHEMA_VERSION and 'tbl_items' in _tables(conn):
             backup_dir = os.path.join(os.path.dirname(path), 'backups')
             os.makedirs(backup_dir, exist_ok=True)
-            shutil.copy2(path, os.path.join(backup_dir, time.strftime('kbbq_erp_v1_%Y%m%d_%H%M%S.db')))
+            # Dùng backup của SQLite để lấy cả phần còn trong nhật ký ghi.
+            copy = sqlite3.connect(os.path.join(backup_dir, time.strftime(f'kbbq_erp_v{version or 1}_%Y%m%d_%H%M%S.db')))
+            conn.backup(copy)
+            copy.close()
         with transaction(conn):
             if version == 0:
                 _migrate_v1(conn)
+            old_ist = 0 < version < 3
+            if old_ist:  # thêm bước duyệt: SQLite không sửa được CHECK nên phải dựng lại bảng
+                conn.execute('ALTER TABLE tbl_ist RENAME TO tbl_ist_v2')
             for stmt in SCHEMA.split(';\n'):
                 if stmt.strip():
                     conn.execute(stmt)
+            if old_ist:
+                cols = 'ist_id, plan_date, lender_id, borrower_id, item_sku, qty, urgency, reason, status, created_by, created_at, closed_by, closed_at'
+                conn.execute(f'INSERT INTO tbl_ist ({cols}) SELECT {cols} FROM tbl_ist_v2')
+                conn.execute('DROP TABLE tbl_ist_v2')
             have = {r['name'] for r in conn.execute('PRAGMA table_info(tbl_items)')}
             for col, kind in ITEM_COLUMNS.items():
                 if col not in have:
                     conn.execute(f'ALTER TABLE tbl_items ADD COLUMN {col} {kind}')
+            if 'group_afternoon' not in {r['name'] for r in conn.execute('PRAGMA table_info(tbl_daily_forecast)')}:
+                conn.execute('ALTER TABLE tbl_daily_forecast ADD COLUMN group_afternoon INTEGER CHECK (group_afternoon >= 0)')
             _seed(conn)
             if version == 0:
                 _copy_legacy_overrides(conn)

@@ -11,7 +11,10 @@
         return Math.floor(x * m + 0.5 + 1e-9) / m;
     }
 
+    const isClosed = (dateStr, params) => params.closures.some(c => c.from <= dateStr && dateStr <= c.to);
+
     function classifyDay(dateStr, params) {
+        if (isClosed(dateStr, params)) return 'closed';
         if (params.holidays[dateStr.slice(5)]) return 'holiday';
         const [y, m, d] = dateStr.split('-').map(Number);
         const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
@@ -43,14 +46,17 @@
     function forecastPax(dateStr, booked, group, params, stage = 'final') {
         const fc = params.forecast;
         const dayClass = classifyDay(dateStr, params);
-        const cls = fc.classes[dayClass];
-        group = group || 0;
         const hasBooking = booked !== null && booked !== undefined;
+        if (dayClass === 'closed') return { pax: 0, rawPax: 0, dayClass, servedTables: 0, hasBooking, capped: false, zoneC: false, tables: 0, seats: 0, turn: 0, maxTables: 0, maxPax: 0 };
+        // Ngày có hệ số riêng: cả khách đặt lẫn khách vãng lai bằng `times` lần ngày thường.
+        const multiple = params.holidayMultiple[dateStr.slice(5)], times = multiple || 1;
+        const cls = fc.classes[multiple ? 'weekday' : dayClass];
+        group = group || 0;
         const finalBooked = hasBooking ? booked / fc.bookingProgress[stage] : null;
         const cap = capacity(dayClass, finalBooked, group, params);
         const retail = hasBooking
-            ? finalBooked * (1 - cls.noShow) + expectedWalkIn(finalBooked, cls)
-            : cls.meanRetailTotal;
+            ? finalBooked * (1 - cls.noShow) + times * expectedWalkIn(finalBooked / times, cls)
+            : times * cls.meanRetailTotal;
         const rawPax = retail + group * fc.groupShowRate;
         const pax = Math.min(round(rawPax), cap.maxPax);
         const servedTables = Math.min(Math.ceil(pax / params.capacity.paxPerTable - 1e-9), cap.maxTables);
@@ -60,7 +66,7 @@
     function alcoholBoost(dayClass, group, params) {
         const b = params.alcohol.boost;
         if (dayClass === 'holiday') return b.holiday;
-        return (group || 0) >= b.largeGroupMin ? b.largeGroup : b[dayClass];
+        return (group || 0) >= b.largeGroupMin ? b.largeGroup : b[dayClass] ?? 1;
     }
 
     // Pha 1 chốt theo dự báo sáng; pha 2 = nhu cầu mới nhất - pha 1. Tổng luôn bằng hai pha cộng lại.
@@ -72,13 +78,16 @@
     }
 
     // Dự trù một mặt hàng. Thịt rã đông cộng thêm mức đệm; định mức không đổi.
-    function itemPlan(item, morning, latest, group, params) {
-        const boost = params.alcohol.skus.includes(item.sku) ? alcoholBoost(latest.dayClass, group, params) : 1;
-        const rate = (item.rate || 0) * boost;
+    // groupMorning, groupLatest: khách đoàn biết lúc 9h (chốt pha 1) và mới nhất.
+    function itemPlan(item, morning, latest, groupMorning, groupLatest, params) {
+        const rateFor = group => (item.rate || 0) * (params.alcohol.skus.includes(item.sku) ? alcoholBoost(latest.dayClass, group, params) : 1);
+        const rate = rateFor(groupLatest);
         const demand = round(latest.pax * rate, item.isInt ? 0 : 1);
+        // Thịt gọi món giữ lạnh, chỉ lấy ra khi khách gọi: không có pha rã và không cộng đệm.
+        if (params.defrost.chilledSkus.includes(item.sku)) return { demand, buffer: 1, chilled: true, p1: 0, p2: demand, total: demand };
         const buffer = params.defrost.meatGroups.includes(item.group) && !item.isInt ? 1 + params.defrost.buffer : 1;
-        return { demand, ...splitPhases(morning.pax * rate * buffer, latest.pax * rate * buffer, item.isInt, params) };
+        return { demand, buffer, chilled: false, ...splitPhases(morning.pax * rateFor(groupMorning) * buffer, latest.pax * rate * buffer, item.isInt, params) };
     }
 
-    return { round, classifyDay, capacity, expectedWalkIn, forecastPax, alcoholBoost, splitPhases, itemPlan };
+    return { round, isClosed, classifyDay, capacity, expectedWalkIn, forecastPax, alcoholBoost, splitPhases, itemPlan };
 });

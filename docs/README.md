@@ -20,13 +20,13 @@ Thư mục này được sử dụng để lưu trữ tập trung tất cả cá
 
 ## 📊 Số liệu
 
-* Mọi số vận hành là **dữ liệu mô phỏng**, tính từ `data/`. Kết quả rã đông nằm ở [results/backtest_defrost.json](results/backtest_defrost.json); hình vẽ lại bằng `python analytics_engine/make_figures.py`.
+* Số khách, số bán, tồn kho là **dữ liệu mô phỏng**; danh mục, giá vốn, giá đồ uống và công thức món lấy từ file Excel nhóm cung cấp trong `data/`. Kết quả rã đông nằm ở [results/backtest_defrost.json](results/backtest_defrost.json); hình vẽ lại bằng `python analytics_engine/make_figures.py`.
 * Đã bỏ các con số không tính lại được: giảm 90,9% / 68,7% / 99,1% thịt hủy, đứt hàng 4,8% → 0, vốn tồn kho 185 → 118 triệu, lãi gộp 64,2% → 68,7%, hao hụt 8,5% → 2,1%. Trang `Executive_Summary` trong `data/He_Thong_Toi_Uu_Kho_Nha_Hang_KBBQ.xlsx` vẫn còn các số này vì dữ liệu gốc được giữ nguyên; không trích dẫn trang đó.
 
-## ⚠️ File Word và PDF cần xuất lại
+## ⚠️ File Word cần làm lại
 
 | File | Cách làm |
 | :--- | :--- |
-| `Bao_Cao_Diem_QT_Project1.docx` | Sửa theo bản `.md` hoặc `.html` cùng tên, thay 4 hình |
-| `2026-12-31_Mo_Hinh_Hoa_Toan_Hoc_Bai_Toan_KBBQ.pdf` | Mở file `.html` cùng tên, in ra PDF |
-| `Bo_Cau_Hoi_Va_Tra_Loi_Bao_Ve_Do_An_KBBQ.pdf` | Mở file `.html` cùng tên, in ra PDF |
+| `Bao_Cao_Diem_QT_Project1.docx` | Bản cũ, chưa có các thay đổi về số liệu và cách đặt hàng. Sửa theo bản `.md` hoặc `.html` cùng tên, thay 4 hình |
+
+Hai file PDF được in từ file `.html` cùng tên. Sửa `.html` xong thì in lại PDF.

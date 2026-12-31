@@ -1,9 +1,10 @@
 // Giao diện: vẽ màn hình từ trạng thái và biến thao tác của người dùng thành 'op' gửi máy chủ.
 (function () {
     'use strict';
-    const { escapeHtml: esc, escapeXml, num, vnd, signed, parseQty, parseSalesCsv } = Format;
+    const { escapeHtml: esc, escapeXml, num, vnd, signed, parseQty, parseCsvQty, parseSalesCsv } = Format;
     const $ = id => document.getElementById(id);
     const BRANCHES = ['CN1', 'CN2', 'CN3', 'CN4'];
+    const PAX_FIELDS = ['bookedMorning', 'bookedAfternoon', 'groupPax', 'groupAfternoon', 'actualPax'];
     const NAME_KEY = 'kbbq_restaurant_name';
 
     let user = null, params = null, catalog = [], bySku = new Map(), keyItems = [];
@@ -35,6 +36,12 @@
         toastTimer = setTimeout(() => { t.hidden = true; }, isError ? 9000 : 3500);
     }
 
+    // Thông báo ở lại trên trang cho tới khi hết lỗi.
+    function alertBar(text) {
+        $('appAlert').textContent = text || '';
+        $('appAlert').hidden = !text;
+    }
+
     function showLogin() {
         user = null;
         $('loginModal').classList.add('active');
@@ -50,10 +57,19 @@
         }
         if (res.status === 401) return showLogin();
         if (res.status !== 200) return toast(res.body.error, true);
+        // Trang luôn là bản mới trên đĩa; máy chủ khởi động trước khi cập nhật thì tính theo mã và tham số cũ.
+        if (res.body.stale !== false) {
+            badge('🔴 Máy chủ đang chạy bản cũ', 'off');
+            alertBar('Phần mềm vừa được cập nhật nhưng máy chủ vẫn chạy bản cũ. Ở cửa sổ máy chủ, bấm Ctrl+C rồi chạy lại: python server/chain_server.py. Trang này sẽ tự mở lại.');
+            document.querySelector('main').inert = true;
+            return void setTimeout(start, 5000);
+        }
+        alertBar('');
         ({ user, params } = res.body);
         setCatalog(res.body.catalog);
         queue = new Sync.Queue(localStorage, user.username, op => request('/api/op', op));
         server = view = calibration = null;
+        freeze();
         $('loginModal').classList.remove('active');
         setupUser();
         await sync();
@@ -63,6 +79,19 @@
         catalog = list;
         bySku = new Map(list.map(i => [i.sku, i]));
         keyItems = list.filter(i => i.isKey);
+    }
+
+    // Khi số liệu của ngày đang chọn chưa tải xong thì không cho sửa, để không ghi số ngày này sang ngày khác.
+    function freeze() {
+        const wait = !server || server.date !== $('targetDate').value;
+        const parts = [document.querySelector('main'), ...PAX_FIELDS.map(id => $(id).closest('.control-group'))];
+        for (const el of parts) { el.inert = wait; el.classList.toggle('is-loading', wait); }
+    }
+
+    function changeDate(day) {
+        $('targetDate').value = day;
+        freeze();
+        return sync();
     }
 
     // Gửi hết thao tác đang chờ rồi mới tải dữ liệu về.
@@ -88,6 +117,11 @@
             server = res.body;
             calibration = cal.status === 200 ? cal.body.items : calibration;
         }
+        if (server && server.date !== date) {
+            $('targetDate').value = server.date;
+            toast(`Chưa tải được ngày ${date}. Vẫn đang xem ngày ${server.date}.`, true);
+        }
+        freeze();
         const waiting = queue.ops().length;
         const ok = res && res.status === 200;
         badge(ok ? `🟢 Đã đồng bộ ${server.serverTime}${waiting ? ` · ${waiting} chờ gửi` : ''}`
@@ -103,7 +137,9 @@
     }
 
     function send(op) {
-        queue.add({ date: $('targetDate').value, outletId: outlet(), ...op });
+        if (!view) return toast('Chưa tải xong số liệu, hãy thử lại.', true);
+        // Dùng ngày của số liệu đang hiển thị, không dùng ô chọn ngày.
+        queue.add({ date: view.date, outletId: outlet(), ...op });
         render();
         return sync();
     }
@@ -134,6 +170,7 @@
         $('stationPill').textContent = station().title;
         $('stationPill').style.color = station().color;
         $('staffName').textContent = user.name;
+        document.body.classList.toggle('no-cost', !isManager());
         const branchOptions = BRANCHES.map(b => `<option value="${b}">${esc(label(b))}</option>`).join('');
         $('modalBorrower').innerHTML = $('modalLender').innerHTML = branchOptions;
         $('modalItem').innerHTML = keyItems.filter(canItem).map(i => `<option value="${esc(i.sku)}">${esc(i.name)} (${esc(i.uom)})</option>`).join('');
@@ -143,6 +180,17 @@
 
     // ---------- Vẽ ----------
     function render() {
+        try {
+            draw();
+            alertBar('');
+        } catch (e) {
+            console.error(e);
+            badge('🔴 Lỗi hiển thị', 'off');
+            alertBar(`Không hiển thị được số liệu (${e.message}). Số liệu đã lưu vẫn còn. Hãy tải lại trang; nếu vẫn lỗi thì khởi động lại máy chủ.`);
+        }
+    }
+
+    function draw() {
         if (!user || !server) return;
         const a = document.activeElement;
         // Đang gõ dở thì chưa vẽ lại, để không mất chữ đang nhập.
@@ -174,12 +222,13 @@
     function renderHeader(d) {
         const canForecast = !!d && canEditOutlet(d.code) && (isManager() || user.station === 'STATION_FLOOR');
         const f = d ? d.state.forecast : {};
-        for (const k of ['bookedMorning', 'bookedAfternoon', 'groupPax', 'actualPax']) setInput(k, f[k], canForecast);
+        // Ngày đã khóa sổ chỉ còn nhập khách thực tế.
+        for (const k of PAX_FIELDS) setInput(k, f[k], canForecast && (k === 'actualPax' || !d.state.eod.closed));
         const dayClass = Forecast.classifyDay(view.date, params);
         const holiday = params.holidays[view.date.slice(5)];
-        $('holidayBadge').textContent = holiday ? `🎉 ${holiday}` : dayClass === 'weekend' ? 'Cuối tuần' : 'Ngày thường';
+        $('holidayBadge').textContent = holiday && dayClass !== 'closed' ? `🎉 ${holiday}` : dayClass === 'closed' ? '🏮 Nhà hàng nghỉ' : dayClass === 'weekend' ? 'Cuối tuần' : 'Ngày thường';
         $('holidayBadge').className = `holiday-pill day-${dayClass}`;
-        const ids = ['kpiPax', 'kpiTables', 'kpiMeatTotal', 'phase1Meat', 'phase2Meat', 'kpiCharcoal', 'kpiBeer', 'activeSeats', 'activeTables', 'turnRate'];
+        const ids = ['kpiPax', 'kpiTables', 'kpiMeatTotal', 'phase1Meat', 'phase2Meat', 'chilledMeat', 'kpiCharcoal', 'kpiBeer', 'activeSeats', 'activeTables', 'turnRate'];
         if (!d) {
             ids.forEach(id => { $(id).textContent = '—'; });
             ['kpiAlcohol', 'kpiGrillChanges', 'kpiSoju', 'kpiKimchi', 'kpiEggs', 'kpiMeatNote'].forEach(id => { $(id).textContent = ''; });
@@ -188,7 +237,7 @@
             return;
         }
         const p = d.fc.latest;
-        const pct = Math.round(p.pax / p.maxPax * 100);
+        const pct = p.maxPax ? Math.round(p.pax / p.maxPax * 100) : 0;
         $('activeSeats').textContent = p.seats;
         $('activeTables').textContent = p.tables;
         $('turnRate').textContent = num(p.turn);
@@ -199,18 +248,21 @@
         $('kpiTables').textContent = p.servedTables;
         $('paxProgress').style.width = `${pct}%`;
         const basis = !p.hasBooking ? 'Chưa có số đặt, dùng trung bình cùng loại ngày'
-            : f.bookedAfternoon === null ? 'Theo số đặt lúc 10h' : 'Theo số đặt lúc 15h';
-        $('kpiPaxNote').textContent = `${basis} · ${pct}% trần ${p.maxPax} khách${p.capped ? ' (đã chạm trần)' : ''}`
-            + (dayClass === 'holiday' ? ' · Ngày lễ: hệ số chỉ học từ 3 ngày, độ tin cậy thấp' : '');
+            : f.bookedAfternoon === null ? 'Theo số đặt lúc 9h' : 'Theo số đặt lúc 15h';
+        const multiple = params.holidayMultiple[view.date.slice(5)];
+        $('kpiPaxNote').textContent = dayClass === 'closed' ? 'Nhà hàng nghỉ, không nhận khách và không giao hàng' : `${basis} · ${pct}% trần ${p.maxPax} khách${p.capped ? ' (đã chạm trần)' : ''}`
+            + (multiple ? ` · Tính bằng ${num(multiple)} lần ngày thường` : dayClass === 'holiday' ? ' · Ngày lễ: hệ số chỉ học từ 3 ngày, độ tin cậy thấp' : '');
         // KPI là tổng của đúng các dòng trong bảng, không dùng định mức riêng.
         const row = sku => d.row(bySku.get(sku));
-        const meat = catalog.filter(i => params.defrost.meatGroups.includes(i.group) && !i.isInt).map(d.row);
-        const sum = k => meat.reduce((x, r) => x + r[k], 0);
+        const meatItems = catalog.filter(i => params.defrost.meatGroups.includes(i.group) && !i.isInt);
+        const meat = meatItems.map(d.row), thaw = meat.filter(r => !r.chilled);
+        const sum = k => thaw.reduce((x, r) => x + r[k], 0);
         $('kpiMeatTotal').textContent = num(sum('total'));
         $('phase1Meat').textContent = `${num(sum('p1'))} kg`;
         $('phase2Meat').textContent = `${num(sum('p2'))} kg`;
-        const perPax = catalog.filter(i => params.defrost.meatGroups.includes(i.group) && !i.isInt).reduce((x, i) => x + i.rate, 0);
-        $('kpiMeatNote').textContent = `Định mức cộng lại ${num(perPax, 3)} kg/khách + đệm ${num(params.defrost.buffer * 100)}%. `
+        $('chilledMeat').textContent = `${num(meat.filter(r => r.chilled).reduce((x, r) => x + r.total, 0))} kg`;
+        const perPax = chilled => meatItems.filter(i => params.defrost.chilledSkus.includes(i.sku) === chilled).reduce((x, i) => x + i.rate, 0);
+        $('kpiMeatNote').textContent = `Định mức: buffet ${num(perPax(false), 3)} kg/khách + đệm ${num(params.defrost.buffer * 100)}%; gọi món ${num(perPax(true), 3)} kg/khách, không đệm. `
             + `Dữ liệu mô phỏng tháng 12 dùng ${num(params.forecast.meatPerPax, 2)} kg/khách.`;
         $('kpiCharcoal').textContent = num(row('NL-01').total);
         $('kpiAlcohol').textContent = `${num(row('NL-02').total, 0)} cốc cồn`;
@@ -223,7 +275,7 @@
 
     const cell = (act, o, item, value, enabled, title = '') => `<input type="text" inputmode="decimal" class="erp-cell-input"
         data-act="${act}" data-outlet="${o}" data-sku="${esc(item.sku)}" data-key="${act}|${o}|${esc(item.sku)}"
-        value="${value === null || value === undefined ? '' : String(value).replace('.', ',')}" placeholder="—"
+        value="${value === null || value === undefined ? '' : num(value, 3)}" placeholder="—"
         aria-label="${esc(item.name)}" title="${esc(title)}" ${enabled ? '' : 'disabled'}>`;
     const empty = (cols, text) => `<tr><td colspan="${cols}" class="empty-row">${text}</td></tr>`;
 
@@ -239,6 +291,7 @@
             body.innerHTML = empty(11, 'Chọn một chi nhánh để xem bảng dự trù.');
             return;
         }
+        const can = canEditOutlet(d.code) && !d.state.eod.closed;
         const q = $('searchInput').value.toLowerCase().trim();
         const shown = items.filter(i => (group === 'ALL' || i.group === group) && (!$('chkOnlyPrep').checked || i.type === 'Prep')
             && (!q || `${i.sku} ${i.name} ${i.note}`.toLowerCase().includes(q)));
@@ -246,7 +299,7 @@
         const edited = Object.keys(d.state.overrides).length;
         $('overrideToolbarStatus').hidden = !edited;
         $('overrideCountBadge').textContent = `✏️ ${edited} món đã chỉnh tay`;
-        $('btnResetAllOverrides').hidden = !(isManager() && canEditOutlet(d.code));
+        $('btnResetAllOverrides').hidden = !(isManager() && can);
         let last = '', html = '';
         shown.forEach((it, i) => {
             if (it.group !== last) {
@@ -255,25 +308,35 @@
             }
             const r = d.row(it), ov = d.state.overrides[it.sku], st = d.state.stock[it.sku];
             const type = it.type === 'Prep' ? ['badge-prep', 'Prep'] : ['badge-ton', 'Tồn NVL'];
-            const td = (act, v) => `<td class="col-peach col-editable ${r.edited ? 'cell-edited' : ''}"><div class="edit-cell-wrap">${cell(act, d.code, it, v, canEditOutlet(d.code))}`;
+            const td = (act, v) => `<td class="col-peach col-editable ${r.edited ? 'cell-edited' : ''}"><div class="edit-cell-wrap">${cell(act, d.code, it, v, can)}`;
             html += `<tr>
                 <td class="text-center">${i + 1}</td><td class="item-sub-sku">${esc(it.sku)}</td>
                 <td><div class="item-cell"><span class="item-name-text">${esc(it.name)}</span><div class="item-sub-sku">${esc(it.note)}</div></div></td>
                 <td class="text-center"><span class="erp-badge ${type[0]}">${type[1]}</span></td><td class="unit-cell">${esc(it.uom)}</td>
                 <td class="num-right">${!st ? '<span title="Chỉ 15 mặt hàng đặt Bếp Trung Tâm được theo dõi tồn">—</span>' : st.hasOpening ? num(st.opening) : 'Chưa nhập'}</td>
-                ${td('p1', r.p1)}</div></td>${td('p2', r.p2)}</div></td>
-                ${td('total', r.total)}${r.edited && canEditOutlet(d.code) ? `<button class="btn-revert-override" data-do="revert" data-sku="${esc(it.sku)}" title="Quay về số máy tính">↺</button>` : ''}</div>
+                ${r.chilled ? '<td colspan="2" class="text-center"><span class="item-sub-sku" title="Giữ −2 đến 2°C, chỉ lấy ra khi khách gọi">❄️ Gọi món, giữ lạnh</span></td>' : `${td('p1', r.p1)}</div></td>${td('p2', r.p2)}</div></td>`}
+                ${td('total', r.total)}${r.edited && can ? `<button class="btn-revert-override" data-do="revert" data-sku="${esc(it.sku)}" title="Quay về số máy tính">↺</button>` : ''}</div>
                     ${r.edited ? `<div class="override-tag">Sửa bởi ${esc(ov.by)} · máy tính: ${num(r.formulaTotal)}</div>` : ''}</td>
                 <td class="num-right">${it.rate > 0 ? num(it.rate, 4) : '—'}</td><td>${it.substitute ? `↳ Thay: ${esc(it.substitute)}` : '—'}</td></tr>`;
         });
         body.innerHTML = html || empty(11, 'Không có mặt hàng phù hợp với bộ lọc.');
     }
 
-    const orderRows = d => keyItems.map(it => {
-        const r = d.row(it);
-        const st = d.state.stock[it.sku];
-        return { it, st, demand: r.demand, edited: r.edited, ...Inventory.orderRow(it, r.demand, st, d.state.order.lines[it.sku], params) };
-    });
+    const NO_BOOKING = { bookedMorning: null, bookedAfternoon: null, groupPax: 0, groupAfternoon: null };
+    function orderRows(d) {
+        const cache = {};
+        const fcOn = day => cache[day] || (cache[day] = Inventory.aheadForecast(day, (d.state.ahead || {})[day] || NO_BOOKING, params));
+        return keyItems.map(it => {
+            const r = d.row(it), st = d.state.stock[it.sku];
+            const plan = Inventory.supplyPlan(it, view.date, Inventory.orderDemand(it, r, params), day => Inventory.kitchenRow(it, fcOn(day), null, params).demand, params);
+            const o = Inventory.orderRow(it, plan, st, d.state.order.lines[it.sku], d.state.order.status === 'SENT', params);
+            return { it, st, plan, demand: plan.today, edited: r.edited, ...o, sell: Inventory.sellStatus(it, o, plan, st, params) };
+        });
+    }
+    const dayMonth = day => `${day.slice(8)}/${day.slice(5, 7)}`;
+    const SELL = { LUNCH: ['eod-val-loss', '⛔ Thiếu ca trưa'], LOW: ['eod-val-loss', '⚠️ Dễ hết'], UPSELL: ['eod-val-gain', '📣 Cần upsale'], OK: ['', 'Đủ bán'],
+        MUST_OK: ['eod-val-ok', '🔒 Đủ tới lần giao sau'], MUST_LOW: ['eod-val-loss', '⛔ Dưới mức cần giữ'] };
+    const sellText = r => (r.sell ? SELL[r.sell.kind][1] : '—');
 
     function renderOrder(d) {
         const body = $('ckOrderTableBody'), send = $('btnSendOrderCK'), status = $('ckOrderStatusBadge');
@@ -282,20 +345,21 @@
             const codes = Object.keys(view.outlets).filter(c => view.outlets[c].order.status === 'SENT');
             status.textContent = `Đã nhận đơn: ${codes.join(', ') || 'chưa có'}`;
             send.hidden = true;
+            $('sellSummary').textContent = '';
             let total = 0;
             body.innerHTML = keyItems.map(it => {
                 const per = codes.map(c => [c, (view.outlets[c].order.lines[it.sku] || { packages: 0 }).packages]).filter(x => x[1]);
                 const n = per.reduce((a, x) => a + x[1], 0);
                 total += n * it.pkgSize * it.cost;
-                return `<tr><td class="item-sub-sku">${esc(it.sku)}</td><td><strong>${esc(it.name)}</strong></td><td colspan="4">${per.map(x => `${x[0]}: ${x[1]}`).join(' · ') || '—'}</td>
+                return `<tr><td class="item-sub-sku">${esc(it.sku)}</td><td><strong>${esc(it.name)}</strong></td><td colspan="3">${per.map(x => `${x[0]}: ${x[1]}`).join(' · ') || '—'}</td>
                     <td>${esc(it.pkg)}</td><td class="text-right"><strong>${n} ${esc(it.pkgUnit)}</strong> = ${num(n * it.pkgSize)} ${esc(it.uom)}</td>
-                    <td class="text-right">${vnd(it.cost)}</td><td class="text-right">${vnd(n * it.pkgSize * it.cost)}</td><td></td></tr>`;
+                    <td class="text-right cost-col">${vnd(it.cost)}</td><td class="text-right cost-col">${vnd(n * it.pkgSize * it.cost)}</td><td colspan="2"></td></tr>`;
             }).join('');
             $('ckTotalOrderValue').textContent = vnd(total);
             $('orderCountBadge').textContent = `${codes.length} đơn`;
             return;
         }
-        const o = d.state.order, sent = o.status === 'SENT', rows = orderRows(d), can = isManager() && canEditOutlet(d.code);
+        const o = d.state.order, sent = o.status === 'SENT', rows = orderRows(d), can = isManager() && canEditOutlet(d.code) && !d.state.eod.closed;
         status.textContent = sent ? `✅ Đã gửi ${o.poCode} (${o.sentAt} - ${o.sentBy})` : '📝 Bản nháp';
         status.className = `erp-badge ${sent ? 'badge-sent' : 'badge-prep'}`;
         send.hidden = !can;
@@ -303,43 +367,51 @@
         send.classList.toggle('btn-sent-locked', sent);
         $('ckTotalOrderValue').textContent = rows.every(r => r.value === null) ? '—' : vnd(rows.reduce((a, r) => a + (r.value || 0), 0));
         $('orderCountBadge').textContent = `${rows.filter(r => r.packages > 0).length} mặt hàng`;
+        const names = kind => rows.filter(r => r.sell && r.sell.kind === kind).map(r => r.it.name).join(', ') || 'không có';
+        const prev = d.state.eod.previousOpen;
+        $('sellSummary').textContent = `${prev && !sent ? `⏳ Ngày ${dayMonth(prev)} chưa khóa sổ nên tồn đầu còn là tạm tính, chưa gửi đơn được. ` : ''}⛔ Thiếu ca trưa: ${names('LUNCH')}. ⚠️ Dễ hết: ${names('LOW')}. 📣 Cần upsale: ${names('UPSELL')}.`;
         body.innerHTML = rows.map(r => `<tr class="${r.custom ? 'cell-edited' : ''}">
-            <td class="item-sub-sku">${esc(r.it.sku)}</td><td><strong>${esc(r.it.name)}</strong>${r.edited ? '<div class="override-tag">Theo số bếp sửa ở Tab 1</div>' : ''}</td>
-            <td class="text-right">${r.st.hasOpening ? num(r.st.opening) : 'Chưa nhập'}</td><td class="text-right">${num(r.safety)}</td><td class="text-right"><strong>${num(r.demand)}</strong></td>
+            <td class="item-sub-sku">${esc(r.it.sku)}</td><td><strong>${esc(r.it.name)}</strong><div class="item-sub-sku">${r.plan.weekly ? 'Hàng khô, về hàng tuần' : 'Về hàng ngày'}</div>${r.edited ? '<div class="override-tag">Theo số bếp sửa ở Tab 1</div>' : ''}</td>
+            <td class="text-right">${r.st.hasOpening ? num(r.st.opening) : 'Chưa nhập'}${r.st.carried && d.state.eod.previousOpen ? '<div class="override-tag">tạm tính</div>' : ''}</td><td class="text-right"><strong>${num(r.plan.horizon)}</strong><div class="ck-unit-sub">hôm nay ${num(r.demand)} · tới trưa ${dayMonth(r.plan.next)}</div>${r.reserve ? `<div class="ck-unit-sub">+ ${r.mustStock ? 'dự trữ' : 'nhập thêm'} ${num(r.reserve)}</div>` : ''}</td>
             <td class="text-right"><strong>${num(r.needed)}</strong> ${esc(r.it.uom)}</td><td>${esc(r.it.pkg)}</td>
             <td class="col-peach col-editable"><div class="edit-cell-wrap">${cell('packages', d.code, r.it, r.packages, can && !sent, `Đề xuất: ${num(r.suggested, 0)} ${r.it.pkgUnit}`)}
                 ${r.custom && can && !sent ? `<button class="btn-revert-override" data-do="revert-order" data-sku="${esc(r.it.sku)}" title="Quay về số đề xuất">↺</button>` : ''}</div>
                 <div class="ck-unit-sub">${r.packages === null ? 'Cần tồn đầu' : `${esc(r.it.pkgUnit)} = ${num(r.qty)} ${esc(r.it.uom)}`}</div></td>
-            <td class="text-right">${vnd(r.it.cost)}</td><td class="text-right">${r.value === null ? '—' : vnd(r.value)}</td>
-            <td>${sent ? (r.st.received === null ? 'Chờ nhận' : `Đã nhận ${num(r.st.received)}`) : r.packages === 0 ? 'Đủ tồn' : 'Chưa gửi'}</td></tr>`).join('');
+            <td class="text-right cost-col">${vnd(r.it.cost)}</td><td class="text-right cost-col">${r.value === null ? '—' : vnd(r.value)}</td>
+            <td>${r.sell ? `<span class="eod-val-tag ${SELL[r.sell.kind][0]}">${sellText(r)}</span><div class="ck-unit-sub">có ${num(r.sell.have)} ${esc(r.it.uom)}</div>` : '—'}</td>
+            <td>${sent ? (r.st.received === null ? 'Chờ nhận' : `Đã nhận ${num(r.st.received)}`) : r.packages === 0 ? (r.plan.delivers ? 'Đủ tồn' : `Giao ${dayMonth(r.plan.next)}`) : r.plan.delivers ? 'Chưa gửi' : 'Đặt khẩn'}</td></tr>`).join('');
     }
 
-    const IST_STATUS = { IN_TRANSIT: 'Đang vận chuyển', COMPLETED: 'Đã nhận hàng', CANCELLED: 'Đã hủy' };
+    const IST_STATUS = { PENDING: 'Chờ bên cho mượn duyệt', REJECTED: 'Bị từ chối', IN_TRANSIT: 'Đang vận chuyển', COMPLETED: 'Đã nhận hàng', CANCELLED: 'Đã hủy' };
     function renderIst() {
         const code = outlet();
         const list = view.ist.filter(i => !$('chkFilterISTByOutlet').checked || code === 'CK' || i.lender === code || i.borrower === code);
-        $('istCountBadge').textContent = `${view.ist.filter(i => i.status !== 'CANCELLED').length} phiếu`;
+        const canDecide = i => i.status === 'PENDING' && isManager() && canEditOutlet(i.lender);
+        const waiting = view.ist.filter(canDecide).length;
+        $('istCountBadge').textContent = `${view.ist.filter(i => !['CANCELLED', 'REJECTED'].includes(i.status)).length} phiếu${waiting ? ` · ${waiting} chờ bạn duyệt` : ''}`;
         $('istCardsContainer').innerHTML = list.map(i => {
             const item = bySku.get(i.sku);
             const receive = i.status === 'IN_TRANSIT' && canEditOutlet(i.borrower) && canItem(item);
-            const cancel = (i.status === 'IN_TRANSIT' || (i.status === 'COMPLETED' && isManager()))
+            const cancel = (['PENDING', 'IN_TRANSIT'].includes(i.status) || (i.status === 'COMPLETED' && isManager()))
                 && (canEditOutlet(i.borrower) || canEditOutlet(i.lender)) && canItem(item);
             return `<div class="ist-card ist-${i.urgency === 'red' ? 'red' : 'yellow'}">
                 <div class="ist-card-header"><span class="ist-code">${esc(i.id)}</span><span class="ist-status-badge ${i.status === 'COMPLETED' ? 'approved' : ''}">${IST_STATUS[i.status]}</span></div>
                 <div class="ist-route"><strong>${esc(label(i.lender))}</strong> ➔ <strong>${esc(label(i.borrower))}</strong></div>
                 <div>${esc(i.item)}: <strong>${num(i.qty)} ${esc(i.uom)}</strong> · ${i.urgency === 'red' ? '🔴 Khẩn cấp' : '🟡 Cảnh báo'}</div>
                 <div class="item-sub-sku">${esc(i.reason || 'Không ghi lý do')}</div>
-                <div class="item-sub-sku">Lập: ${esc(i.by)} ${esc(i.at)}${i.closedBy ? ` · ${i.status === 'CANCELLED' ? 'Hủy' : 'Nhận'}: ${esc(i.closedBy)} ${esc(i.closedAt)}` : ''}</div>
-                <div class="ist-action-bar">${receive ? `<button class="btn-ist-confirm" data-do="ist-receive" data-id="${esc(i.id)}">✅ Đã nhận hàng</button>` : ''}
+                <div class="item-sub-sku">Lập: ${esc(i.by)} ${esc(i.at)}${i.approvedBy ? ` · Duyệt: ${esc(i.approvedBy)} ${esc(i.approvedAt)}` : ''}${i.closedBy ? ` · ${{ CANCELLED: 'Hủy', REJECTED: 'Từ chối' }[i.status] || 'Nhận'}: ${esc(i.closedBy)} ${esc(i.closedAt)}` : ''}</div>
+                <div class="ist-action-bar">${canDecide(i) ? `<button class="btn-ist-confirm" data-do="ist-approve" data-id="${esc(i.id)}">✅ Duyệt cho mượn</button><button class="btn-ist-delete" data-do="ist-reject" data-id="${esc(i.id)}">Từ chối</button>` : ''}${receive ? `<button class="btn-ist-confirm" data-do="ist-receive" data-id="${esc(i.id)}">✅ Đã nhận hàng</button>` : ''}
                     ${cancel ? `<button class="btn-ist-delete" data-do="ist-cancel" data-id="${esc(i.id)}">Hủy phiếu</button>` : ''}</div></div>`;
         }).join('') || '<div class="empty-row">Không có phiếu vay mượn nào trong ngày này.</div>';
     }
 
     const eodCodes = code => ($('eodOutletFilter').value === 'ALL' || code === 'CK' ? Object.keys(view.outlets) : [code]);
-    function judge(r, item) {
+    function judge(r, item, s) {
         if (r.diff === null) return ['', 'Chưa đủ số liệu'];
         if (r.diff === 0) return ['eod-val-ok', '✅ Khớp'];
-        if (Math.abs(r.value) <= 60000 && !item.isInt) return ['eod-val-ok', '✅ Trong ngưỡng cắt thái'];
+        const small = r.value === null ? s.varianceOk : !item.isInt && Math.abs(r.value) <= params.stockPolicy.varianceOkVnd;
+        if (small === undefined) return ['', 'Chờ máy chủ đánh giá'];
+        if (small) return ['eod-val-ok', '✅ Trong ngưỡng cắt thái'];
         return r.diff < 0 ? ['eod-val-loss', '🚨 Thiếu so với sổ'] : ['eod-val-gain', '⚠️ Dư so với sổ'];
     }
 
@@ -357,9 +429,9 @@
         for (const c of eodCodes(code)) {
             const o = view.outlets[c], open = !o.eod.closed && canEditOutlet(c);
             for (const it of keyItems.filter(canItem)) {
-                const s = o.stock[it.sku], r = Inventory.eodRow(it, s), [cls, text] = judge(r, it);
+                const s = o.stock[it.sku], r = Inventory.eodRow(it, s), [cls, text] = judge(r, it, s);
                 all++;
-                if (r.value !== null) { total += r.value; known++; }
+                if (r.diff !== null) { total += r.value || 0; known++; }
                 if ($('chkOnlyVarianceEOD').checked && !r.diff) continue;
                 const ordered = o.order.status === 'SENT' && o.order.lines[it.sku] ? o.order.lines[it.sku].packages * it.pkgSize : null;
                 const edit = (act, v, on, title) => `<td class="col-peach col-editable"><div class="edit-cell-wrap">${cell(act, c, it, v, on, title)}</div>`;
@@ -367,7 +439,7 @@
                     <td><strong>${esc(label(c))}</strong></td><td class="item-sub-sku">${esc(it.sku)}</td><td><strong>${esc(it.name)}</strong></td><td class="text-center">${esc(it.uom)}</td>
                     ${s.carried ? `<td class="text-right">${num(s.opening)}${o.eod.previousOpen ? '<div class="override-tag" title="Ngày trước chưa khóa sổ">tạm tính</div>' : ''}</td>`
                         : `${edit('opening', s.hasOpening ? s.opening : null, open && isManager(), 'Lần đầu dùng: nhập tồn đầu')}</td>`}
-                    ${edit('received', s.received, open && ordered !== null, ordered === null ? 'Chưa có đơn đã gửi' : 'Số thực nhận')}${ordered !== null ? `<div class="ck-unit-sub">đặt ${num(ordered)}</div>` : ''}</td>
+                    ${edit('received', s.received, open && ordered !== null, ordered === null ? 'Chưa có đơn đã gửi' : 'Số thực nhận; không giao thì nhập 0')}${ordered !== null ? `<div class="ck-unit-sub">đặt ${num(ordered)}${ordered && s.received === null ? ' · chưa nhập' : ''}</div>` : ''}</td>
                     <td class="text-right">${s.istIn ? `+${num(s.istIn)}` : '—'}</td><td class="text-right">${s.istOut ? `−${num(s.istOut)}` : '—'}</td>
                     ${edit('sold', s.sold, open, 'Số bán/tiêu thụ thật trong ngày')}${s.sold === null ? '<div class="ck-unit-sub">Chưa có số bán</div>' : s.soldSource === 'mo_phong' ? '<div class="ck-unit-sub">mô phỏng</div>' : ''}</td>
                     <td class="text-right"><strong>${num(r.book)}</strong></td>
@@ -393,11 +465,18 @@
             ${r.currentRate !== r.baseRate ? `<button class="btn-revert-override" data-do="cal-revert" data-sku="${esc(r.sku)}" title="Quay về định mức gốc">↺</button>` : ''}`}</td></tr>`).join('') || empty(8, 'Chưa tải được dữ liệu.');
     }
 
-    const menu = d => Inventory.menuRows(d.fc.latest.pax, catalog);
+    const menu = d => Inventory.menuRows(d.fc.latest.pax, catalog, params.menu, it => d.row(it).total);
+    const buffet = d => Inventory.buffetRows(d.fc.latest.pax, catalog, params.menu, params);
     function renderMenu(d) {
+        if (!isManager()) return;
         const rows = d ? menu(d) : [];
         const total = rows.reduce((a, m) => a + m.profit, 0);
-        $('menuTotalProfitValue').textContent = d ? vnd(total) : '—';
+        const tickets = d ? buffet(d) : [];
+        $('menuTotalProfitValue').textContent = d ? vnd(total + tickets.reduce((a, t) => a + t.profit, 0)) : '—';
+        $('menuNote').textContent = `Khách buffet (${num(params.menu.tickets.reduce((a, t) => a + t.share, 0) * 100)}%) tính lãi theo giá vé; khách gọi món (${num(params.menu.alcShare * 100)}%) và đồ uống tính theo giá bán. `
+            + 'Giá vốn vé gồm thịt, xốt, kim chi, trứng, phô mai, than, cồn; chưa có rau, cơm, tráng miệng vì chưa có giá vốn. Tỷ lệ chọn gói và số món gọi là giả định.';
+        $('buffetTableBody').innerHTML = tickets.map(t => `<tr><td><strong>${esc(t.name)}</strong></td><td class="text-right">${num(t.guests, 0)}</td><td class="text-right">${vnd(t.price)}</td>
+            <td class="text-right">${vnd(t.cost)}</td><td class="text-right">${vnd(t.margin)}</td><td class="text-right"><strong>${vnd(t.profit)}</strong></td></tr>`).join('') || empty(6, 'Chọn một chi nhánh.');
         document.querySelectorAll('.menu-q-pill').forEach(p => p.classList.toggle('active', p.dataset.quad === quad));
         $('menuMatrixCards').innerHTML = !d ? '' : Object.entries(Inventory.QUADS).map(([k, [title, desc]]) => {
             const list = rows.filter(m => m.quad === k), sum = list.reduce((a, m) => a + m.profit, 0);
@@ -416,7 +495,7 @@
         const item = bySku.get(sku), qty = parseQty(input.value, act === 'packages' || item.isInt);
         const s = view.outlets[o].stock[sku], needsValue = ['opening', 'received'].includes(act);
         if (qty === undefined || (qty === null && needsValue)) {
-            toast(`${item.name}: cần số ${item.isInt || act === 'packages' ? 'nguyên ' : ''}từ 0 trở lên.`, true);
+            toast(`${item.name}: cần số ${item.isInt || act === 'packages' ? 'nguyên ' : ''}từ 0 trở lên. ${item.isInt || act === 'packages' ? 'Hàng nghìn viết 2000 hoặc 2,000.' : 'Phần lẻ dùng dấu chấm, ví dụ 1.5.'}`, true);
             input.value = input.defaultValue;
             return;
         }
@@ -436,18 +515,20 @@
         let { p1, p2 } = r;
         if (act === 'p1') p1 = qty;
         else if (act === 'p2') p2 = qty;
+        else if (r.chilled) { p1 = 0; p2 = qty; }
         else { p1 = Math.min(qty, Forecast.round(qty * params.defrost.phase1Ratio, item.isInt ? 0 : 1)); p2 = Forecast.round(qty - p1, 3); }
         return send({ ...base, type: 'override.set', p1, p2, formulaTotal: r.formulaTotal, baseVersion: ov ? ov.version : 0 });
     }
 
     function onForecast(e) {
+        if (!view) return;
         const v = parseQty(e.target.value, true);
         if (v === undefined || v > 2000) {
             toast('Số khách phải là số nguyên từ 0 đến 2000.', true);
             return render();
         }
         const f = { ...view.outlets[outlet()].forecast, [e.target.id]: v };
-        send({ type: 'forecast.set', bookedMorning: f.bookedMorning, bookedAfternoon: f.bookedAfternoon, groupPax: f.groupPax || 0, actualPax: f.actualPax, baseVersion: f.version });
+        send({ type: 'forecast.set', bookedMorning: f.bookedMorning, bookedAfternoon: f.bookedAfternoon, groupPax: f.groupPax || 0, groupAfternoon: f.groupAfternoon ?? null, actualPax: f.actualPax, baseVersion: f.version });
     }
 
     function askReason(text) {
@@ -460,6 +541,8 @@
     const actions = {
         revert: b => send({ type: 'override.delete', sku: b.dataset.sku, baseVersion: view.outlets[outlet()].overrides[b.dataset.sku].version }),
         'revert-order': b => send({ type: 'order.line', sku: b.dataset.sku, packages: null, baseVersion: view.outlets[outlet()].order.lines[b.dataset.sku].version }),
+        'ist-approve': b => send({ type: 'ist.approve', istId: b.dataset.id }),
+        'ist-reject': b => { const reason = askReason('Lý do từ chối:'); if (reason) send({ type: 'ist.reject', istId: b.dataset.id, reason }); },
         'ist-receive': b => send({ type: 'ist.receive', istId: b.dataset.id }),
         'ist-cancel': b => { const reason = askReason('Lý do hủy phiếu:'); if (reason) send({ type: 'ist.cancel', istId: b.dataset.id, reason }); },
         'cal-apply': b => send({ type: 'calibration.apply', sku: b.dataset.sku }),
@@ -472,8 +555,12 @@
             const reason = askReason('Lý do mở lại đơn:');
             return reason && send({ type: 'order.reopen', reason });
         }
+        const prev = d.state.eod.previousOpen;
+        if (prev) return toast(`Chưa gửi được: ngày ${dayMonth(prev)} chưa khóa sổ nên tồn đầu còn là tạm tính. Hãy khóa ngày đó ở Tab 4 trước.`, true);
         const rows = orderRows(d), unknown = rows.filter(r => r.packages === null);
         if (unknown.length) return toast(`Chưa gửi được: ${unknown.length} mặt hàng chưa có tồn đầu. Nhập tồn đầu ở Tab 4 hoặc tự điền số kiện.`, true);
+        const short = rows.find(r => r.mustStock && r.qty < r.needed);
+        if (short) return toast(`Chưa gửi được: ${short.it.name} không được để hết. Cần đặt ít nhất ${num(short.suggested, 0)} ${short.it.pkgUnit}.`, true);
         if (confirm(`Gửi đơn ngày ${view.date} của ${label(d.code)}?`)) send({ type: 'order.send', lines: rows.map(r => ({ sku: r.it.sku, packages: r.packages })) });
     }
 
@@ -489,7 +576,7 @@
         try {
             const rows = parseSalesCsv(await file.text()), o = outlet(), bad = [], ok = [];
             for (const r of rows) {
-                const it = bySku.get(r.sku), qty = it && it.isKey && canItem(it) ? parseQty(r.text, it.isInt) : undefined;
+                const it = bySku.get(r.sku), qty = it && it.isKey && canItem(it) ? parseCsvQty(r.text, it.isInt) : undefined;
                 if (qty === undefined || qty === null) bad.push(r.sku); else ok.push([it, qty]);
             }
             if (bad.length) return toast(`Chưa nhập dòng nào. Mã hoặc số không hợp lệ: ${bad.slice(0, 5).join(', ')}`, true);
@@ -503,12 +590,6 @@
         } catch (e) { toast(e.message, true); }
     }
 
-    function shiftDate(day, n) {
-        const d = new Date(`${day}T00:00:00Z`);
-        d.setUTCDate(d.getUTCDate() + n);
-        return d.toISOString().slice(0, 10);
-    }
-
     function showTab(id) {
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
         document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === id));
@@ -520,20 +601,29 @@
         if (!d) return toast('Chọn một chi nhánh trước khi xuất.', true);
         const where = `${label(d.code)} | Ngày ${view.date} | Dự báo ${d.fc.latest.pax} khách`;
         const sheets = [
-            ['1_Du_Tru_Bep', 'BẢNG DỰ TRÙ BẾP', where, ['Nhóm', 'SKU', 'Tên', 'Loại', 'ĐVT', 'Tồn đầu', 'Pha 1', 'Pha 2', 'Tổng', 'Số máy tính', 'Người sửa'],
+            ['1_Du_Tru_Bep', 'BẢNG DỰ TRÙ BẾP', where, ['Nhóm', 'SKU', 'Tên', 'Loại', 'ĐVT', 'Tồn đầu', 'Cách chuẩn bị', 'Đợt 1 (9h)', 'Đợt 2 (15h)', 'Tổng', 'Số máy tính', 'Người sửa'],
                 allowedItems().map(it => { const r = d.row(it), st = d.state.stock[it.sku], ov = d.state.overrides[it.sku];
-                    return [it.group, it.sku, it.name, it.type, it.uom, st && st.hasOpening ? st.opening : null, r.p1, r.p2, r.total, r.formulaTotal, ov ? ov.by : '']; })],
+                    return [it.group, it.sku, it.name, it.type, it.uom, st && st.hasOpening ? st.opening : null, r.chilled ? 'Gọi món, giữ lạnh' : params.defrost.meatGroups.includes(it.group) ? 'Buffet, rã đông' : '',
+                        r.chilled ? null : r.p1, r.chilled ? null : r.p2, r.total, r.formulaTotal, ov ? ov.by : '']; })],
             ['2_Dat_Hang_Bep_TT', 'ĐƠN ĐẶT BẾP TRUNG TÂM', `${where} | ${d.state.order.status === 'SENT' ? `Đã gửi ${d.state.order.poCode}` : 'Bản nháp'}`,
-                ['SKU', 'Tên', 'ĐVT', 'Tồn đầu', 'Tồn an toàn', 'Nhu cầu', 'Cần bổ sung', 'Quy cách', 'Số kiện', 'Lượng đặt', 'Thành tiền', 'Đã nhận'],
-                orderRows(d).map(r => [r.it.sku, r.it.name, r.it.uom, r.st.hasOpening ? r.st.opening : null, r.safety, r.demand, r.needed, r.it.pkg, r.packages, r.qty, r.value, r.st.received])],
+                ['SKU', 'Tên', 'ĐVT', 'Lịch giao', 'Tồn đầu', 'Nhu cầu hôm nay', 'Nhu cầu tới lần giao sau', 'Dự trữ', 'Cần bổ sung', 'Quy cách', 'Số kiện', 'Lượng đặt', 'Thành tiền', 'Đã nhận', 'Khả năng bán'],
+                orderRows(d).map(r => [r.it.sku, r.it.name, r.it.uom, r.plan.weekly ? 'Hàng tuần' : 'Hàng ngày', r.st.hasOpening ? r.st.opening : null, r.demand, r.plan.horizon, r.reserve, r.needed, r.it.pkg, r.packages, r.qty, r.value, r.st.received, sellText(r)])],
             ['3_Vay_Muon', 'PHIẾU VAY MƯỢN NỘI BỘ', `Ngày ${view.date}`, ['Mã phiếu', 'Lập lúc', 'Cho mượn', 'Mượn', 'SKU', 'Tên', 'Số lượng', 'ĐVT', 'Lý do', 'Trạng thái', 'Người lập'],
                 view.ist.map(i => [i.id, i.at, i.lender, i.borrower, i.sku, i.item, i.qty, i.uom, i.reason, IST_STATUS[i.status], i.by])],
             ['4_Kiem_Ke', 'KIỂM KÊ CUỐI NGÀY', `Ngày ${view.date} | Ô trống = chưa có số liệu`, ['Chi nhánh', 'SKU', 'Tên', 'ĐVT', 'Tồn đầu', 'Nhập CK', 'Mượn', 'Cho mượn', 'Đã bán', 'Tồn sổ', 'Đếm thực tế', 'Chênh lệch', 'Giá trị lệch'],
                 Object.keys(view.outlets).flatMap(c => keyItems.map(it => { const s = view.outlets[c].stock[it.sku], r = Inventory.eodRow(it, s);
                     return [c, it.sku, it.name, it.uom, s.hasOpening ? s.opening : null, s.received, s.istIn, s.istOut, s.sold, r.book, s.count, r.diff, r.value]; }))],
-            ['5_Thuc_Don', 'PHÂN TÍCH THỰC ĐƠN (ƯỚC TÍNH, KHÔNG PHẢI SỐ BÁN)', where, ['SKU', 'Món', 'Định lượng', 'Số đĩa ước tính', 'Giá vốn', 'Giá bán', 'Lãi/đĩa', 'Tổng lãi', 'Nhóm'],
-                menu(d).map(m => [m.sku, m.name, m.unit, m.plates, m.cost, m.price, m.margin, m.profit, m.quadLabel])]
+            ...(!isManager() ? [] : [['5_Ve_Buffet', 'LÃI GỘP VÉ BUFFET (ƯỚC TÍNH)', where, ['Vé', 'Khách', 'Giá vé', 'Giá vốn/khách', 'Lãi/khách', 'Tổng lãi'],
+                buffet(d).map(t => [t.name, t.guests, t.price, t.cost, t.margin, t.profit])],
+            ['6_Thuc_Don', 'PHÂN TÍCH THỰC ĐƠN (ƯỚC TÍNH, KHÔNG PHẢI SỐ BÁN)', where, ['SKU', 'Món', 'Định lượng', 'Số đĩa ước tính', 'Giá vốn', 'Giá bán', 'Lãi/đĩa', 'Tổng lãi', 'Nhóm'],
+                menu(d).map(m => [m.sku, m.name, m.unit, m.plates, m.cost, m.price, m.margin, m.profit, m.quadLabel])]])
         ];
+        // Nhân viên quầy không có cột tiền.
+        if (!isManager()) for (const s of sheets) {
+            const keep = s[3].map(h => !['Thành tiền', 'Giá trị lệch'].includes(h));
+            s[3] = s[3].filter((_, i) => keep[i]);
+            s[4] = s[4].map(r => r.filter((_, i) => keep[i]));
+        }
         const c = (v, style) => (v === null || v === undefined ? `<Cell ss:StyleID="${style}"/>`
             : `<Cell ss:StyleID="${style}"><Data ss:Type="${typeof v === 'number' ? 'Number' : 'String'}">${escapeXml(v)}</Data></Cell>`);
         const row = (cells, style) => `<Row>${cells.map(v => c(v, style)).join('')}</Row>`;
@@ -575,9 +665,9 @@ ${sheets.map(([name, title, sub, head, rows]) => `<Worksheet ss:Name="${name}"><
             location.reload();
         });
         $('syncBadge').addEventListener('click', () => (user ? sync() : start()));
-        $('targetDate').addEventListener('change', e => { if (e.target.value) { server = null; sync(); } });
+        $('targetDate').addEventListener('change', e => { if (e.target.value) changeDate(e.target.value); else if (server) e.target.value = server.date; });
         $('outletSelect').addEventListener('change', render);
-        ['bookedMorning', 'bookedAfternoon', 'groupPax', 'actualPax'].forEach(id => $(id).addEventListener('change', onForecast));
+        PAX_FIELDS.forEach(id => $(id).addEventListener('change', onForecast));
         document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
         $('searchInput').addEventListener('input', render);
         ['chkOnlyPrep', 'chkFilterISTByOutlet', 'eodOutletFilter', 'chkOnlyVarianceEOD'].forEach(id => $(id).addEventListener('change', render));
@@ -586,7 +676,7 @@ ${sheets.map(([name, title, sub, head, rows]) => `<Worksheet ss:Name="${name}"><
         $('btnResetAllOverrides').addEventListener('click', () => { if (confirm('Bỏ mọi số sửa tay của chi nhánh trong ngày này?')) send({ type: 'override.reset' }); });
         $('btnSendOrderCK').addEventListener('click', sendOrder);
         $('btnLockEOD').addEventListener('click', toggleLock);
-        $('btnNextDay').addEventListener('click', () => { $('targetDate').value = shiftDate(view.date, 1); server = null; showTab('tab-ck-order'); sync(); });
+        $('btnNextDay').addEventListener('click', () => { showTab('tab-ck-order'); changeDate(Inventory.addDays(view.date, 1)); });
         $('fileSales').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) importSales(f); });
         $('btnPrintSheet').addEventListener('click', () => window.print());
         $('btnExportExcel').addEventListener('click', exportExcel);
@@ -613,7 +703,7 @@ ${sheets.map(([name, title, sub, head, rows]) => `<Worksheet ss:Name="${name}"><
         $('istForm').addEventListener('submit', e => {
             e.preventDefault();
             const it = bySku.get($('modalItem').value), qty = parseQty($('modalQty').value, it.isInt);
-            if (!qty) return toast('Số lượng không hợp lệ.', true);
+            if (!qty) return toast(it.isInt ? 'Số lượng phải là số nguyên lớn hơn 0.' : 'Số lượng không hợp lệ. Phần lẻ dùng dấu chấm, ví dụ 1.5.', true);
             if ($('modalLender').value === $('modalBorrower').value) return toast('Hai chi nhánh phải khác nhau.', true);
             close();
             send({ type: 'ist.create', lender: $('modalLender').value, borrower: $('modalBorrower').value, sku: it.sku, qty, urgency: $('modalUrgency').value, reason: $('modalReason').value });

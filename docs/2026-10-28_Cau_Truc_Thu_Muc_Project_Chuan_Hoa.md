@@ -3,6 +3,7 @@
 
 ```text
 ├── CHAY_HE_THONG_WEB.bat        Chạy máy chủ và mở trình duyệt
+├── CHAY_BAN_DEMO.bat            Chạy bản demo có sẵn số liệu mô phỏng (cổng 8090)
 ├── config/
 │   ├── params.json              Nguồn tham số duy nhất: app, máy chủ, phân tích cùng đọc
 │   └── key_items.json           15 mã trọng yếu: giá vốn, quy cách đóng gói
@@ -19,9 +20,11 @@
 │   ├── database.py              17 bảng SQLite, chuyển đổi từ bản cũ
 │   ├── auth.py, manage_users.py Đăng nhập, quản lý tài khoản
 │   ├── forecast_core.py         Công thức dự báo (bản Python, khớp forecast.js)
-│   └── import_december.py       Nhập dữ liệu mô phỏng tháng 12 vào CSDL
+│   ├── import_december.py       Nhập dữ liệu mô phỏng tháng 12 vào CSDL
+│   └── make_demo_db.py          Tạo data/kbbq_demo.db từ dữ liệu mô phỏng
 ├── analytics_engine/
 │   ├── fit_parameters.py        Học hệ số dự báo từ data/december_2026
+│   ├── generate_supplement_data.py  Sinh data/bo_sung (phần mô phỏng còn thiếu)
 │   ├── backtest_defrost.py      Thử nghiệm rã đông, ghi docs/results/
 │   ├── make_figures.py, benchmark_parameters.py   Vẽ hình trong docs/figures/
 │   ├── kbbq_forecast_calculator.py                Dự báo từ dòng lệnh

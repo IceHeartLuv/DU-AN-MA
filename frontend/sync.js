@@ -95,7 +95,7 @@
             if (!o) continue;
             const st = op.sku && o.stock[op.sku];
             if (op.type === 'forecast.set') {
-                for (const k of ['bookedMorning', 'bookedAfternoon', 'groupPax', 'actualPax']) o.forecast[k] = op[k];
+                for (const k of ['bookedMorning', 'bookedAfternoon', 'groupPax', 'groupAfternoon', 'actualPax']) o.forecast[k] = op[k];
             } else if (op.type === 'override.set') {
                 o.overrides[op.sku] = { version: 0, ...o.overrides[op.sku], p1: op.p1, p2: op.p2, formulaTotal: op.formulaTotal, by: 'chờ gửi' };
             } else if (op.type === 'override.delete') delete o.overrides[op.sku];
@@ -103,7 +103,8 @@
             else if (op.type === 'order.line') {
                 if (op.packages === null) delete o.order.lines[op.sku];
                 else o.order.lines[op.sku] = { version: 0, ...o.order.lines[op.sku], packages: op.packages, custom: true, by: 'chờ gửi' };
-            } else if (op.type === 'receipt.set') st.received = op.qty;
+            } else if (['receipt.set', 'opening.set', 'consumption.set', 'count.set'].includes(op.type)) delete st.varianceOk; // máy chủ chưa đánh giá số mới
+            if (op.type === 'receipt.set') st.received = op.qty;
             else if (op.type === 'opening.set') Object.assign(st, { opening: op.qty, hasOpening: true });
             else if (op.type === 'consumption.set') st.sold = op.qty;
             else if (op.type === 'count.set') st.count = op.qty;

@@ -24,7 +24,7 @@
   1. **Nguồn gốc số 2.33:** Trong phân phối chuẩn tắc $\mathcal{N}(0, 1)$, giá trị $Z = 2.33$ tương ứng với diện tích dưới đường cong tích lũy xác suất là **$99\%$** (nghĩa là mức độ đáp ứng dịch vụ $\text{Service Level} = 99\%$, xác suất cạn kho chỉ có $1\%$). Đây là xác suất **một phía**: $Z = 1.65$ ứng với $95\%$, $Z = 1.96$ ứng với $97{,}5\%$ (con số 95% quen thuộc của 1.96 là khoảng tin cậy hai phía).
   2. **Lý do chọn $99\%$:** Trong nhà hàng K-BBQ, Than mùn cưa và Cồn thạch là **vật tư vận hành bắt buộc (Operational Critical Items)**. Khách ăn lẩu có thể đổi món, nhưng khách vào quán nướng BBQ mà hết than thì bàn ăn phải dừng hoạt động ngay lập tức, quán phải đuổi khách về. Hậu quả của việc đứt than lớn hơn nhiều chi phí lưu kho vài thùng than, do đó em đặt ngưỡng an toàn cao nhất là $99\%$ ($Z = 2.33$).
   3. Với các mặt hàng có thể thay thế (ví dụ Nước ngọt Fanta hết thì mời khách uống Mirinda/Coca), có thể chọn mức thấp hơn như $Z = 1.65$ ($95\%$).
-  4. **Phạm vi:** công thức này chỉ nằm trong phần phân tích. App đặt hàng mỗi ngày và dùng tồn an toàn theo tỷ lệ từng nhóm hàng; các tỷ lệ đó là giả định vận hành.
+  4. **Phạm vi:** công thức này chỉ nằm trong phần phân tích. App đặt hàng theo lịch giao: rau, thịt về hàng ngày, hàng khô về hàng tuần, đều trong khoảng nghỉ 14h–18h. Chỉ than, cồn thạch có dự trữ (100% nhu cầu ngày đông nhất trong kỳ, là giả định vận hành). Hàng khác không có dự trữ nên có thể hết khi khách đông hơn dự báo; Tab 2 báo món dễ hết và món cần upsale.
 * **💡 Code:** [generate_kbbq_analytics.py](../analytics_engine/generate_kbbq_analytics.py).
 
 ---
@@ -35,7 +35,7 @@
 * **🎯 Ý đồ của Giảng viên:** Bắt bẻ giả định ngặt nghèo của mô hình EOQ cổ điển (Deterministic Demand) khi áp dụng vào môi trường thực tế biến thiên (Stochastic Environment).
 * **🗣️ Cách trả lời chuẩn:**
   1. **Thừa nhận hạn chế lý thuyết:** Em hoàn toàn đồng ý với Thầy/Cô rằng EOQ thuần túy giả định nhu cầu tĩnh ($D = \text{const}$).
-  2. **Phạm vi:** app **không dùng EOQ để đặt hàng**, vì Bếp Trung Tâm giao mỗi ngày. EOQ chỉ được khảo sát trong phần phân tích, đi cùng **Mô hình Hỗn hợp (Hybrid Inventory Control: ROP + Safety Stock + EOQ)**:
+  2. **Phạm vi:** app **không dùng EOQ để đặt hàng**, vì lịch giao đã cố định (rau, thịt hàng ngày; hàng khô hàng tuần) nên không cần tìm chu kỳ đặt tối ưu. EOQ chỉ được khảo sát trong phần phân tích, đi cùng **Mô hình Hỗn hợp (Hybrid Inventory Control: ROP + Safety Stock + EOQ)**:
      * **EOQ ($Q^* = \sqrt{\frac{2DS}{H}}$):** Đóng vai trò làm **kích thước lô hàng chuẩn (Batch Sizing)** để tối ưu chi phí vận chuyển ($S$) và chi phí lưu kho ($H$).
      * **ROP (Reorder Point) & Safety Stock ($SS$):** Đóng vai trò làm **bộ đệm chống rung lắc ngẫu nhiên (Buffer against Demand Volatility)**. Khi rơi vào cuối tuần hay lễ tết, tốc độ tiêu thụ nhanh hơn sẽ kéo tồn kho chạm ngưỡng ROP sớm hơn, kích hoạt lệnh đặt hàng sớm hơn thay vì đặt theo chu kỳ ngày cố định.
   3. Phần app dùng thật là hàm làm tròn theo nguyên quy cách đóng gói (thùng $10\text{ kg}$, thùng $24\text{ lon}$) để khớp hoàn toàn với thực tế chuỗi cung ứng.
@@ -64,7 +64,7 @@
 
 * **🗣️ Cách trả lời chuẩn:**
   1. Thịt đã rã đông chỉ giữ được khoảng 24h. Rã hết từ sáng theo mức cao thì ngày vắng sẽ dư nhiều.
-  2. **Pha 1 (07:00)** rã 75% nhu cầu theo dự báo sáng. **Pha 2 (15:00)** tính lại theo số khách đã đặt rồi rã phần còn thiếu. Có đệm 10%.
+  2. Chỉ thịt buffet cần rã; thịt gọi món giữ lạnh −2 đến 2°C, lấy ra khi khách gọi. **Pha 1 (09:00)** rã 75% nhu cầu theo dự báo sáng. **Pha 2 (15:00)** tính lại theo số khách đã đặt rồi rã phần còn thiếu. Có đệm 10%.
   3. **Backtest trên dữ liệu mô phỏng 17–31/12/2026** (48 ngày-chi nhánh, không tính lễ, mỗi dự báo chỉ học từ các ngày trước): so với rã đông cố định mức cao (P95), lượng thịt dư giảm từ **1.009,4 kg xuống 250,5 kg (−75,2%)**, lượng thiếu giảm từ 25,4 kg xuống 0. Phần lớn lợi ích đến từ việc dự báo theo số khách đặt: cùng dự báo đó mà chỉ rã đông 1 pha cũng cho 242,6 kg dư và 0,5 kg thiếu.
   4. **Nói thẳng:** bản đầu của đồ án giả lập dự báo bằng *thực tế × (0,97–1,03)* và tính tỷ lệ hỏng 70% cho cách cũ, 20% cho cách mới. Cách đó để lộ đáp án và thiên vị, nên các con số 68,7%, 90,9% và 99,1% đã bị bỏ. Thử nghiệm mới chỉ dùng dữ liệu quá khứ và cùng một tỷ lệ hỏng.
   5. **Giới hạn:** dữ liệu là mô phỏng; pha 2 gần như chưa thêm lợi ích so với 1 pha trong bộ dữ liệu này; mức đệm được chọn sau khi đã xem kết quả đánh giá.

@@ -126,6 +126,22 @@
     "12-25": "Ngày Giáng Sinh (25/12)",
     "12-31": "Đêm Giao Thừa (31/12)"
   },
+  "holidayMultiple": {
+    "01-01": 2
+  },
+  "closures": [
+    {
+      "from": "2027-02-05",
+      "to": "2027-02-09",
+      "label": "Nghỉ Tết Nguyên Đán"
+    },
+    {
+      "from": "2028-01-25",
+      "to": "2028-01-29",
+      "label": "Nghỉ Tết Nguyên Đán"
+    }
+  ],
+  "_ghi_chu_ngay_nghi": "holidayMultiple: số khách bằng mấy lần ngày thường (chủ quán chốt: Tết Dương lịch gấp 2). closures: ngày đóng cửa; mùng 1 là 06/02/2027 và 26/01/2028, số ngày nghỉ (30 Tết đến mùng 4) là giả định.",
   "forecast": {
     "_nguon": "data/december_2026 (mô phỏng), 01-31/12/2026. Lễ chỉ có 3 ngày: độ tin cậy thấp.",
     "classes": {
@@ -174,6 +190,16 @@
       "THỊT HEO & GÀ",
       "HẢI SẢN"
     ],
+    "_ghi_chu": "Thịt buffet rã hai đợt: 9h (phase1Ratio) và 15h (phần còn lại). chilledSkus: thịt gọi món, giữ lạnh -2 đến 2 độ C, chỉ lấy ra khi khách gọi nên không rã và không cộng đệm; danh sách lấy theo tên trong danh mục (thịt lạnh, ALC).",
+    "chilledSkus": [
+      "35001491",
+      "35001573",
+      "35001574",
+      "35001575",
+      "35001994",
+      "35002946",
+      "35002966"
+    ],
     "phase1Ratio": 0.75,
     "buffer": 0.1,
     "_nguon": "analytics_engine/backtest_defrost.py"
@@ -192,17 +218,55 @@
     }
   },
   "grillChangesPerTable": 3.5,
-  "safetyStockRatio": {
-    "_ghi_chu": "Tồn an toàn = tỷ lệ x nhu cầu một ngày. Giả định vận hành, chưa tính từ dữ liệu thật.",
-    "THỊT BÒ SƠ CHẾ": 0.3,
-    "THỊT HEO & GÀ": 0.3,
-    "HẢI SẢN": 0.25,
-    "SỐT TẨM ƯỚP THỊT": 0.5,
-    "PANCHAN & SALAD": 0.4,
-    "TINH BỘT & MÓN NÓNG": 0.4,
-    "NHIÊN LIỆU & CHẤT ĐỐT": 1.0,
-    "ĐỒ UỐNG LON & CHAI": 1.0,
-    "default": 0.5
+  "schedule": {
+    "_ghi_chu": "Hàng về trong khoảng nghỉ giữa hai ca. lunchShare: phần khách ca trưa, tính từ data/december_2026 (mô phỏng). weeklyWeekday: ngày giao hàng khô (0 = Chủ Nhật, 1 = Thứ Hai), đã xác nhận là Thứ Hai. weeklyGroups: nhóm hàng khô, còn là giả định.",
+    "lunch": "11h-14h",
+    "delivery": "14h-18h",
+    "dinner": "18h-22h",
+    "lunchShare": 0.32,
+    "weeklyWeekday": 1,
+    "weeklyGroups": [
+      "NHIÊN LIỆU & CHẤT ĐỐT",
+      "ĐỒ UỐNG LON & CHAI",
+      "GIA VỊ & CỐT LẨU",
+      "BAO BÌ & TIÊU HAO",
+      "CCDC BÀN NƯỚNG & SẢNH",
+      "HÓA CHẤT & VỆ SINH"
+    ]
+  },
+  "stockPolicy": {
+    "_ghi_chu": "Giả định vận hành. mustStock: mặt hàng không được hết, dự trữ thêm = tỷ lệ x nhu cầu ngày đông nhất trong kỳ. varianceOkVnd: chênh lệch kiểm kê của hàng cân ký từ mức này trở xuống là trong ngưỡng cắt thái. lowCover, upsellCover: so lượng có để bán với nhu cầu tới lần giao sau. weeklyExtra: nhập thêm vào ngày giao hàng khô = tỷ lệ x nhu cầu cả kỳ; 20% là mức nhỏ nhất không hết bia, Soju trong tháng 12 mô phỏng.",
+    "mustStock": {
+      "NL-01": 1.0,
+      "NL-02": 1.0
+    },
+    "varianceOkVnd": 60000,
+    "lowCover": 1.2,
+    "upsellCover": 2.0,
+    "weeklyExtra": {
+      "DU-13": 0.2,
+      "DU-17": 0.2
+    }
+  },
+  "menu": {
+    "_ghi_chu": "Giá vé và tỷ lệ chọn gói lấy từ analytics_engine/generate_kbbq_analytics.py. plateCost: giá vốn trung bình một đĩa thịt buffet 100 g gồm hao hụt và xốt, tính từ data/Bang_BOM_Chi_Tiet_ALC_BF.xlsx (gói Standard không có dẻ sườn, sườn non, tôm).",
+    "tickets": [
+      {
+        "name": "Buffet Standard",
+        "price": 299000,
+        "share": 0.45,
+        "meatGram": 480,
+        "plateCost": 20688
+      },
+      {
+        "name": "Buffet VIP",
+        "price": 399000,
+        "share": 0.3,
+        "meatGram": 580,
+        "plateCost": 24042
+      }
+    ],
+    "alcShare": 0.25
   },
   "calibration": {
     "alpha": 0.3,

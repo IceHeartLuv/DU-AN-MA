@@ -12,7 +12,7 @@ import chain_server  # noqa: E402
 import database  # noqa: E402
 import forecast_core  # noqa: E402
 
-USERS = {'chef': ('STATION_CHEF', 'ALL'), 'ql1': ('STATION_CHEF', 'CN1'), 'thit1': ('STATION_MEAT', 'CN1'),
+USERS = {'chef': ('STATION_CHEF', 'ALL'), 'ql1': ('STATION_CHEF', 'CN1'), 'ql2': ('STATION_CHEF', 'CN2'), 'thit1': ('STATION_MEAT', 'CN1'),
          'thit2': ('STATION_MEAT', 'CN2'), 'bar1': ('STATION_BAR', 'CN1')}
 
 

@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { Queue, overlay } = require('../frontend/sync.js');
 const Inventory = require('../frontend/inventory.js');
+const Forecast = require('../frontend/forecast.js');
 const Format = require('../frontend/format.js');
 const params = require('../config/params.json');
 
@@ -77,11 +78,79 @@ test('thiếu số bán hoặc số đếm thì không có chênh lệch', () =>
     assert.deepEqual(Inventory.eodRow(beef, { ...s, received: 5, istOut: 2, sold: 6, count: 6.5 }), { book: 7, diff: -0.5, value: -500 });
 });
 
-test('chưa có tồn đầu thì không đề xuất đặt; có thì làm tròn lên kiện', () => {
-    assert.equal(Inventory.orderRow(beef, 8, { ...s, hasOpening: false }, null, params).packages, null);
-    const o = Inventory.orderRow(beef, 8, { ...s, opening: 3 }, null, params);
-    assert.equal(o.packages, Math.ceil((8 + o.safety - 3) / 5));
-    assert.ok(Object.is(Inventory.orderRow(beef, 8, { ...s, opening: 50 }, null, params).packages, 0));
+const daily = { weekly: false, delivers: true, next: '2026-12-02', today: 6, peak: 6, lunch: 2, horizon: 8 };
+
+test('chưa có tồn đầu thì không đề xuất đặt; có thì chỉ đặt phần thiếu, không cộng tồn an toàn', () => {
+    assert.equal(Inventory.orderRow(beef, daily, { ...s, hasOpening: false }, null, false, params).packages, null);
+    const o = Inventory.orderRow(beef, daily, { ...s, opening: 3 }, null, false, params);
+    assert.deepEqual([o.reserve, o.needed, o.packages], [0, 5, 1]);
+    assert.ok(Object.is(Inventory.orderRow(beef, daily, { ...s, opening: 50 }, null, false, params).packages, 0));
+});
+
+test('mở lại đơn: số máy đề xuất tính lại, số người dùng sửa giữ nguyên', () => {
+    const row = (line, sent) => Inventory.orderRow(beef, { ...daily, horizon: 22 }, { ...s, opening: 0 }, line, sent, params);
+    const auto = { packages: 2, custom: false, version: 1 }, manual = { packages: 2, custom: true, version: 1 };
+    assert.deepEqual([row(auto, true).packages, row(auto, false).packages, row(manual, false).packages], [2, 5, 2]);
+    assert.deepEqual([row(auto, false).custom, row(manual, false).custom], [false, true]);
+});
+
+test('hàng đã cho mượn được tính vào phần cần đặt', () => {
+    assert.equal(Inventory.orderRow(beef, daily, { ...s, opening: 10, istOut: 4 }, null, false, params).needed, 2);
+});
+
+test('rau thịt về hàng ngày: đặt đủ hôm nay và ca trưa hôm sau', () => {
+    const p = Inventory.supplyPlan(beef, '2027-01-05', 10, () => 20, params);
+    const share = params.schedule.lunchShare;
+    assert.deepEqual([p.weekly, p.delivers, p.next, p.lunch, p.horizon],
+        [false, true, '2027-01-06', Math.round(100 * share) / 10, Math.round(10 * (10 + 20 * share)) / 10]);
+});
+
+const coal = { sku: 'NL-01', group: 'NHIÊN LIỆU & CHẤT ĐỐT', isInt: false, cost: 1, pkgSize: 10 };
+const beer = { sku: 'DU-13', group: 'ĐỒ UỐNG LON & CHAI', isInt: true, cost: 1, pkgSize: 24 };
+test('hàng khô về Thứ Hai: đặt đủ 7 ngày và ca trưa Thứ Hai sau; giữa tuần không đặt', () => {
+    const mon = Inventory.supplyPlan(beer, '2027-01-04', 10, () => 10, params), wed = Inventory.supplyPlan(beer, '2027-01-06', 10, () => 10, params);
+    const lunch = Math.round(10 * params.schedule.lunchShare);
+    assert.deepEqual([mon.delivers, mon.next, mon.horizon], [true, '2027-01-11', 70 + lunch]);
+    assert.deepEqual([wed.delivers, wed.next, wed.horizon], [false, '2027-01-11', 50 + lunch]);
+    assert.equal(Inventory.orderRow(beer, mon, { ...s, opening: 0 }, null, false, params).packages, Math.ceil((70 + lunch) * 1.2 / 24));  // nhập thêm 20% vào Thứ Hai
+    assert.equal(Inventory.orderRow(beer, wed, { ...s, opening: 0 }, null, false, params).packages, 0);
+});
+
+test('nhập sớm vài khách đặt cho ngày tới không làm dự báo ngày đó tụt xuống', () => {
+    const pax = (b, a = null, g = 0) => Inventory.aheadForecast('2027-01-09', { bookedMorning: b, bookedAfternoon: a, groupPax: g }, params).latest.pax;
+    assert.equal(pax(3), pax(null));
+    assert.ok(pax(null, null, 30) > pax(null) && pax(3, null, 30) === pax(null, null, 30));
+    assert.ok(pax(60) >= pax(30) && pax(60) > pax(null));
+});
+
+test('sửa than về 0 ở Tab 1 không làm giảm mức than phải đặt; sửa tăng thì tăng theo', () => {
+    const fc = Inventory.outletForecast('2026-12-01', { bookedMorning: null, bookedAfternoon: null, groupPax: 0 }, params);
+    const it = { ...coal, rate: 0.125 }, need = o => Inventory.orderDemand(it, Inventory.kitchenRow(it, fc, o, params), params);
+    assert.equal(need({ p1: 0, p2: 0 }), need(null));
+    assert.ok(need({ p1: 40, p2: 0 }) > need(null));
+    const meat = { ...beef, rate: 0.06 };
+    assert.equal(Inventory.orderDemand(meat, Inventory.kitchenRow(meat, fc, { p1: 0, p2: 0 }, params), params), 0);
+});
+
+test('than có dự trữ theo ngày đông nhất, giữa tuần thiếu thì đề xuất đặt khẩn', () => {
+    const mon = Inventory.supplyPlan(coal, '2027-01-04', 10, d => (d === '2027-01-09' ? 30 : 10), params);
+    const o = Inventory.orderRow(coal, mon, { ...s, opening: 0 }, null, false, params);
+    assert.deepEqual([o.mustStock, o.reserve], [true, 30]);
+    const wed = Inventory.supplyPlan(coal, '2027-01-06', 10, () => 10, params);
+    assert.equal(Inventory.orderRow(coal, wed, { ...s, opening: 60 }, null, false, params).packages, 0);
+    assert.equal(Inventory.orderRow(coal, wed, { ...s, opening: 40 }, null, false, params).packages, 2);
+    assert.equal(Inventory.orderRow({ ...beer, sku: 'NL-02', group: coal.group }, mon, s, null, false, params).mustStock, true);
+});
+
+test('phân loại thiếu ca trưa, dễ hết, đủ bán, cần upsale', () => {
+    const plan = { ...daily, lunch: 3, horizon: 10 };
+    const kind = (item, stock, row) => { const x = Inventory.sellStatus(item, { qty: 0, reserve: 0, mustStock: false, ...row }, plan, { ...s, ...stock }, params); return x && x.kind; };
+    assert.deepEqual([2, 11, 15, 20].map(opening => kind(beef, { opening })), ['LUNCH', 'LOW', 'OK', 'UPSELL']);
+    assert.equal(kind(beef, { opening: 2, received: 50 }), 'LUNCH');
+    assert.equal(kind({ ...beef, sku: '35002968' }, { opening: 50 }), 'OK');
+    assert.equal(kind(beef, { hasOpening: false }), null);
+    assert.equal(kind(beef, { opening: 11, received: 9 }), 'UPSELL');
+    assert.deepEqual([13, 14].map(opening => kind(coal, { opening }, { reserve: 4, mustStock: true })), ['MUST_LOW', 'MUST_OK']);
 });
 
 test('pha 2 tính lại theo số đặt lúc 15h, pha 1 giữ nguyên', () => {
@@ -92,8 +161,101 @@ test('pha 2 tính lại theo số đặt lúc 15h, pha 1 giữ nguyên', () => {
     assert.ok(b.p2 > a.p2);
 });
 
+test('thịt gọi món giữ lạnh: không rã, không đệm, nhu cầu và đơn hàng như cũ', () => {
+    const fc = Inventory.outletForecast('2026-12-02', { bookedMorning: 30, bookedAfternoon: 45, groupPax: 0, groupAfternoon: null }, params);
+    const base = { group: params.defrost.meatGroups[0], rate: 0.05, isInt: false };
+    const buffet = Inventory.kitchenRow({ ...base, sku: 'NVL-BO-01' }, fc, null, params);
+    const chilled = Inventory.kitchenRow({ ...base, sku: '35001491' }, fc, null, params);
+    assert.deepEqual([buffet.chilled, chilled.chilled], [false, true]);
+    assert.ok(buffet.p1 > 0 && buffet.total > buffet.demand);
+    assert.deepEqual([chilled.p1, chilled.total, chilled.demand], [0, buffet.demand, buffet.demand]);
+    assert.equal(Inventory.kitchenRow({ ...base, sku: '35001491' }, fc, { p1: 0, p2: 9.5 }, params).demand, 9.5);
+});
+
+test('danh sách thịt giữ lạnh khớp danh mục: mọi mã ghi "thịt lạnh" hoặc "(ALC)"', () => {
+    const items = require('../data/items_data.json').filter(i => params.defrost.meatGroups.includes(i.group));
+    const named = items.filter(i => /thịt lạnh|\(ALC\)/i.test(i.name)).map(i => String(i.sku)).sort();
+    assert.deepEqual([...params.defrost.chilledSkus].sort(), named);
+});
+
+test('khách đoàn báo thêm buổi chiều chỉ làm đổi pha 2', () => {
+    const f = { bookedMorning: 16, bookedAfternoon: null, groupPax: 10, groupAfternoon: null };
+    const row = (it, x) => Inventory.kitchenRow(it, Inventory.outletForecast('2026-12-01', { ...f, ...x }, params), null, params);
+    const can = { ...beer, rate: 0.65 };
+    for (const it of [{ ...beef, rate: 0.06, group: params.defrost.meatGroups[0] }, can]) {
+        assert.equal(row(it, { groupAfternoon: 50 }).p1, row(it, {}).p1);
+        assert.ok(row(it, { groupAfternoon: 50 }).demand > row(it, {}).demand);
+        assert.ok(row(it, { groupAfternoon: 0 }).demand < row(it, {}).demand);
+    }
+});
+
+test('gõ lại đúng số cũ ở Tab 1 không làm đổi nhu cầu; đệm rã đông không tính vào đơn', () => {
+    const it = { ...beef, rate: 0.0632, group: params.defrost.meatGroups[0] };
+    for (const f of [{ bookedMorning: 10, bookedAfternoon: null, groupPax: 0 }, { bookedMorning: 30, bookedAfternoon: 45, groupPax: 0 }]) {
+        const fc = Inventory.outletForecast('2026-12-02', f, params), auto = Inventory.kitchenRow(it, fc, null, params);
+        const need = add => Inventory.kitchenRow(it, fc, { p1: auto.p1, p2: Forecast.round(auto.p2 + add, 3) }, params).demand;
+        assert.equal(need(0), auto.demand);
+        assert.equal(need(2.2), Forecast.round(auto.demand + 2, 1));
+        assert.ok(Inventory.kitchenRow(it, fc, { p1: 1.1, p2: 0 }, params).demand === 1);
+        assert.equal(Inventory.kitchenRow(it, fc, { p1: 0, p2: 0 }, params).demand, 0);
+    }
+});
+
+test('tồn hết sạch hiển thị 0, không phải -0', () => {
+    assert.deepEqual([-0, -1e-9, -0.5, 0].map(v => Format.num(v)), ['0', '0', '-0.5', '0']);
+});
+
+test('số theo quy ước quốc tế: chấm là phần thập phân, phẩy là hàng nghìn, không rõ nghĩa thì từ chối', () => {
+    assert.deepEqual(['2,000', '12,500', '2.000', '2000', '20,00'].map(t => Format.parseQty(t, true)), [2000, 12500, undefined, 2000, undefined]);
+    assert.deepEqual(['1,500.5', '12.5', '0.125', '2,125', '1,5', '1.500,5'].map(t => Format.parseQty(t, false)), [1500.5, 12.5, 0.125, undefined, undefined, undefined]);
+    assert.equal(Format.num(1500.5), '1,500.5');
+});
+
+test('CSV: số trong ngoặc kép giữ đủ phần lẻ, dấu chấm là phần thập phân', () => {
+    assert.deepEqual(Format.parseSalesCsv('SKU,Qty\nA,"12,5"\nB,12.500'), [{ sku: 'A', text: '12,5' }, { sku: 'B', text: '12.500' }]);
+    assert.deepEqual(['12,5', '12.500', '1.500,5'].map(t => Format.parseCsvQty(t, false)), [12.5, 12.5, undefined]);
+    assert.deepEqual(['24', '2.000', '2,000', ''].map(t => Format.parseCsvQty(t, true)), [24, undefined, undefined, null]);
+});
+
 test('thoát ký tự và đọc số nhập', () => {
     assert.equal(Format.escapeHtml('<img onerror="x">'), '&lt;img onerror=&quot;x&quot;&gt;');
-    assert.deepEqual(['', '1,5', '-3', 'abc', '1.5'].map((t, i) => Format.parseQty(t, i === 4)), [null, 1.5, undefined, undefined, undefined]);
+    assert.deepEqual(['', '1.5', '-3', 'abc', '1.5'].map((t, i) => Format.parseQty(t, i === 4)), [null, 1.5, undefined, undefined, undefined]);
     assert.deepEqual(Format.parseSalesCsv('\uFEFFSKU;Qty\nA;1,5\n'), [{ sku: 'A', text: '1,5' }]);
+});
+
+test('thực đơn: khách buffet tính theo giá vé, ngưỡng phổ biến 70% và lãi bình quân gia quyền', () => {
+    const cost = Object.fromEntries(require('../config/key_items.json').keyItems.map(k => [k.sku, k.cost]));
+    const catalog = Object.entries(cost).map(([sku, c]) => ({ sku, cost: c, isKey: true, group: 'x', rate: sku === 'DU-13' ? 0.65 : 0.01, isInt: ['10001236', 'DU-13', 'DU-17'].includes(sku) }));
+    const rows = Inventory.menuRows(400, catalog, params.menu, i => i.rate * 400), food = rows.filter(r => !r.drink);
+    const galbi = rows.find(r => r.sku === '35001769');
+    assert.deepEqual([galbi.plates, galbi.cost], [35, Math.round(150 / 1000 / 0.93 * 320000 + 2275)]);  // 100 khách gọi món x 0.35
+    assert.equal(rows.find(r => r.sku === 'DU-13').plates, 260);  // mọi khách
+    const n = food.reduce((a, r) => a + r.plates, 0), avg = food.reduce((a, r) => a + r.profit, 0) / n;
+    for (const r of food) assert.equal(r.quad, r.plates / n >= 0.7 / food.length ? (r.margin >= avg ? 'STAR' : 'PLOWHORSE') : (r.margin >= avg ? 'PUZZLE' : 'DOG'));
+    const [std, vip] = Inventory.buffetRows(400, [], params.menu, params);
+    assert.deepEqual([std.guests, std.price, vip.guests, vip.price], [180, 299000, 120, 399000]);
+    assert.equal(vip.cost, Math.round(5.8 * params.menu.tickets[1].plateCost));
+    assert.ok(Inventory.menuRows(0, catalog, params.menu, () => 0).every(r => r.profit === 0));
+});
+
+test('nhân viên không có giá vốn thì cột tiền để trống, không ra NaN', () => {
+    const { cost, ...noCost } = beef;
+    assert.equal(Inventory.orderRow(noCost, daily, { ...s, opening: 3 }, null, false, params).value, null);
+    assert.deepEqual(Inventory.eodRow(noCost, { ...s, received: 5, istOut: 2, sold: 6, count: 6.5 }), { book: 7, diff: -0.5, value: null });
+});
+
+test('ngày lễ: số bia ở thực đơn bằng dự trù ở Tab 1', () => {
+    const cost = Object.fromEntries(require('../config/key_items.json').keyItems.map(k => [k.sku, k.cost]));
+    const catalog = Object.entries(cost).map(([sku, c]) => ({ sku, cost: c, rate: 0.65, isInt: sku.startsWith('DU'), group: 'x' }));
+    const fc = Inventory.outletForecast('2026-12-31', { bookedMorning: 36, bookedAfternoon: null, groupPax: 0 }, params);
+    const qty = it => Inventory.kitchenRow(it, fc, null, params).total;
+    const beer = catalog.find(i => i.sku === 'DU-13');
+    assert.equal(Inventory.menuRows(fc.latest.pax, catalog, params.menu, qty).find(r => r.sku === 'DU-13').plates, qty(beer));
+    assert.ok(qty(beer) > fc.latest.pax * 0.65);
+});
+
+test('số chưa gửi thì bỏ đánh giá cũ của máy chủ', () => {
+    const state = { date: '2026-12-01', outlets: { CN1: { stock: { A: { count: 1, varianceOk: true }, B: { varianceOk: true } } } } };
+    const s = overlay(state, [count(5)]).outlets.CN1.stock;
+    assert.deepEqual([s.A.count, s.A.varianceOk, s.B.varianceOk], [5, undefined, true]);
 });

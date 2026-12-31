@@ -1847,3 +1847,9 @@ body {
 .tabs-left { flex-wrap: wrap; overflow-x: visible; }
 .tabs-right-actions { flex-shrink: 0; display: flex; gap: 8px; }
 .tabs-right-actions .btn-secondary { white-space: nowrap; }
+
+.is-loading { opacity: 0.5; }
+.app-alert { margin: 16px 28px; padding: 14px 18px; border: 1px solid #dc2626; border-radius: 8px; background: #fee2e2; color: #7f1d1d; font-weight: 600; }
+.app-alert[hidden] { display: none; }
+/* Giá vốn và lãi: máy chủ không gửi cho nhân viên quầy, cột trống thì ẩn. */
+.no-cost .cost-col { display: none !important; }

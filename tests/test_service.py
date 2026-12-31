@@ -14,7 +14,10 @@ from conftest import ROOT, USERS
 from errors import ApiError
 
 D1, D2 = '2026-12-01', '2026-12-02'
+MON = '2026-12-07'
+FUEL = [{'sku': 'NL-01', 'packages': 50}, {'sku': 'NL-02', 'packages': 50}]
 BO = 'NVL-BO-01'
+PARAMS = service.fc.load_params()
 
 
 class Api:
@@ -34,7 +37,7 @@ class Api:
         return e.value.body
 
     def stock(self, day=D1, outlet='CN1', sku=BO):
-        return service.outlet_state(self.conn, outlet, day)['stock'][sku]
+        return service.outlet_state(self.conn, outlet, day, PARAMS)['stock'][sku]
 
 
 @pytest.fixture
@@ -70,6 +73,32 @@ def test_ton_cuoi_ngay_thanh_ton_dau_ngay_sau_dung_mot_lan(api):
     api.fails(409, 'chef', 'opening.set', date=D2, sku=BO, qty=99)
 
 
+def test_khach_doan_buoi_chieu_luu_rieng(api, tmp_path):
+    f = dict(bookedMorning=20, bookedAfternoon=None, groupPax=10, actualPax=None)
+    api('chef', 'forecast.set', **f, groupAfternoon=45)
+    state = service.outlet_state(api.conn, 'CN1', D1, PARAMS)['forecast']
+    assert (state['groupPax'], state['groupAfternoon']) == (10, 45)
+    assert service.outlet_state(api.conn, 'CN1', '2026-11-30', PARAMS)['ahead'][D1]['groupAfternoon'] == 45
+    full_day(api)
+    api('chef', 'eod.lock')
+    api.fails(409, 'chef', 'forecast.set', **f, groupAfternoon=50)
+
+
+def test_csdl_ban_truoc_them_cot_khach_doan_chieu(tmp_path):
+    path = str(tmp_path / 'ban2.db')
+    database.init_db(path)
+    c = database.connect(path)
+    c.execute('ALTER TABLE tbl_daily_forecast DROP COLUMN group_afternoon')
+    c.execute("INSERT INTO tbl_daily_forecast (plan_date, outlet_id, group_pax) VALUES (?, 'CN1', 7)", (D1,))
+    c.close()
+    database.init_db(path)
+    database.init_db(path)
+    c = database.connect(path)
+    f = service.outlet_state(c, 'CN1', D1, PARAMS)['forecast']
+    assert (f['groupPax'], f['groupAfternoon']) == (7, None)
+    c.close()
+
+
 def test_khoa_so_can_du_so_lieu(api):
     assert 'còn thiếu 15 mã' in api.fails(409, 'chef', 'eod.lock')['error']
 
@@ -85,6 +114,45 @@ def test_ngay_da_khoa_khong_sua_duoc_va_mo_khoa_co_ly_do(api):
     log = api.conn.execute("SELECT * FROM tbl_audit_log WHERE action = 'eod.unlock'").fetchone()
     assert log['username'] == 'ql1' and log['reason'] == 'Đếm nhầm thịt bò'
     assert service.stock_until(api.conn, 'CN1', BO, D1) == 12  # 20 - 8, đã bỏ chênh lệch
+
+
+def test_khoa_so_can_so_nhan_cua_dong_co_dat(api):
+    api('chef', 'order.send', lines=[{'sku': BO, 'packages': 3}, {'sku': 'DU-13', 'packages': 0}, *FUEL])
+    full_day(api, count=12)
+    error = api.fails(409, 'chef', 'eod.lock')['error']
+    assert 'Số nhận còn thiếu 3 mã' in error  # thịt bò, than, cồn; dòng 0 kiện không tính
+    for sku in (BO, 'NL-01', 'NL-02'):
+        api('chef', 'receipt.set', sku=sku, qty=0)  # không giao thì nhập 0
+    api('chef', 'eod.lock')
+    assert api.conn.execute("SELECT DISTINCT qty FROM tbl_stock_moves WHERE kind = 'DIEU_CHINH'").fetchall()[0][0] == 0
+
+
+def test_ngay_da_khoa_chi_con_sua_duoc_khach_thuc_te(api):
+    f = dict(bookedMorning=50, bookedAfternoon=60, groupPax=5)
+    api('chef', 'forecast.set', **f, actualPax=None)
+    api('chef', 'override.set', sku=BO, p1=3, p2=2, formulaTotal=4)
+    full_day(api)
+    api('chef', 'eod.lock')
+    for change in ({'bookedMorning': 51}, {'bookedAfternoon': None}, {'groupPax': 6}):
+        api.fails(409, 'chef', 'forecast.set', **{**f, **change}, actualPax=70)
+    api.fails(409, 'chef', 'override.set', sku=BO, p1=1, p2=1, formulaTotal=4)
+    api.fails(409, 'chef', 'override.delete', sku=BO)
+    api.fails(409, 'chef', 'override.reset')
+    api.fails(409, 'chef', 'order.line', sku=BO, packages=1)
+    api.fails(409, 'chef', 'order.send', lines=FUEL)
+    api('chef', 'forecast.set', **f, actualPax=70)
+    api('chef', 'forecast.set', date=D2, **f, actualPax=None)
+    got = {p['sku']: p for p in service.calibration_proposals(api.conn, api.params)}[BO]
+    assert got['samples'] == 1 and got['observedRate'] == pytest.approx(8 / 70)
+
+
+def test_don_cua_ngay_da_khoa_khong_mo_lai_duoc(api):
+    api('chef', 'order.send', lines=FUEL)
+    full_day(api)
+    for x in FUEL:
+        api('chef', 'receipt.set', sku=x['sku'], qty=0)
+    api('chef', 'eod.lock')
+    assert 'khóa sổ' in api.fails(409, 'chef', 'order.reopen', reason='sửa đơn cũ')['error']
 
 
 def test_mo_khoa_phai_theo_thu_tu(api):
@@ -103,7 +171,7 @@ def test_phai_khoa_ngay_truoc_truoc(api):
 
 def test_dat_va_nhan_tach_rieng(api):
     api.fails(409, 'thit1', 'receipt.set', sku=BO, qty=5)
-    api('ql1', 'order.send', lines=[{'sku': BO, 'packages': 3}])
+    api('ql1', 'order.send', lines=[{'sku': BO, 'packages': 3}, *FUEL])
     assert api.stock()['received'] is None and service.stock_until(api.conn, 'CN1', BO, D1) == 0
     api('thit1', 'receipt.set', sku=BO, qty=12.5)
     api('thit1', 'receipt.set', sku=BO, qty=12.5)
@@ -117,6 +185,13 @@ def test_vay_muon_kiem_ton_va_chi_cong_khi_nhan(api):
     api.fails(409, 'thit1', 'ist.create', **ist)
     api('chef', 'opening.set', outletId='CN2', sku=BO, qty=10)
     i = api('thit1', 'ist.create', **ist)['istId']
+    assert service.stock_until(api.conn, 'CN2', BO, D1) == 10  # chưa duyệt thì chưa trừ kho
+    assert 'chưa được quản lý CN2 duyệt' in api.fails(409, 'thit1', 'ist.receive', istId=i)['error']
+    for who in ('thit2', 'thit1', 'ql1'):  # nhân viên bên cho mượn, và người bên mượn, đều không được duyệt
+        api.fails(403, who, 'ist.approve', istId=i)
+        api.fails(403, who, 'ist.reject', istId=i, reason='không được phép')
+    api('ql2', 'ist.approve', istId=i)
+    api.fails(409, 'ql2', 'ist.approve', istId=i)
     assert service.stock_until(api.conn, 'CN2', BO, D1) == 6 and service.stock_until(api.conn, 'CN1', BO, D1) == 0
     api.fails(403, 'thit2', 'ist.receive', istId=i)
     api('thit1', 'ist.receive', istId=i)
@@ -126,12 +201,128 @@ def test_vay_muon_kiem_ton_va_chi_cong_khi_nhan(api):
     api.fails(409, 'chef', 'ist.cancel', istId=i, reason='nhập nhầm')  # hàng đã dùng
 
 
+def test_tu_choi_phieu_va_khong_khoa_so_khi_con_phieu_cho(api):
+    full_day(api, outlet='CN2')
+    ist = dict(lender='CN2', borrower='CN1', sku=BO, qty=4, urgency='red')
+    i = api('thit1', 'ist.create', **ist)['istId']
+    assert 'chờ duyệt' in api.fails(409, 'ql2', 'eod.lock', outletId='CN2')['error']
+    api('ql2', 'ist.reject', istId=i, reason='bên này cũng thiếu')
+    api.fails(409, 'ql2', 'ist.approve', istId=i)
+    api.fails(409, 'thit1', 'ist.receive', istId=i)
+    api.fails(409, 'thit1', 'ist.cancel', istId=i, reason='không cần nữa')
+    assert service.stock_until(api.conn, 'CN2', BO, D1) == 12
+    api('ql2', 'eod.lock', outletId='CN2')
+
+
+def test_duyet_kiem_lai_ton_luc_duyet(api):
+    api('chef', 'opening.set', outletId='CN2', sku=BO, qty=10)
+    ids = [api('thit1', 'ist.create', lender='CN2', borrower='CN1', sku=BO, qty=6, urgency='red')['istId'] for _ in range(2)]
+    api('ql2', 'ist.approve', istId=ids[0])
+    assert 'chỉ còn 4' in api.fails(409, 'ql2', 'ist.approve', istId=ids[1])['error']
+
+
+def test_ngay_nghi_tet_khong_dat_hang_khong_nhan_khach(api):
+    assert 'nghỉ' in api.fails(409, 'ql1', 'order.send', date='2027-02-06', lines=FUEL)['error']
+    kw = dict(date='2027-02-06', bookedMorning=5, bookedAfternoon=None, groupPax=0, actualPax=None)
+    assert 'nghỉ' in api.fails(409, 'ql1', 'forecast.set', **kw)['error']
+
+
+def test_may_chu_danh_gia_chenh_lech(api):
+    """Ngưỡng 60,000 đ; ba chỉ bò 185,000 đ/kg nên 0.3 kg còn trong ngưỡng, 0.4 kg thì không. Hàng đếm chiếc không có ngưỡng."""
+    def ok(sku, count, opening=20, sold=8):
+        for kind, qty in (('opening', opening), ('consumption', sold), ('count', count)):
+            api('chef', kind + '.set', sku=sku, qty=qty)
+        return api.stock(sku=sku)['varianceOk']
+    assert 'varianceOk' not in api.stock()
+    assert [ok(BO, n) for n in (12, 11.7, 12.3, 11.6)] == [True, True, True, False]
+    assert ok('DU-13', 11) is False
+
+
+def test_may_chu_chan_don_thieu_than_hoac_con(api):
+    for sku in ('NL-01', 'NL-02'):
+        lines = [x for x in FUEL if x['sku'] != sku]
+        assert 'không được để hết' in api.fails(409, 'ql1', 'order.send', date=MON, lines=lines)['error']
+        assert 'không được để hết' in api.fails(409, 'ql1', 'order.send', date=MON, lines=lines + [{'sku': sku, 'packages': 1}])['error']
+    assert api.conn.execute('SELECT COUNT(*) FROM tbl_ck_order_lines').fetchone()[0] == 0
+    api('ql1', 'order.send', date=MON, lines=FUEL)
+
+
+def test_khong_cho_muon_than_can_cho_minh(api):
+    lend = dict(lender='CN2', borrower='CN1', sku='NL-01', urgency='red')
+    api('chef', 'opening.set', outletId='CN2', sku='NL-01', qty=200)
+    api('chef', 'opening.set', outletId='CN2', sku=BO, qty=10)
+    error = api.fails(409, 'chef', 'ist.create', **lend, qty=200)['error']
+    spare = float(error.split('tối đa ')[1].split()[0])
+    assert 0 < spare < 200
+    api.fails(409, 'chef', 'ist.create', **lend, qty=round(spare + 0.1, 1))
+    api('ql2', 'ist.approve', istId=api('chef', 'ist.create', **lend, qty=spare)['istId'])
+    api.fails(409, 'chef', 'ist.create', **lend, qty=0.1)
+    api('chef', 'ist.create', **{**lend, 'sku': BO}, qty=10)
+
+
+def test_cho_muon_truoc_khi_gui_don_thi_don_phai_bu(api):
+    def least():
+        error = api.fails(409, 'chef', 'order.send', date=MON, outletId='CN2', lines=[{'sku': 'NL-02', 'packages': 50}])['error']
+        return int(error.split('ít nhất ')[1].split()[0])
+    api('chef', 'opening.set', date=MON, outletId='CN2', sku='NL-01', qty=50)
+    before = least()
+    i = api('chef', 'ist.create', date=MON, lender='CN2', borrower='CN1', sku='NL-01', qty=30, urgency='red')['istId']
+    api('ql2', 'ist.approve', istId=i)
+    assert least() == before + 3
+
+
+def least(api, **kw):
+    """Số thùng than tối thiểu mà máy chủ yêu cầu."""
+    error = api.fails(409, 'chef', 'order.send', lines=[{'sku': 'NL-02', 'packages': 90}], **kw)['error']
+    return int(error.split('ít nhất ')[1].split()[0])
+
+
+def test_khach_dat_som_cho_ngay_toi_khong_lam_giam_than(api):
+    before = least(api, date=MON)
+    for d in range(8, 15):
+        api('chef', 'forecast.set', date=f'2026-12-{d:02d}', bookedMorning=3, bookedAfternoon=None, groupPax=0, actualPax=None)
+    assert least(api, date=MON) == before
+    api('chef', 'forecast.set', date='2026-12-12', bookedMorning=3, bookedAfternoon=None, groupPax=60, actualPax=None, baseVersion=1)
+    assert least(api, date=MON) > before
+
+
+def test_sua_than_ve_0_khong_lam_giam_muc_bat_buoc(api):
+    day = '2026-12-13'
+    before = least(api, date=day)
+    api('chef', 'override.set', date=day, sku='NL-01', p1=0, p2=0, formulaTotal=10)
+    assert least(api, date=day) == before
+    api('chef', 'override.set', date=day, sku='NL-01', p1=60, p2=0, formulaTotal=10)
+    assert least(api, date=day) > before
+
+
+def test_chua_khoa_ngay_truoc_thi_chua_gui_don_va_chua_cho_muon_than(api):
+    full_day(api, opening=200, sold=8, count=192)
+    lend = dict(date=D2, lender='CN1', borrower='CN2', sku='NL-01', qty=1, urgency='red')
+    assert service.outlet_state(api.conn, 'CN1', D2, PARAMS)['eod']['previousOpen'] == D1
+    assert D1 in api.fails(409, 'chef', 'order.send', date=D2, lines=FUEL)['error']
+    assert D1 in api.fails(409, 'chef', 'ist.create', **lend)['error']
+    api('chef', 'ist.create', **{**lend, 'sku': BO})
+    api('chef', 'eod.lock')
+    assert service.outlet_state(api.conn, 'CN1', D2, PARAMS)['eod']['previousOpen'] is None
+    api('chef', 'ist.create', **lend)
+    api('chef', 'order.send', date=D2, lines=FUEL)
+
+
 def test_huy_phieu_tra_lai_ton_va_giu_lich_su(api):
     api('chef', 'opening.set', outletId='CN2', sku=BO, qty=10)
     i = api('thit1', 'ist.create', lender='CN2', borrower='CN1', sku=BO, qty=4, urgency='yellow')['istId']
+    api('ql2', 'ist.approve', istId=i)
+    assert service.stock_until(api.conn, 'CN2', BO, D1) == 6
     api('thit1', 'ist.cancel', istId=i, reason='không cần nữa')
     assert service.stock_until(api.conn, 'CN2', BO, D1) == 10
     assert api.conn.execute('SELECT status FROM tbl_ist').fetchone()[0] == 'CANCELLED'
+
+
+def test_trang_thai_co_khach_dat_7_ngay_toi(api):
+    for day, pax in (('2026-12-01', 1), ('2026-12-02', 2), ('2026-12-08', 8), ('2026-12-09', 9)):
+        api('chef', 'forecast.set', date=day, bookedMorning=pax, bookedAfternoon=None, groupPax=0, actualPax=None)
+    ahead = service.outlet_state(api.conn, 'CN1', D1, PARAMS)['ahead']
+    assert {d: f['bookedMorning'] for d, f in ahead.items()} == {'2026-12-02': 2, '2026-12-08': 8}
 
 
 def test_khong_tieu_thu_qua_ton(api):
@@ -227,6 +418,27 @@ def test_nang_cap_csdl_cu(tmp_path):
     c.close()
 
 
+def test_nang_cap_v2_giu_phieu_vay_muon(tmp_path):
+    path = str(tmp_path / 'v2.db')
+    database.init_db(path)
+    c = database.connect(path)
+    c.execute('DROP TABLE tbl_ist')
+    c.execute("""CREATE TABLE tbl_ist (ist_id TEXT PRIMARY KEY, plan_date TEXT, lender_id TEXT, borrower_id TEXT, item_sku TEXT, qty REAL,
+        urgency TEXT, reason TEXT, status TEXT CHECK (status IN ('IN_TRANSIT', 'COMPLETED', 'CANCELLED')),
+        created_by TEXT, created_at TEXT, closed_by TEXT, closed_at TEXT)""")
+    c.execute("INSERT INTO tbl_ist VALUES ('P1', ?, 'CN2', 'CN1', ?, 4, 'red', 'x', 'IN_TRANSIT', 'a', 'b', NULL, NULL)", (D1, BO))
+    c.execute('PRAGMA user_version = 2')
+    c.close()
+    database.init_db(path)
+    database.init_db(path)
+    c = database.connect(path)
+    r = c.execute('SELECT * FROM tbl_ist').fetchone()
+    assert (r['ist_id'], r['qty'], r['status'], r['approved_by']) == ('P1', 4, 'IN_TRANSIT', None)
+    c.execute("UPDATE tbl_ist SET status = 'PENDING'")
+    c.close()
+    assert len(os.listdir(tmp_path / 'backups')) == 1
+
+
 def test_nap_danh_muc_loi_thi_dung(tmp_path, monkeypatch):
     monkeypatch.setattr(database, 'DATA_DIR', str(tmp_path))
     with pytest.raises(FileNotFoundError):
@@ -242,5 +454,5 @@ def test_ban_sao_csdl_that_nang_cap_duoc(tmp_path):
     database.init_db(path)
     c = database.connect(path)
     assert not c.execute('PRAGMA foreign_key_check').fetchall()
-    assert json.loads(json.dumps(service.outlet_state(c, 'CN1', D1)))
+    assert json.loads(json.dumps(service.outlet_state(c, 'CN1', D1, PARAMS)))
     c.close()

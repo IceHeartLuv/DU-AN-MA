@@ -44,8 +44,8 @@
 | Biến quyết định | Miền xác định | Diễn giải |
 | :---: | :---: | :--- |
 | $z_{k,t}$ | $\{0, 1\}$ | Biến nhị phân: $1$ nếu mở Khu C (24 bàn / 118 ghế), $0$ nếu tắt Khu C (18 bàn / 88 ghế). |
-| $x_{k,i,t}^{(1)},\; x_{k,i,t}^{(2)}$ | $\mathbb{R}_{\ge 0}$ (hoặc $\mathbb{Z}_{\ge 0}$ nếu $i \in \mathcal{I}_{\text{int}}$) | Lượng nguyên vật liệu sơ chế / rã đông **Pha 1 (07:00 Sáng)** và **Pha 2 (15:00 Chiều)**. |
-| $n_{k,i,t}$ | $\mathbb{Z}_{\ge 0}$ | Số kiện/túi/thùng đặt hàng từ Bếp Trung Tâm (`CK`) cho ngày $t+1$. |
+| $x_{k,i,t}^{(1)},\; x_{k,i,t}^{(2)}$ | $\mathbb{R}_{\ge 0}$ (hoặc $\mathbb{Z}_{\ge 0}$ nếu $i \in \mathcal{I}_{\text{int}}$) | Lượng nguyên vật liệu sơ chế / rã đông **Pha 1 (09:00 Sáng)** và **Pha 2 (15:00 Chiều)**. Chỉ áp dụng cho thịt buffet; thịt gọi món giữ ở −2 đến 2°C, lấy ra khi khách gọi nên không rã và không cộng đệm. |
+| $n_{k,i,t}$ | $\mathbb{Z}_{\ge 0}$ | Số kiện/túi/thùng đặt hàng từ Bếp Trung Tâm (`CK`), giao chiều ngày $t$. |
 | $y_{j \to k, i, t}$ | $\mathbb{R}_{\ge 0}$ | Lượng hàng vay mượn nội bộ (`IST`) điều chuyển từ chi nhánh $j$ sang chi nhánh $k$. |
 | $r_{i, t+1}$ | $\mathbb{R}_{\ge 0}$ | Định mức tiêu hao BOM cập nhật cho chu kỳ kế tiếp bằng san bằng mũ. |
 
@@ -75,7 +75,7 @@ $$\max \Pi = \sum_{m \in \mathcal{M}} CM_m \cdot Q_m = \sum_{m \in \mathcal{M}} 
    $$P_{k,t}^{\text{retail}} = B_{k,t}(1 - \alpha_t) + a_t + b_t B_{k,t}, \qquad P_{k,t}^{\text{group}} = 0{,}98 \cdot G_{k,t}$$
    $$P_{k,t}^{\text{final}} = \min\!\Big(\text{round}\big(P_{k,t}^{\text{retail}} + P_{k,t}^{\text{group}}\big),\; \text{round}(S_{k,t}^{\text{active}} R_t),\; \lfloor 3{,}6 \cdot \text{round}(N_{k,t}^{\text{tables}} R_t) \rfloor\Big)$$
    $$T_{k,t}^{\text{served}} = \min\!\Big(\big\lceil P_{k,t}^{\text{final}} / 3{,}6 \big\rceil,\; \text{round}(N_{k,t}^{\text{tables}} R_t)\Big)$$
-   Khi $B$ nhỏ hơn vùng đã học, phần vãng lai chuyển dần về mức trung bình của loại ngày. Khi chưa có số đặt, dùng trung bình khách lẻ: $81{,}2$ (ngày thường), $152{,}9$ (T7/CN), $210{,}3$ (lễ). Số đặt ghi lúc sáng và 15h được chia cho tiến độ đặt bàn đã học ($0{,}35$ và $0{,}952$).
+   Khi $B$ nhỏ hơn vùng đã học, phần vãng lai chuyển dần về mức trung bình của loại ngày. Khi chưa có số đặt, dùng trung bình khách lẻ: $81{,}2$ (ngày thường), $152{,}9$ (T7/CN), $210{,}3$ (lễ). Ngày 01/01 dùng hệ số ngày thường nhân 2; ngày nghỉ Tết Nguyên Đán có $P = 0$. Số đặt ghi lúc sáng và 15h được chia cho tiến độ đặt bàn đã học ($0{,}35$ và $0{,}952$).
 
 ### Mô hình con 2: Bóc Tách Nhu Cầu MRP-I, Rã Đông 2 Pha & Ràng Buộc Số Nguyên
 1. **Tính nhu cầu thô theo 2 nhóm Driver:**
@@ -85,13 +85,17 @@ $$\max \Pi = \sum_{m \in \mathcal{M}} CM_m \cdot Q_m = \sum_{m \in \mathcal{M}} 
    với mức đệm $\delta_i = 10\%$ cho thịt và hải sản tính theo kg, $0$ cho hàng khác.
    $$x_{k,i,t}^{(1)},\; x_{k,i,t}^{(2)} \in \mathbb{Z}_{\ge 0} \quad \forall\, i \in \mathcal{I}_{\text{int}}$$
 
-### Mô hình con 3: Tồn Kho An Toàn & Làm Tròn Kiện CK
-App dùng tồn an toàn theo tỷ lệ nhu cầu một ngày của từng nhóm hàng, $SS_{k,i} = s_{g(i)} \cdot \widehat{D}_{k,i}$ (thịt $0{,}3$; hải sản $0{,}25$; than, đồ uống lon chai $1{,}0$; mặc định $0{,}5$). Các tỷ lệ này là giả định vận hành.
+### Mô hình con 3: Dự Trữ Hàng Bắt Buộc & Làm Tròn Kiện CK
+Ca trưa 11h–14h, ca tối 18h–22h, hàng về trong khoảng nghỉ 14h–18h. Hàng giao ngày $t$ phải đủ tới hết ca trưa của ngày giao kế tiếp $\tau_i(t)$: với rau, thịt $\tau_i(t) = t+1$; với hàng khô là ngày giao của tuần sau. Với $\lambda = 0{,}32$ là phần khách ca trưa:
+$$H_{k,i,t} = \sum_{d=t}^{\tau_i(t)-1} \widehat{D}_{k,i,d} + \lambda\,\widehat{D}_{k,i,\tau_i(t)}$$
+App giữ dự trữ cho hàng mà thiếu là phải ngừng bán, $\mathcal{I}_{\text{must}} = \{\text{than}, \text{cồn thạch}\}$:
+$$SS_{k,i,t} = s_i \cdot \max_{t \le d < \tau_i(t)} \widehat{D}_{k,i,d}, \qquad s_i = \begin{cases} 1 & i \in \mathcal{I}_{\text{must}} \\ 0 & i \notin \mathcal{I}_{\text{must}} \end{cases}$$
+Riêng bia Tiger Bạc và Soju: $SS_{k,i,t} = 0{,}2\,H_{k,i,t}$ vào ngày giao hàng tuần. Hàng còn lại có thể hết khi nhu cầu thật vượt dự báo. Giữa kỳ giao, hàng khô không đặt; than và cồn thạch được đặt khẩn khi $I^{\text{beg}} < H$. App báo *thiếu ca trưa* khi tồn đầu ngày nhỏ hơn $\lambda\widehat{D}_{k,i,t}$. Với lượng có để bán $A_{k,i}$ (tồn đầu + hàng nhập + mượn − cho mượn), app xếp hàng ngoài $\mathcal{I}_{\text{must}}$ là *dễ hết* khi $A_{k,i} < 1{,}2\,H_{k,i,t}$ và món bán cho khách là *cần upsale* khi $A_{k,i} \ge 2\,H_{k,i,t}$. Lịch giao và các mức $1$; $1{,}2$; $2$ là giả định vận hành; $\lambda$ tính từ dữ liệu mô phỏng.
 
 *Tham khảo, không dùng trong app:* với nhu cầu $D_i \sim \mathcal{N}(\mu_i, \sigma_i^2)$, $SS_i = Z\sqrt{L_i}\,\sigma_i$, $ROP_i = \mu_i L_i + SS_i$, $EOQ_i = \sqrt{2 (365\mu_i) S_i / h_i}$. Mức phục vụ một phía: $Z = 1{,}65 \approx 95\%$; $1{,}96 \approx 97{,}5\%$; $2{,}33 \approx 99\%$.
 
 **Ràng buộc đặt hàng nguyên kiện từ Bếp Trung Tâm (Tab 2):**
-$$n_{k,i,t} = \left\lceil \frac{\max\big(0,\; \widehat{D}_{k,i,t+1} + SS_{k,i} - I_{k,i,t+1}^{\text{beg}}\big)}{u_i} \right\rceil \in \mathbb{Z}_{\ge 0}, \qquad Q_{k,i,t}^{\text{CK}} = n_{k,i,t} \cdot u_i$$
+$$n_{k,i,t} = \left\lceil \frac{\max\big(0,\; H_{k,i,t} + SS_{k,i,t} - I_{k,i,t}^{\text{beg}}\big)}{u_i} \right\rceil \in \mathbb{Z}_{\ge 0}, \qquad Q_{k,i,t}^{\text{CK}} = n_{k,i,t} \cdot u_i$$
 
 ### Mô hình con 4: Phương Trình Cân Bằng Vật Chất Đa Chi Nhánh & Kiểm Toán EOD 22h30
 Tại thời điểm chốt sổ 22h30 mỗi ngày (Tab 4), với điều kiện không tự vay mượn chính mình ($y_{k \to k, i, t} = 0$):
@@ -106,5 +110,5 @@ $$r_i^{\text{obs}} = \frac{\sum_{(k,t)} Q_{k,i,t}^{\text{dùng}}}{\sum_{(k,t)} P
 Học từ lượng dùng thật, không học từ số bếp trưởng gõ. Mỗi cặp ngày-chi nhánh chỉ dùng một lần và cần tối thiểu 7 mẫu.
 
 ### Mô hình con 6: Phân Loại Ma Trận Thực Đơn Kasavana & Smith (Tab 5B)
-Gọi $\overline{Q} = \frac{1}{|\mathcal{M}|}\sum_{m} Q_m$ và $\overline{CM} = \frac{1}{|\mathcal{M}|}\sum_{m} CM_m$. Hàm phân hạng $f(m)$ ánh xạ từng món vào 4 góc phần tư:
+Xét riêng nhóm món ăn và nhóm đồ uống. Gọi $\overline{Q} = 0{,}7 \cdot \frac{1}{|\mathcal{M}|}\sum_{m} Q_m$ và $\overline{CM} = \frac{\sum_{m} Q_m CM_m}{\sum_{m} Q_m}$ (bình quân gia quyền). $Q_m$ của món ăn chỉ tính khách gọi món; khách buffet tính lãi theo giá vé. Hàm phân hạng $f(m)$ ánh xạ từng món vào 4 góc phần tư:
 $$f(m) = \begin{cases} \text{STAR (Ngôi sao)}, & Q_m \ge \overline{Q} \;\land\; CM_m \ge \overline{CM} \\ \text{PLOWHORSE (Ngựa thồ)}, & Q_m \ge \overline{Q} \;\land\; CM_m < \overline{CM} \\ \text{PUZZLE (Câu đố)}, & Q_m < \overline{Q} \;\land\; CM_m \ge \overline{CM} \\ \text{DOG (Kẻ thù kho)}, & Q_m < \overline{Q} \;\land\; CM_m < \overline{CM} \end{cases}$$

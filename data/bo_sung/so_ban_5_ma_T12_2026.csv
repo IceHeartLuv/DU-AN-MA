@@ -1,0 +1,621 @@
+﻿Date,Outlet_ID,SKU,Item_Name,UoM,POS_Sold
+2026-12-01,CN1,35002978,Gù bò bào 1.6-1.8 mm,KG,2.7
+2026-12-01,CN1,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.8
+2026-12-01,CN1,35002968,Xốt Bulgogi,KG,1.0
+2026-12-01,CN1,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.2
+2026-12-01,CN1,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,12.0
+2026-12-01,CN2,35002978,Gù bò bào 1.6-1.8 mm,KG,2.6
+2026-12-01,CN2,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.9
+2026-12-01,CN2,35002968,Xốt Bulgogi,KG,1.2
+2026-12-01,CN2,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.1
+2026-12-01,CN2,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,12.0
+2026-12-01,CN3,35002978,Gù bò bào 1.6-1.8 mm,KG,2.3
+2026-12-01,CN3,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.7
+2026-12-01,CN3,35002968,Xốt Bulgogi,KG,0.9
+2026-12-01,CN3,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.0
+2026-12-01,CN3,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,10.0
+2026-12-01,CN4,35002978,Gù bò bào 1.6-1.8 mm,KG,2.2
+2026-12-01,CN4,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.7
+2026-12-01,CN4,35002968,Xốt Bulgogi,KG,0.9
+2026-12-01,CN4,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.0
+2026-12-01,CN4,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,10.0
+2026-12-02,CN1,35002978,Gù bò bào 1.6-1.8 mm,KG,2.6
+2026-12-02,CN1,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.9
+2026-12-02,CN1,35002968,Xốt Bulgogi,KG,1.1
+2026-12-02,CN1,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.2
+2026-12-02,CN1,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,13.0
+2026-12-02,CN2,35002978,Gù bò bào 1.6-1.8 mm,KG,2.8
+2026-12-02,CN2,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.9
+2026-12-02,CN2,35002968,Xốt Bulgogi,KG,1.2
+2026-12-02,CN2,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.2
+2026-12-02,CN2,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,13.0
+2026-12-02,CN3,35002978,Gù bò bào 1.6-1.8 mm,KG,2.3
+2026-12-02,CN3,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.8
+2026-12-02,CN3,35002968,Xốt Bulgogi,KG,1.0
+2026-12-02,CN3,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,0.9
+2026-12-02,CN3,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,11.0
+2026-12-02,CN4,35002978,Gù bò bào 1.6-1.8 mm,KG,2.0
+2026-12-02,CN4,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.6
+2026-12-02,CN4,35002968,Xốt Bulgogi,KG,0.8
+2026-12-02,CN4,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,0.9
+2026-12-02,CN4,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,9.0
+2026-12-03,CN1,35002978,Gù bò bào 1.6-1.8 mm,KG,2.7
+2026-12-03,CN1,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.9
+2026-12-03,CN1,35002968,Xốt Bulgogi,KG,1.1
+2026-12-03,CN1,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.2
+2026-12-03,CN1,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,12.0
+2026-12-03,CN2,35002978,Gù bò bào 1.6-1.8 mm,KG,2.3
+2026-12-03,CN2,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.7
+2026-12-03,CN2,35002968,Xốt Bulgogi,KG,0.9
+2026-12-03,CN2,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.0
+2026-12-03,CN2,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,11.0
+2026-12-03,CN3,35002978,Gù bò bào 1.6-1.8 mm,KG,2.4
+2026-12-03,CN3,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.8
+2026-12-03,CN3,35002968,Xốt Bulgogi,KG,1.0
+2026-12-03,CN3,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.0
+2026-12-03,CN3,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,11.0
+2026-12-03,CN4,35002978,Gù bò bào 1.6-1.8 mm,KG,2.0
+2026-12-03,CN4,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.7
+2026-12-03,CN4,35002968,Xốt Bulgogi,KG,0.9
+2026-12-03,CN4,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,0.9
+2026-12-03,CN4,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,9.0
+2026-12-04,CN1,35002978,Gù bò bào 1.6-1.8 mm,KG,4.3
+2026-12-04,CN1,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.6
+2026-12-04,CN1,35002968,Xốt Bulgogi,KG,1.9
+2026-12-04,CN1,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,2.0
+2026-12-04,CN1,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,25.0
+2026-12-04,CN2,35002978,Gù bò bào 1.6-1.8 mm,KG,2.7
+2026-12-04,CN2,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.8
+2026-12-04,CN2,35002968,Xốt Bulgogi,KG,1.1
+2026-12-04,CN2,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.2
+2026-12-04,CN2,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,12.0
+2026-12-04,CN3,35002978,Gù bò bào 1.6-1.8 mm,KG,3.7
+2026-12-04,CN3,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.2
+2026-12-04,CN3,35002968,Xốt Bulgogi,KG,1.6
+2026-12-04,CN3,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.7
+2026-12-04,CN3,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,23.0
+2026-12-04,CN4,35002978,Gù bò bào 1.6-1.8 mm,KG,2.2
+2026-12-04,CN4,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.8
+2026-12-04,CN4,35002968,Xốt Bulgogi,KG,0.9
+2026-12-04,CN4,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.0
+2026-12-04,CN4,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,10.0
+2026-12-05,CN1,35002978,Gù bò bào 1.6-1.8 mm,KG,4.7
+2026-12-05,CN1,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.7
+2026-12-05,CN1,35002968,Xốt Bulgogi,KG,2.1
+2026-12-05,CN1,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,2.2
+2026-12-05,CN1,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,23.0
+2026-12-05,CN2,35002978,Gù bò bào 1.6-1.8 mm,KG,3.7
+2026-12-05,CN2,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.3
+2026-12-05,CN2,35002968,Xốt Bulgogi,KG,1.6
+2026-12-05,CN2,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.7
+2026-12-05,CN2,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,18.0
+2026-12-05,CN3,35002978,Gù bò bào 1.6-1.8 mm,KG,4.9
+2026-12-05,CN3,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.7
+2026-12-05,CN3,35002968,Xốt Bulgogi,KG,2.0
+2026-12-05,CN3,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,2.2
+2026-12-05,CN3,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,22.0
+2026-12-05,CN4,35002978,Gù bò bào 1.6-1.8 mm,KG,4.8
+2026-12-05,CN4,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.6
+2026-12-05,CN4,35002968,Xốt Bulgogi,KG,1.9
+2026-12-05,CN4,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,2.2
+2026-12-05,CN4,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,22.0
+2026-12-06,CN1,35002978,Gù bò bào 1.6-1.8 mm,KG,5.2
+2026-12-06,CN1,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.7
+2026-12-06,CN1,35002968,Xốt Bulgogi,KG,2.1
+2026-12-06,CN1,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,2.2
+2026-12-06,CN1,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,23.0
+2026-12-06,CN2,35002978,Gù bò bào 1.6-1.8 mm,KG,5.2
+2026-12-06,CN2,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.8
+2026-12-06,CN2,35002968,Xốt Bulgogi,KG,2.2
+2026-12-06,CN2,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,2.3
+2026-12-06,CN2,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,24.0
+2026-12-06,CN3,35002978,Gù bò bào 1.6-1.8 mm,KG,4.5
+2026-12-06,CN3,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.5
+2026-12-06,CN3,35002968,Xốt Bulgogi,KG,2.0
+2026-12-06,CN3,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,2.1
+2026-12-06,CN3,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,22.0
+2026-12-06,CN4,35002978,Gù bò bào 1.6-1.8 mm,KG,4.6
+2026-12-06,CN4,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.5
+2026-12-06,CN4,35002968,Xốt Bulgogi,KG,1.9
+2026-12-06,CN4,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,2.1
+2026-12-06,CN4,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,21.0
+2026-12-07,CN1,35002978,Gù bò bào 1.6-1.8 mm,KG,2.6
+2026-12-07,CN1,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.8
+2026-12-07,CN1,35002968,Xốt Bulgogi,KG,1.1
+2026-12-07,CN1,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.0
+2026-12-07,CN1,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,12.0
+2026-12-07,CN2,35002978,Gù bò bào 1.6-1.8 mm,KG,2.2
+2026-12-07,CN2,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.7
+2026-12-07,CN2,35002968,Xốt Bulgogi,KG,0.9
+2026-12-07,CN2,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,0.9
+2026-12-07,CN2,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,10.0
+2026-12-07,CN3,35002978,Gù bò bào 1.6-1.8 mm,KG,2.5
+2026-12-07,CN3,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.9
+2026-12-07,CN3,35002968,Xốt Bulgogi,KG,1.1
+2026-12-07,CN3,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.1
+2026-12-07,CN3,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,11.0
+2026-12-07,CN4,35002978,Gù bò bào 1.6-1.8 mm,KG,2.2
+2026-12-07,CN4,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.8
+2026-12-07,CN4,35002968,Xốt Bulgogi,KG,0.9
+2026-12-07,CN4,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,0.9
+2026-12-07,CN4,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,10.0
+2026-12-08,CN1,35002978,Gù bò bào 1.6-1.8 mm,KG,2.5
+2026-12-08,CN1,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.8
+2026-12-08,CN1,35002968,Xốt Bulgogi,KG,1.1
+2026-12-08,CN1,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.1
+2026-12-08,CN1,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,12.0
+2026-12-08,CN2,35002978,Gù bò bào 1.6-1.8 mm,KG,2.5
+2026-12-08,CN2,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.8
+2026-12-08,CN2,35002968,Xốt Bulgogi,KG,0.9
+2026-12-08,CN2,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.0
+2026-12-08,CN2,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,10.0
+2026-12-08,CN3,35002978,Gù bò bào 1.6-1.8 mm,KG,2.6
+2026-12-08,CN3,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.9
+2026-12-08,CN3,35002968,Xốt Bulgogi,KG,1.2
+2026-12-08,CN3,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.1
+2026-12-08,CN3,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,13.0
+2026-12-08,CN4,35002978,Gù bò bào 1.6-1.8 mm,KG,2.3
+2026-12-08,CN4,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.7
+2026-12-08,CN4,35002968,Xốt Bulgogi,KG,0.9
+2026-12-08,CN4,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,0.9
+2026-12-08,CN4,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,11.0
+2026-12-09,CN1,35002978,Gù bò bào 1.6-1.8 mm,KG,2.6
+2026-12-09,CN1,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.9
+2026-12-09,CN1,35002968,Xốt Bulgogi,KG,1.2
+2026-12-09,CN1,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.2
+2026-12-09,CN1,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,13.0
+2026-12-09,CN2,35002978,Gù bò bào 1.6-1.8 mm,KG,2.2
+2026-12-09,CN2,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.7
+2026-12-09,CN2,35002968,Xốt Bulgogi,KG,0.9
+2026-12-09,CN2,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.0
+2026-12-09,CN2,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,10.0
+2026-12-09,CN3,35002978,Gù bò bào 1.6-1.8 mm,KG,2.4
+2026-12-09,CN3,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.7
+2026-12-09,CN3,35002968,Xốt Bulgogi,KG,1.0
+2026-12-09,CN3,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.0
+2026-12-09,CN3,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,11.0
+2026-12-09,CN4,35002978,Gù bò bào 1.6-1.8 mm,KG,2.3
+2026-12-09,CN4,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.8
+2026-12-09,CN4,35002968,Xốt Bulgogi,KG,1.0
+2026-12-09,CN4,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,0.9
+2026-12-09,CN4,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,10.0
+2026-12-10,CN1,35002978,Gù bò bào 1.6-1.8 mm,KG,2.5
+2026-12-10,CN1,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.9
+2026-12-10,CN1,35002968,Xốt Bulgogi,KG,1.2
+2026-12-10,CN1,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.2
+2026-12-10,CN1,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,12.0
+2026-12-10,CN2,35002978,Gù bò bào 1.6-1.8 mm,KG,4.2
+2026-12-10,CN2,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.4
+2026-12-10,CN2,35002968,Xốt Bulgogi,KG,1.8
+2026-12-10,CN2,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.9
+2026-12-10,CN2,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,25.0
+2026-12-10,CN3,35002978,Gù bò bào 1.6-1.8 mm,KG,2.2
+2026-12-10,CN3,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.7
+2026-12-10,CN3,35002968,Xốt Bulgogi,KG,1.0
+2026-12-10,CN3,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.0
+2026-12-10,CN3,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,11.0
+2026-12-10,CN4,35002978,Gù bò bào 1.6-1.8 mm,KG,3.6
+2026-12-10,CN4,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.2
+2026-12-10,CN4,35002968,Xốt Bulgogi,KG,1.6
+2026-12-10,CN4,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.6
+2026-12-10,CN4,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,21.0
+2026-12-11,CN1,35002978,Gù bò bào 1.6-1.8 mm,KG,2.3
+2026-12-11,CN1,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.8
+2026-12-11,CN1,35002968,Xốt Bulgogi,KG,1.0
+2026-12-11,CN1,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.1
+2026-12-11,CN1,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,11.0
+2026-12-11,CN2,35002978,Gù bò bào 1.6-1.8 mm,KG,2.8
+2026-12-11,CN2,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.9
+2026-12-11,CN2,35002968,Xốt Bulgogi,KG,1.3
+2026-12-11,CN2,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.2
+2026-12-11,CN2,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,13.0
+2026-12-11,CN3,35002978,Gù bò bào 1.6-1.8 mm,KG,2.1
+2026-12-11,CN3,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.7
+2026-12-11,CN3,35002968,Xốt Bulgogi,KG,0.8
+2026-12-11,CN3,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,0.9
+2026-12-11,CN3,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,9.0
+2026-12-11,CN4,35002978,Gù bò bào 1.6-1.8 mm,KG,2.5
+2026-12-11,CN4,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.8
+2026-12-11,CN4,35002968,Xốt Bulgogi,KG,1.0
+2026-12-11,CN4,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.0
+2026-12-11,CN4,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,11.0
+2026-12-12,CN1,35002978,Gù bò bào 1.6-1.8 mm,KG,4.8
+2026-12-12,CN1,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.7
+2026-12-12,CN1,35002968,Xốt Bulgogi,KG,2.0
+2026-12-12,CN1,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,2.1
+2026-12-12,CN1,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,24.0
+2026-12-12,CN2,35002978,Gù bò bào 1.6-1.8 mm,KG,5.2
+2026-12-12,CN2,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.9
+2026-12-12,CN2,35002968,Xốt Bulgogi,KG,2.4
+2026-12-12,CN2,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,2.4
+2026-12-12,CN2,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,26.0
+2026-12-12,CN3,35002978,Gù bò bào 1.6-1.8 mm,KG,3.7
+2026-12-12,CN3,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.2
+2026-12-12,CN3,35002968,Xốt Bulgogi,KG,1.5
+2026-12-12,CN3,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.5
+2026-12-12,CN3,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,16.0
+2026-12-12,CN4,35002978,Gù bò bào 1.6-1.8 mm,KG,4.9
+2026-12-12,CN4,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.6
+2026-12-12,CN4,35002968,Xốt Bulgogi,KG,2.0
+2026-12-12,CN4,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,2.3
+2026-12-12,CN4,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,22.0
+2026-12-13,CN1,35002978,Gù bò bào 1.6-1.8 mm,KG,5.8
+2026-12-13,CN1,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.9
+2026-12-13,CN1,35002968,Xốt Bulgogi,KG,2.4
+2026-12-13,CN1,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,2.6
+2026-12-13,CN1,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,25.0
+2026-12-13,CN2,35002978,Gù bò bào 1.6-1.8 mm,KG,5.6
+2026-12-13,CN2,10007108,Bạch tuộc ĐL 3 con/kg,KG,2.0
+2026-12-13,CN2,35002968,Xốt Bulgogi,KG,2.5
+2026-12-13,CN2,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,2.6
+2026-12-13,CN2,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,27.0
+2026-12-13,CN3,35002978,Gù bò bào 1.6-1.8 mm,KG,5.2
+2026-12-13,CN3,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.8
+2026-12-13,CN3,35002968,Xốt Bulgogi,KG,2.3
+2026-12-13,CN3,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,2.3
+2026-12-13,CN3,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,24.0
+2026-12-13,CN4,35002978,Gù bò bào 1.6-1.8 mm,KG,3.9
+2026-12-13,CN4,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.2
+2026-12-13,CN4,35002968,Xốt Bulgogi,KG,1.7
+2026-12-13,CN4,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.7
+2026-12-13,CN4,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,18.0
+2026-12-14,CN1,35002978,Gù bò bào 1.6-1.8 mm,KG,2.5
+2026-12-14,CN1,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.9
+2026-12-14,CN1,35002968,Xốt Bulgogi,KG,1.1
+2026-12-14,CN1,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.1
+2026-12-14,CN1,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,12.0
+2026-12-14,CN2,35002978,Gù bò bào 1.6-1.8 mm,KG,2.9
+2026-12-14,CN2,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.0
+2026-12-14,CN2,35002968,Xốt Bulgogi,KG,1.1
+2026-12-14,CN2,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.3
+2026-12-14,CN2,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,13.0
+2026-12-14,CN3,35002978,Gù bò bào 1.6-1.8 mm,KG,2.3
+2026-12-14,CN3,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.8
+2026-12-14,CN3,35002968,Xốt Bulgogi,KG,1.0
+2026-12-14,CN3,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.0
+2026-12-14,CN3,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,11.0
+2026-12-14,CN4,35002978,Gù bò bào 1.6-1.8 mm,KG,2.2
+2026-12-14,CN4,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.7
+2026-12-14,CN4,35002968,Xốt Bulgogi,KG,0.8
+2026-12-14,CN4,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,0.9
+2026-12-14,CN4,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,10.0
+2026-12-15,CN1,35002978,Gù bò bào 1.6-1.8 mm,KG,2.6
+2026-12-15,CN1,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.9
+2026-12-15,CN1,35002968,Xốt Bulgogi,KG,1.1
+2026-12-15,CN1,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.1
+2026-12-15,CN1,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,12.0
+2026-12-15,CN2,35002978,Gù bò bào 1.6-1.8 mm,KG,2.4
+2026-12-15,CN2,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.8
+2026-12-15,CN2,35002968,Xốt Bulgogi,KG,0.9
+2026-12-15,CN2,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.0
+2026-12-15,CN2,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,11.0
+2026-12-15,CN3,35002978,Gù bò bào 1.6-1.8 mm,KG,2.5
+2026-12-15,CN3,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.9
+2026-12-15,CN3,35002968,Xốt Bulgogi,KG,1.0
+2026-12-15,CN3,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.1
+2026-12-15,CN3,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,11.0
+2026-12-15,CN4,35002978,Gù bò bào 1.6-1.8 mm,KG,2.2
+2026-12-15,CN4,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.7
+2026-12-15,CN4,35002968,Xốt Bulgogi,KG,0.9
+2026-12-15,CN4,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,0.9
+2026-12-15,CN4,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,9.0
+2026-12-16,CN1,35002978,Gù bò bào 1.6-1.8 mm,KG,4.5
+2026-12-16,CN1,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.6
+2026-12-16,CN1,35002968,Xốt Bulgogi,KG,1.9
+2026-12-16,CN1,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,2.0
+2026-12-16,CN1,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,28.0
+2026-12-16,CN2,35002978,Gù bò bào 1.6-1.8 mm,KG,4.1
+2026-12-16,CN2,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.3
+2026-12-16,CN2,35002968,Xốt Bulgogi,KG,1.6
+2026-12-16,CN2,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.7
+2026-12-16,CN2,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,22.0
+2026-12-16,CN3,35002978,Gù bò bào 1.6-1.8 mm,KG,2.6
+2026-12-16,CN3,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.9
+2026-12-16,CN3,35002968,Xốt Bulgogi,KG,1.1
+2026-12-16,CN3,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.2
+2026-12-16,CN3,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,12.0
+2026-12-16,CN4,35002978,Gù bò bào 1.6-1.8 mm,KG,2.3
+2026-12-16,CN4,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.8
+2026-12-16,CN4,35002968,Xốt Bulgogi,KG,1.0
+2026-12-16,CN4,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.1
+2026-12-16,CN4,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,11.0
+2026-12-17,CN1,35002978,Gù bò bào 1.6-1.8 mm,KG,3.0
+2026-12-17,CN1,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.0
+2026-12-17,CN1,35002968,Xốt Bulgogi,KG,1.2
+2026-12-17,CN1,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.3
+2026-12-17,CN1,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,13.0
+2026-12-17,CN2,35002978,Gù bò bào 1.6-1.8 mm,KG,2.6
+2026-12-17,CN2,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.8
+2026-12-17,CN2,35002968,Xốt Bulgogi,KG,1.0
+2026-12-17,CN2,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.1
+2026-12-17,CN2,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,12.0
+2026-12-17,CN3,35002978,Gù bò bào 1.6-1.8 mm,KG,2.2
+2026-12-17,CN3,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.7
+2026-12-17,CN3,35002968,Xốt Bulgogi,KG,0.9
+2026-12-17,CN3,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,0.9
+2026-12-17,CN3,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,10.0
+2026-12-17,CN4,35002978,Gù bò bào 1.6-1.8 mm,KG,2.6
+2026-12-17,CN4,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.9
+2026-12-17,CN4,35002968,Xốt Bulgogi,KG,1.0
+2026-12-17,CN4,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.2
+2026-12-17,CN4,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,11.0
+2026-12-18,CN1,35002978,Gù bò bào 1.6-1.8 mm,KG,3.0
+2026-12-18,CN1,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.9
+2026-12-18,CN1,35002968,Xốt Bulgogi,KG,1.2
+2026-12-18,CN1,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.3
+2026-12-18,CN1,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,13.0
+2026-12-18,CN2,35002978,Gù bò bào 1.6-1.8 mm,KG,2.4
+2026-12-18,CN2,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.8
+2026-12-18,CN2,35002968,Xốt Bulgogi,KG,0.9
+2026-12-18,CN2,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.0
+2026-12-18,CN2,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,11.0
+2026-12-18,CN3,35002978,Gù bò bào 1.6-1.8 mm,KG,2.4
+2026-12-18,CN3,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.8
+2026-12-18,CN3,35002968,Xốt Bulgogi,KG,1.1
+2026-12-18,CN3,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.0
+2026-12-18,CN3,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,11.0
+2026-12-18,CN4,35002978,Gù bò bào 1.6-1.8 mm,KG,2.6
+2026-12-18,CN4,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.8
+2026-12-18,CN4,35002968,Xốt Bulgogi,KG,1.0
+2026-12-18,CN4,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.1
+2026-12-18,CN4,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,12.0
+2026-12-19,CN1,35002978,Gù bò bào 1.6-1.8 mm,KG,4.7
+2026-12-19,CN1,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.5
+2026-12-19,CN1,35002968,Xốt Bulgogi,KG,1.9
+2026-12-19,CN1,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,2.0
+2026-12-19,CN1,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,21.0
+2026-12-19,CN2,35002978,Gù bò bào 1.6-1.8 mm,KG,4.3
+2026-12-19,CN2,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.4
+2026-12-19,CN2,35002968,Xốt Bulgogi,KG,1.9
+2026-12-19,CN2,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.9
+2026-12-19,CN2,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,21.0
+2026-12-19,CN3,35002978,Gù bò bào 1.6-1.8 mm,KG,4.4
+2026-12-19,CN3,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.4
+2026-12-19,CN3,35002968,Xốt Bulgogi,KG,1.7
+2026-12-19,CN3,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.9
+2026-12-19,CN3,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,18.0
+2026-12-19,CN4,35002978,Gù bò bào 1.6-1.8 mm,KG,4.7
+2026-12-19,CN4,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.5
+2026-12-19,CN4,35002968,Xốt Bulgogi,KG,1.9
+2026-12-19,CN4,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,2.0
+2026-12-19,CN4,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,20.0
+2026-12-20,CN1,35002978,Gù bò bào 1.6-1.8 mm,KG,4.7
+2026-12-20,CN1,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.5
+2026-12-20,CN1,35002968,Xốt Bulgogi,KG,1.8
+2026-12-20,CN1,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,2.0
+2026-12-20,CN1,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,20.0
+2026-12-20,CN2,35002978,Gù bò bào 1.6-1.8 mm,KG,5.3
+2026-12-20,CN2,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.6
+2026-12-20,CN2,35002968,Xốt Bulgogi,KG,2.0
+2026-12-20,CN2,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,2.3
+2026-12-20,CN2,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,24.0
+2026-12-20,CN3,35002978,Gù bò bào 1.6-1.8 mm,KG,4.3
+2026-12-20,CN3,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.4
+2026-12-20,CN3,35002968,Xốt Bulgogi,KG,1.8
+2026-12-20,CN3,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.8
+2026-12-20,CN3,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,19.0
+2026-12-20,CN4,35002978,Gù bò bào 1.6-1.8 mm,KG,3.6
+2026-12-20,CN4,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.2
+2026-12-20,CN4,35002968,Xốt Bulgogi,KG,1.5
+2026-12-20,CN4,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.5
+2026-12-20,CN4,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,17.0
+2026-12-21,CN1,35002978,Gù bò bào 1.6-1.8 mm,KG,3.0
+2026-12-21,CN1,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.0
+2026-12-21,CN1,35002968,Xốt Bulgogi,KG,1.2
+2026-12-21,CN1,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.3
+2026-12-21,CN1,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,13.0
+2026-12-21,CN2,35002978,Gù bò bào 1.6-1.8 mm,KG,2.9
+2026-12-21,CN2,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.0
+2026-12-21,CN2,35002968,Xốt Bulgogi,KG,1.1
+2026-12-21,CN2,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.3
+2026-12-21,CN2,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,14.0
+2026-12-21,CN3,35002978,Gù bò bào 1.6-1.8 mm,KG,2.3
+2026-12-21,CN3,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.8
+2026-12-21,CN3,35002968,Xốt Bulgogi,KG,0.9
+2026-12-21,CN3,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.0
+2026-12-21,CN3,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,10.0
+2026-12-21,CN4,35002978,Gù bò bào 1.6-1.8 mm,KG,2.7
+2026-12-21,CN4,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.9
+2026-12-21,CN4,35002968,Xốt Bulgogi,KG,1.1
+2026-12-21,CN4,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.1
+2026-12-21,CN4,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,12.0
+2026-12-22,CN1,35002978,Gù bò bào 1.6-1.8 mm,KG,2.5
+2026-12-22,CN1,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.8
+2026-12-22,CN1,35002968,Xốt Bulgogi,KG,1.0
+2026-12-22,CN1,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.1
+2026-12-22,CN1,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,11.0
+2026-12-22,CN2,35002978,Gù bò bào 1.6-1.8 mm,KG,2.9
+2026-12-22,CN2,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.0
+2026-12-22,CN2,35002968,Xốt Bulgogi,KG,1.2
+2026-12-22,CN2,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.3
+2026-12-22,CN2,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,13.0
+2026-12-22,CN3,35002978,Gù bò bào 1.6-1.8 mm,KG,4.1
+2026-12-22,CN3,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.4
+2026-12-22,CN3,35002968,Xốt Bulgogi,KG,1.9
+2026-12-22,CN3,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,2.0
+2026-12-22,CN3,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,25.0
+2026-12-22,CN4,35002978,Gù bò bào 1.6-1.8 mm,KG,3.9
+2026-12-22,CN4,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.3
+2026-12-22,CN4,35002968,Xốt Bulgogi,KG,1.5
+2026-12-22,CN4,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.7
+2026-12-22,CN4,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,22.0
+2026-12-23,CN1,35002978,Gù bò bào 1.6-1.8 mm,KG,2.6
+2026-12-23,CN1,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.9
+2026-12-23,CN1,35002968,Xốt Bulgogi,KG,1.1
+2026-12-23,CN1,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.1
+2026-12-23,CN1,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,12.0
+2026-12-23,CN2,35002978,Gù bò bào 1.6-1.8 mm,KG,2.7
+2026-12-23,CN2,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.9
+2026-12-23,CN2,35002968,Xốt Bulgogi,KG,1.1
+2026-12-23,CN2,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.2
+2026-12-23,CN2,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,12.0
+2026-12-23,CN3,35002978,Gù bò bào 1.6-1.8 mm,KG,2.2
+2026-12-23,CN3,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.7
+2026-12-23,CN3,35002968,Xốt Bulgogi,KG,0.9
+2026-12-23,CN3,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,0.9
+2026-12-23,CN3,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,10.0
+2026-12-23,CN4,35002978,Gù bò bào 1.6-1.8 mm,KG,2.5
+2026-12-23,CN4,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.8
+2026-12-23,CN4,35002968,Xốt Bulgogi,KG,1.0
+2026-12-23,CN4,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.1
+2026-12-23,CN4,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,12.0
+2026-12-24,CN1,35002978,Gù bò bào 1.6-1.8 mm,KG,6.0
+2026-12-24,CN1,10007108,Bạch tuộc ĐL 3 con/kg,KG,2.0
+2026-12-24,CN1,35002968,Xốt Bulgogi,KG,2.5
+2026-12-24,CN1,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,2.6
+2026-12-24,CN1,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,41.0
+2026-12-24,CN2,35002978,Gù bò bào 1.6-1.8 mm,KG,6.7
+2026-12-24,CN2,10007108,Bạch tuộc ĐL 3 con/kg,KG,2.4
+2026-12-24,CN2,35002968,Xốt Bulgogi,KG,2.9
+2026-12-24,CN2,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,3.0
+2026-12-24,CN2,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,44.0
+2026-12-24,CN3,35002978,Gù bò bào 1.6-1.8 mm,KG,7.1
+2026-12-24,CN3,10007108,Bạch tuộc ĐL 3 con/kg,KG,2.4
+2026-12-24,CN3,35002968,Xốt Bulgogi,KG,3.0
+2026-12-24,CN3,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,3.1
+2026-12-24,CN3,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,47.0
+2026-12-24,CN4,35002978,Gù bò bào 1.6-1.8 mm,KG,6.1
+2026-12-24,CN4,10007108,Bạch tuộc ĐL 3 con/kg,KG,2.1
+2026-12-24,CN4,35002968,Xốt Bulgogi,KG,2.7
+2026-12-24,CN4,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,2.7
+2026-12-24,CN4,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,43.0
+2026-12-25,CN1,35002978,Gù bò bào 1.6-1.8 mm,KG,6.2
+2026-12-25,CN1,10007108,Bạch tuộc ĐL 3 con/kg,KG,2.1
+2026-12-25,CN1,35002968,Xốt Bulgogi,KG,2.5
+2026-12-25,CN1,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,2.8
+2026-12-25,CN1,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,43.0
+2026-12-25,CN2,35002978,Gù bò bào 1.6-1.8 mm,KG,7.1
+2026-12-25,CN2,10007108,Bạch tuộc ĐL 3 con/kg,KG,2.4
+2026-12-25,CN2,35002968,Xốt Bulgogi,KG,3.0
+2026-12-25,CN2,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,3.4
+2026-12-25,CN2,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,47.0
+2026-12-25,CN3,35002978,Gù bò bào 1.6-1.8 mm,KG,5.7
+2026-12-25,CN3,10007108,Bạch tuộc ĐL 3 con/kg,KG,2.0
+2026-12-25,CN3,35002968,Xốt Bulgogi,KG,2.4
+2026-12-25,CN3,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,2.4
+2026-12-25,CN3,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,37.0
+2026-12-25,CN4,35002978,Gù bò bào 1.6-1.8 mm,KG,5.4
+2026-12-25,CN4,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.8
+2026-12-25,CN4,35002968,Xốt Bulgogi,KG,2.4
+2026-12-25,CN4,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,2.5
+2026-12-25,CN4,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,36.0
+2026-12-26,CN1,35002978,Gù bò bào 1.6-1.8 mm,KG,5.6
+2026-12-26,CN1,10007108,Bạch tuộc ĐL 3 con/kg,KG,2.0
+2026-12-26,CN1,35002968,Xốt Bulgogi,KG,2.3
+2026-12-26,CN1,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,2.3
+2026-12-26,CN1,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,26.0
+2026-12-26,CN2,35002978,Gù bò bào 1.6-1.8 mm,KG,5.2
+2026-12-26,CN2,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.6
+2026-12-26,CN2,35002968,Xốt Bulgogi,KG,2.1
+2026-12-26,CN2,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,2.1
+2026-12-26,CN2,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,22.0
+2026-12-26,CN3,35002978,Gù bò bào 1.6-1.8 mm,KG,3.6
+2026-12-26,CN3,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.2
+2026-12-26,CN3,35002968,Xốt Bulgogi,KG,1.4
+2026-12-26,CN3,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.5
+2026-12-26,CN3,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,15.0
+2026-12-26,CN4,35002978,Gù bò bào 1.6-1.8 mm,KG,3.2
+2026-12-26,CN4,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.1
+2026-12-26,CN4,35002968,Xốt Bulgogi,KG,1.4
+2026-12-26,CN4,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.4
+2026-12-26,CN4,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,16.0
+2026-12-27,CN1,35002978,Gù bò bào 1.6-1.8 mm,KG,5.9
+2026-12-27,CN1,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.9
+2026-12-27,CN1,35002968,Xốt Bulgogi,KG,2.4
+2026-12-27,CN1,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,2.7
+2026-12-27,CN1,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,27.0
+2026-12-27,CN2,35002978,Gù bò bào 1.6-1.8 mm,KG,4.6
+2026-12-27,CN2,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.5
+2026-12-27,CN2,35002968,Xốt Bulgogi,KG,1.9
+2026-12-27,CN2,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.9
+2026-12-27,CN2,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,22.0
+2026-12-27,CN3,35002978,Gù bò bào 1.6-1.8 mm,KG,3.4
+2026-12-27,CN3,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.2
+2026-12-27,CN3,35002968,Xốt Bulgogi,KG,1.5
+2026-12-27,CN3,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.5
+2026-12-27,CN3,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,16.0
+2026-12-27,CN4,35002978,Gù bò bào 1.6-1.8 mm,KG,4.7
+2026-12-27,CN4,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.5
+2026-12-27,CN4,35002968,Xốt Bulgogi,KG,1.9
+2026-12-27,CN4,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.9
+2026-12-27,CN4,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,20.0
+2026-12-28,CN1,35002978,Gù bò bào 1.6-1.8 mm,KG,2.7
+2026-12-28,CN1,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.9
+2026-12-28,CN1,35002968,Xốt Bulgogi,KG,1.2
+2026-12-28,CN1,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.2
+2026-12-28,CN1,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,13.0
+2026-12-28,CN2,35002978,Gù bò bào 1.6-1.8 mm,KG,2.5
+2026-12-28,CN2,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.8
+2026-12-28,CN2,35002968,Xốt Bulgogi,KG,1.0
+2026-12-28,CN2,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.1
+2026-12-28,CN2,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,11.0
+2026-12-28,CN3,35002978,Gù bò bào 1.6-1.8 mm,KG,2.4
+2026-12-28,CN3,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.8
+2026-12-28,CN3,35002968,Xốt Bulgogi,KG,0.9
+2026-12-28,CN3,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.0
+2026-12-28,CN3,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,11.0
+2026-12-28,CN4,35002978,Gù bò bào 1.6-1.8 mm,KG,2.2
+2026-12-28,CN4,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.7
+2026-12-28,CN4,35002968,Xốt Bulgogi,KG,0.9
+2026-12-28,CN4,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,0.9
+2026-12-28,CN4,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,9.0
+2026-12-29,CN1,35002978,Gù bò bào 1.6-1.8 mm,KG,4.4
+2026-12-29,CN1,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.4
+2026-12-29,CN1,35002968,Xốt Bulgogi,KG,1.9
+2026-12-29,CN1,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.9
+2026-12-29,CN1,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,25.0
+2026-12-29,CN2,35002978,Gù bò bào 1.6-1.8 mm,KG,5.1
+2026-12-29,CN2,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.6
+2026-12-29,CN2,35002968,Xốt Bulgogi,KG,2.1
+2026-12-29,CN2,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,2.1
+2026-12-29,CN2,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,29.0
+2026-12-29,CN3,35002978,Gù bò bào 1.6-1.8 mm,KG,3.7
+2026-12-29,CN3,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.3
+2026-12-29,CN3,35002968,Xốt Bulgogi,KG,1.7
+2026-12-29,CN3,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.7
+2026-12-29,CN3,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,22.0
+2026-12-29,CN4,35002978,Gù bò bào 1.6-1.8 mm,KG,2.2
+2026-12-29,CN4,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.7
+2026-12-29,CN4,35002968,Xốt Bulgogi,KG,0.9
+2026-12-29,CN4,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.0
+2026-12-29,CN4,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,10.0
+2026-12-30,CN1,35002978,Gù bò bào 1.6-1.8 mm,KG,2.7
+2026-12-30,CN1,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.0
+2026-12-30,CN1,35002968,Xốt Bulgogi,KG,1.2
+2026-12-30,CN1,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.2
+2026-12-30,CN1,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,13.0
+2026-12-30,CN2,35002978,Gù bò bào 1.6-1.8 mm,KG,2.8
+2026-12-30,CN2,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.9
+2026-12-30,CN2,35002968,Xốt Bulgogi,KG,1.2
+2026-12-30,CN2,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.3
+2026-12-30,CN2,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,12.0
+2026-12-30,CN3,35002978,Gù bò bào 1.6-1.8 mm,KG,2.4
+2026-12-30,CN3,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.8
+2026-12-30,CN3,35002968,Xốt Bulgogi,KG,1.1
+2026-12-30,CN3,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.1
+2026-12-30,CN3,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,11.0
+2026-12-30,CN4,35002978,Gù bò bào 1.6-1.8 mm,KG,2.2
+2026-12-30,CN4,10007108,Bạch tuộc ĐL 3 con/kg,KG,0.7
+2026-12-30,CN4,35002968,Xốt Bulgogi,KG,0.9
+2026-12-30,CN4,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,1.0
+2026-12-30,CN4,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,10.0
+2026-12-31,CN1,35002978,Gù bò bào 1.6-1.8 mm,KG,7.0
+2026-12-31,CN1,10007108,Bạch tuộc ĐL 3 con/kg,KG,2.3
+2026-12-31,CN1,35002968,Xốt Bulgogi,KG,2.9
+2026-12-31,CN1,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,3.0
+2026-12-31,CN1,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,46.0
+2026-12-31,CN2,35002978,Gù bò bào 1.6-1.8 mm,KG,7.1
+2026-12-31,CN2,10007108,Bạch tuộc ĐL 3 con/kg,KG,2.4
+2026-12-31,CN2,35002968,Xốt Bulgogi,KG,2.9
+2026-12-31,CN2,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,3.0
+2026-12-31,CN2,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,49.0
+2026-12-31,CN3,35002978,Gù bò bào 1.6-1.8 mm,KG,6.4
+2026-12-31,CN3,10007108,Bạch tuộc ĐL 3 con/kg,KG,2.1
+2026-12-31,CN3,35002968,Xốt Bulgogi,KG,2.6
+2026-12-31,CN3,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,3.0
+2026-12-31,CN3,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,43.0
+2026-12-31,CN4,35002978,Gù bò bào 1.6-1.8 mm,KG,4.6
+2026-12-31,CN4,10007108,Bạch tuộc ĐL 3 con/kg,KG,1.6
+2026-12-31,CN4,35002968,Xốt Bulgogi,KG,2.0
+2026-12-31,CN4,10011828,Phô mai bào mozzarella 1kg dairy delight,KG,2.1
+2026-12-31,CN4,DU-17,Rượu Soju HIM trái cây (360ml),CHAI,34.0

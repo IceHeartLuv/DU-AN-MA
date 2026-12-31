@@ -5,6 +5,8 @@ import uuid
 
 import pytest
 
+import chain_server
+
 
 def call(port, method, path, body=None, cookie=None, headers=None):
     c = http.client.HTTPConnection('127.0.0.1', port, timeout=10)
@@ -57,6 +59,19 @@ def test_ghi_va_doc_lai(server, login):
                                           (b'[' * 5000, 400), (b' ' * 300_000, 413)])
 def test_json_hong(server, login, body, status):
     assert call(server, 'POST', '/api/op', body, login('chef'))[0] == status
+
+
+def test_nhan_vien_quay_khong_nhan_gia_von(server, login):
+    staff, manager = (call(server, 'GET', '/api/bootstrap', cookie=login(u))[1] for u in ('thit1', 'ql1'))
+    assert not any('cost' in i for i in staff['catalog']) and not {'costs', 'menu'} & set(staff['params'])
+    assert any(i['cost'] for i in manager['catalog']) and manager['params']['menu']['tickets']
+
+
+def test_bao_khi_may_chu_chay_ban_cu(server, login, monkeypatch):
+    k = login('chef')
+    assert call(server, 'GET', '/api/bootstrap', cookie=k)[1]['stale'] is False
+    monkeypatch.setattr(chain_server, 'STARTED_WITH', 'ban khac')
+    assert call(server, 'GET', '/api/bootstrap', cookie=k)[1]['stale'] is True
 
 
 def test_nan_trong_json(server, login):
