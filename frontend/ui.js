@@ -67,6 +67,7 @@
         alertBar('');
         ({ user, params } = res.body);
         setCatalog(res.body.catalog);
+        $('targetDate').value = res.body.today; // ngày làm việc của máy chủ: trước 4h sáng vẫn là hôm trước
         queue = new Sync.Queue(localStorage, user.username, op => request('/api/op', op));
         server = view = calibration = null;
         freeze();
@@ -165,6 +166,10 @@
     const station = () => params.stations[user.station];
     const isManager = () => !!station().manager;
     const canEditOutlet = o => user.outlet === 'ALL' || user.outlet === o;
+    // Số liệu thật chỉ nhập cho hôm nay, kế hoạch thì từ hôm nay trở đi. Ngày cũ: quản lý toàn chuỗi nhập bù. Máy chủ kiểm tra lại.
+    const canBackfill = () => isManager() && user.outlet === 'ALL';
+    const canEnter = o => canEditOutlet(o) && (view.date === view.today || (view.date < view.today && canBackfill()));
+    const canPlan = o => canEditOutlet(o) && (view.date >= view.today || canBackfill());
     const canItem = item => station().groups === 'ALL' || station().groups.includes(item.group);
     const allowedItems = () => catalog.filter(canItem);
 
@@ -191,7 +196,6 @@
         const branchOptions = BRANCHES.map(b => `<option value="${b}">${esc(label(b))}</option>`).join('');
         $('modalBorrower').innerHTML = $('modalLender').innerHTML = branchOptions;
         $('modalItem').innerHTML = keyItems.filter(canItem).map(i => `<option value="${esc(i.sku)}">${esc(i.name)} (${esc(i.uom)})</option>`).join('');
-        $('btnCreateIST').disabled = user.outlet === 'CK' || !keyItems.some(canItem);
         group = 'ALL';
     }
 
@@ -217,6 +221,7 @@
         view = Sync.overlay(server, queue.ops());
         const code = outlet();
         const data = code === 'CK' ? null : branchData(code);
+        renderDayNotice(data);
         renderHeader(data);
         renderKitchen(data);
         renderOrder(data);
@@ -237,11 +242,23 @@
         if (document.activeElement !== el) el.value = value === null || value === undefined ? '' : value;
     }
 
+    // Đang xem ngày khác hôm nay thì nói rõ được làm gì; hôm nay mà ngày trước chưa khóa sổ thì nhắc.
+    function renderDayNotice(d) {
+        const go = (day, text) => ` <button class="btn-secondary" data-do="open-day" data-day="${day}">${text}</button>`;
+        const back = go(view.today, `Về hôm nay (${dayMonth(view.today)})`), prev = d && d.state.eod.previousOpen;
+        const html = view.date > view.today ? `📅 Ngày ${dayMonth(view.date)} chưa tới: chỉ nhập được khách đặt, dự trù và đơn hàng.${back}`
+            : view.date < view.today ? `📅 Đang xem ngày cũ ${dayMonth(view.date)}. ${!d ? 'Kho Bếp Trung Tâm chỉ sửa được số liệu của hôm nay.' : !canBackfill() ? 'Chỉ xem, muốn sửa thì nhờ quản lý toàn chuỗi.'
+                : !d.state.eod.closed ? 'Bạn nhập bù được, rồi khóa bù ở Tab 4 và ghi lý do.' : 'Ngày đã khóa sổ thì không sửa được.'}${back}`
+            : prev ? `⚠️ Ngày ${dayMonth(prev)} chưa khóa sổ nên hôm nay chưa nhập số bán, chưa cho mượn và chưa gửi đơn được. ${canBackfill() ? 'Hãy nhập bù và khóa bù ngày đó.' : 'Nhờ quản lý toàn chuỗi khóa bù.'}${go(prev, `Mở ngày ${dayMonth(prev)}`)}` : '';
+        $('dayNotice').hidden = !html;
+        $('dayNotice').innerHTML = html;
+    }
+
     function renderHeader(d) {
-        const canForecast = !!d && canEditOutlet(d.code) && (isManager() || user.station === 'STATION_FLOOR');
+        const canForecast = !!d && (isManager() || user.station === 'STATION_FLOOR');
         const f = d ? d.state.forecast : {};
         // Ngày đã khóa sổ chỉ còn nhập khách thực tế.
-        for (const k of PAX_FIELDS) setInput(k, f[k], canForecast && (k === 'actualPax' || !d.state.eod.closed));
+        for (const k of PAX_FIELDS) setInput(k, f[k], canForecast && (k === 'actualPax' ? canEnter(d.code) : canPlan(d.code) && !d.state.eod.closed));
         const dayClass = Forecast.classifyDay(view.date, params);
         const holiday = params.holidays[view.date.slice(5)];
         $('holidayBadge').textContent = holiday && dayClass !== 'closed' ? `🎉 ${holiday}` : dayClass === 'closed' ? '🏮 Nhà hàng nghỉ' : dayClass === 'weekend' ? 'Cuối tuần' : 'Ngày thường';
@@ -319,7 +336,7 @@
             body.innerHTML = empty(11, 'Chọn một chi nhánh để xem bảng dự trù.');
             return;
         }
-        const can = canEditOutlet(d.code) && !d.state.eod.closed;
+        const can = canPlan(d.code) && !d.state.eod.closed;
         const q = $('searchInput').value.toLowerCase().trim();
         const shown = items.filter(i => (group === 'ALL' || i.group === group) && ($('chkExpiry').checked ? !!lotNote(d.state.stock[i.sku].lots) : !$('chkOnlyPrep').checked || i.type === 'Prep')
             && (!q || `${i.sku} ${i.name} ${i.note}`.toLowerCase().includes(q)));
@@ -391,7 +408,7 @@
             $('orderCountBadge').textContent = `${codes.length} đơn`;
             return;
         }
-        const o = d.state.order, sent = o.status === 'SENT', rows = orderRows(d), can = isManager() && canEditOutlet(d.code) && !d.state.eod.closed;
+        const o = d.state.order, sent = o.status === 'SENT', rows = orderRows(d), can = isManager() && canPlan(d.code) && !d.state.eod.closed;
         status.textContent = sent ? `✅ Đã gửi ${o.poCode} (${o.sentAt} - ${o.sentBy})` : '📝 Bản nháp';
         status.className = `erp-badge ${sent ? 'badge-sent' : 'badge-prep'}`;
         send.hidden = !can;
@@ -422,7 +439,7 @@
         return `<div class="${lack ? 'lot-note lot-expired' : 'ck-unit-sub'}">${lack ? '⛔ ' : ''}Bếp TT còn ${num(left, 0)} ${esc(r.it.pkgUnit)}</div>`;
     }
 
-    const canCentral = () => isManager() && ['ALL', 'CK'].includes(user.outlet) && view.date <= view.today && (user.outlet === 'ALL' || !lockTooOld());
+    const canCentral = () => isManager() && ['ALL', 'CK'].includes(user.outlet) && view.date === view.today;
     function renderCentral(show) {
         $('ckStockBox').hidden = !show;
         if (!show) return;
@@ -448,8 +465,10 @@
         }).join('') || empty(10, 'Trạm của bạn không phụ trách mặt hàng nào ở kho này.');
     }
 
-    const IST_STATUS = { PENDING: 'Chờ duyệt', REJECTED: 'Bị từ chối', COMPLETED: 'Đã chuyển kho', CANCELLED: 'Đã hủy' };
+    const IST_STATUS = { PENDING: 'Chờ duyệt', REJECTED: 'Bị từ chối', COMPLETED: 'Đã chuyển kho', CANCELLED: 'Đã hủy', EXPIRED: 'Hết hiệu lực' };
     function renderIst() {
+        $('btnCreateIST').disabled = user.outlet === 'CK' || !keyItems.some(canItem) || view.date !== view.today;
+        $('btnCreateIST').title = view.date === view.today ? '' : 'Phiếu mượn chỉ lập được cho hôm nay';
         const code = outlet();
         const list = view.ist.filter(i => !$('chkFilterISTByOutlet').checked || code === 'CK' || i.lender === code || i.borrower === code);
         const SIDES = [['lender', 'approvedBy', 'approvedAt', 'Bên cho mượn'], ['borrower', 'borrowerApprovedBy', 'borrowerApprovedAt', 'Bên mượn']];
@@ -457,7 +476,7 @@
         const waiting = view.istWaiting.length, others = [...new Set(view.istWaiting.map(w => w.date).filter(d => d !== view.date))].sort();
         $('istOtherDays').hidden = !others.length;
         $('istOtherDays').innerHTML = `⏳ Ngày khác cũng có phiếu chờ bạn duyệt: ${others.map(d => `<button class="btn-secondary" data-do="open-day" data-day="${d}">${dayMonth(d)}</button>`).join(' ')}`;
-        $('istCountBadge').textContent = `${view.ist.filter(i => !['CANCELLED', 'REJECTED'].includes(i.status)).length} phiếu${waiting ? ` · ${waiting} chờ bạn duyệt` : ''}`;
+        $('istCountBadge').textContent = `${view.ist.filter(i => !['CANCELLED', 'REJECTED', 'EXPIRED'].includes(i.status)).length} phiếu${waiting ? ` · ${waiting} chờ bạn duyệt` : ''}`;
         $('istCardsContainer').innerHTML = list.map(i => {
             const item = bySku.get(i.sku);
             const signs = SIDES.map(([, by, at, name]) => `${name}: ${i[by] ? `✅ ${esc(i[by])} ${esc(i[at])}` : i.status === 'PENDING' ? '⏳ chưa duyệt' : '—'}`).join(' · ');
@@ -497,16 +516,16 @@
         $('btnLockEOD').hidden = !can || (e.closed && !e.locked);
         $('btnLockEOD').textContent = e && e.locked ? '🔓 Mở Khóa' : '✍️ Khóa Sổ';
         const why = view.date > view.today && !(e && e.locked) ? 'Ngày này chưa tới nên chưa khóa sổ được'
-            : lockTooOld() && user.outlet !== 'ALL' ? 'Chỉ khóa hoặc mở sổ được hôm nay và hôm qua. Ngày cũ hơn: nhờ quản lý toàn chuỗi.' : '';
+            : view.date < view.today && !canBackfill() ? 'Chỉ khóa hoặc mở sổ được hôm nay. Ngày cũ: nhờ quản lý toàn chuỗi.' : '';
         $('btnLockEOD').disabled = !!why;
         $('btnLockEOD').title = why;
         $('btnNextDay').disabled = !(e && e.locked);
-        $('fileSales').disabled = !e || e.closed || !canEditOutlet(code);
+        $('fileSales').disabled = !e || e.closed || !!e.previousOpen || !canEnter(code);
         // Mã so số bán lên đầu, rồi tới các mã chỉ đếm theo nhóm.
         const items = allowedItems().sort((a, b) => b.isKey - a.isKey);
         let total = 0, known = 0, all = 0, html = '';
         for (const c of eodCodes(code)) {
-            const o = view.outlets[c], open = !o.eod.closed && canEditOutlet(c);
+            const o = view.outlets[c], open = !o.eod.closed && canEnter(c), prev = o.eod.previousOpen;
             let section = '';
             for (const it of items) {
                 const s = o.stock[it.sku], r = Inventory.eodRow(it, s), [cls, text] = judge(r, it, s);
@@ -525,9 +544,9 @@
                     <td><strong>${esc(label(c))}</strong></td><td class="item-sub-sku">${esc(it.sku)}</td><td><strong>${esc(it.name)}</strong></td><td class="text-center">${esc(it.uom)}</td>
                     ${s.carried ? `<td class="text-right">${num(s.opening)}${o.eod.previousOpen ? '<div class="override-tag" title="Ngày trước chưa khóa sổ">tạm tính</div>' : ''}</td>`
                         : `${edit('opening', s.hasOpening ? s.opening : null, open && isManager(), 'Lần đầu dùng: nhập tồn đầu')}</td>`}
-                    ${edit('received', s.received, open && (ordered !== null || !it.isKey), it.isKey && ordered === null ? 'Chưa có đơn đã gửi' : 'Số thực nhận; không giao thì nhập 0')}${ordered !== null ? `<div class="ck-unit-sub">đặt ${num(ordered)}${ordered && s.received === null ? ' · chưa nhập' : ''}</div>` : ''}</td>
+                    ${edit('received', s.received, open && (ordered !== null || !it.isKey), it.isKey && ordered === null ? 'Chưa có đơn đã gửi' : 'Số thực nhận; không giao thì nhập 0, nhập nhầm thì xóa trống')}${ordered !== null ? `<div class="ck-unit-sub">đặt ${num(ordered)}${ordered && s.received === null ? ' · chưa nhập' : ''}</div>` : ''}</td>
                     <td class="text-right">${s.istIn ? `+${num(s.istIn)}` : '—'}</td><td class="text-right">${s.istOut ? `−${num(s.istOut)}` : '—'}</td>
-                    ${!it.isKey ? `<td class="text-right" title="Máy suy ra: có trong ngày trừ số đếm">${r.used === null ? '—' : `${num(r.used, 2)}<div class="ck-unit-sub">đã dùng</div>`}</td>` : `${edit('sold', s.sold, open, 'Số bán/tiêu thụ thật trong ngày')}${s.sold === null ? '<div class="ck-unit-sub">Chưa có số bán</div>' : s.soldSource === 'mo_phong' ? '<div class="ck-unit-sub">mô phỏng</div>' : ''}</td>`}
+                    ${!it.isKey ? `<td class="text-right" title="Máy suy ra: có trong ngày trừ số đếm">${r.used === null ? '—' : `${num(r.used, 2)}<div class="ck-unit-sub">đã dùng</div>`}</td>` : `${edit('sold', s.sold, open && !prev, prev ? `Ngày ${dayMonth(prev)} chưa khóa sổ nên chưa nhập số bán được` : 'Số bán/tiêu thụ thật trong ngày')}${s.sold === null ? '<div class="ck-unit-sub">Chưa có số bán</div>' : s.soldSource === 'mo_phong' ? '<div class="ck-unit-sub">mô phỏng</div>' : ''}</td>`}
                     <td class="text-right"><strong>${num(r.book)}</strong></td>
                     ${edit('count', s.count, open, 'Số đếm thực tế')}${s.count === null ? '<div class="ck-unit-sub">Chưa kiểm</div>' : ''}${lotNote(s.lots)}</td>
                     <td class="text-right"><strong>${r.diff === null ? '—' : signed(r.diff)}</strong></td>
@@ -618,7 +637,7 @@
         const { act, sku, outlet: o } = input.dataset;
         const item = bySku.get(sku), qty = parseQty(input.value, act === 'packages' || item.isInt);
         if (act === 'ck-received' && qty !== undefined) return send({ type: 'ck.receive', outletId: 'CK', sku, qty, baseVersion: view.ck[sku].receivedVersion });
-        const s = o === 'CK' ? null : view.outlets[o].stock[sku], needsValue = ['opening', 'received'].includes(act);
+        const s = o === 'CK' ? null : view.outlets[o].stock[sku], needsValue = act === 'opening';
         if (qty === undefined || (qty === null && needsValue)) {
             toast(`${item.name}: cần số ${item.isInt || act === 'packages' ? 'nguyên ' : ''}từ 0 trở lên. ${item.isInt || act === 'packages' ? 'Hàng nghìn viết 2000 hoặc 2,000.' : 'Phần lẻ dùng dấu chấm, ví dụ 1.5.'}`, true);
             input.value = input.defaultValue;
@@ -693,16 +712,13 @@
         if (confirm(`Gửi đơn ngày ${view.date} của ${label(d.code)}?`)) send({ type: 'order.send', lines: rows.map(r => ({ sku: r.it.sku, packages: r.packages })) });
     }
 
-    // Chỉ khóa hôm nay và hôm qua; ngày cũ hơn do quản lý toàn chuỗi khóa bù, có lý do. Máy chủ kiểm tra lại.
-    const lockTooOld = () => view.date < Inventory.addDays(view.today, -1);
-
     function toggleLock() {
         if (view.outlets[outlet()].eod.locked) {
             const reason = askReason('Lý do mở khóa sổ (được ghi vào nhật ký):');
             return reason && send({ type: 'eod.unlock', reason });
         }
-        if (lockTooOld()) {
-            const reason = askReason(`Ngày ${view.date} đã quá hạn khóa sổ. Lý do khóa bù (được ghi vào nhật ký):`);
+        if (view.date < view.today) {
+            const reason = askReason(`Khóa bù ngày ${view.date}. Lý do khóa bù (được ghi vào nhật ký):`);
             return reason && send({ type: 'eod.lock', reason });
         }
         if (confirm(`Khóa sổ ngày ${view.date} của ${label(outlet())}? Số đếm sẽ thành tồn đầu ngày sau.`)) send({ type: 'eod.lock' });

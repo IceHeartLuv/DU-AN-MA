@@ -78,8 +78,10 @@ def test_nhat_ky_chi_cho_quan_ly_dung_chi_nhanh(server, login):
     assert [r['outlet'] for r in get('chef')[1]['rows']] == ['CN2', 'CN1']
     rows = get('ql1')[1]['rows']
     assert [(r['outlet'], r['user'], r['action'], r['new']) for r in rows] == [('CN1', 'chef', 'count.set', 3)]
-    assert len(get('ql1', '2026-12-02')[1]['rows']) == 1  # ghi trong ngày 02/12 cũng hiện ở ngày 02/12
-    assert get('ql1', '2026-12-03')[1]['rows'] == []
+    assert get('ql1', '2026-12-02')[1]['rows'] == []
+    plan = op(type='forecast.set', date='2026-12-05', bookedMorning=9)  # nhập hôm nay cho ngày 05: hiện ở cả hai ngày
+    assert call(server, 'POST', '/api/op', plan, chef)[0] == 200
+    assert len(get('ql1', '2026-12-05')[1]['rows']) == 1 and len(get('ql1')[1]['rows']) == 2
 
 
 def test_so_phien_ban_doi_khi_co_nguoi_ghi(server, login):

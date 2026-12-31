@@ -48,6 +48,10 @@ def api(db, params):
     return Api(db, params)
 
 
+def at(monkeypatch, day, hour='22:30'):
+    monkeypatch.setattr(service, 'clock', lambda: datetime.fromisoformat(f'{day} {hour}'))
+
+
 def keys(conn):
     return [r['item_sku'] for r in conn.execute('SELECT item_sku FROM tbl_items WHERE is_key = 1')]
 
@@ -116,7 +120,7 @@ def test_khoa_so_can_du_so_lieu(api):
     assert 'Số đếm còn thiếu 1 mã' in api.fails(409, 'chef', 'eod.lock')['error']
 
 
-def test_ma_chi_dem_suy_ra_luong_dung(api):
+def test_ma_chi_dem_suy_ra_luong_dung(api, monkeypatch):
     s = lambda day=D1: api.stock(day, sku=RAU)
     moves = lambda day=D1: [tuple(m) for m in api.conn.execute("SELECT kind, qty FROM tbl_stock_moves WHERE item_sku = ? AND plan_date = ? AND ref = 'KIEM_KE'", (RAU, day))]
     api.fails(400, 'chef', 'consumption.set', sku=RAU, qty=1)  # mã chỉ đếm thì không nhập số bán
@@ -126,6 +130,7 @@ def test_ma_chi_dem_suy_ra_luong_dung(api):
     full_day(api)
     api('chef', 'eod.lock')
     assert moves() == [('DIEU_CHINH', 2)] and s(D2)['opening'] == 5
+    at(monkeypatch, D2)
     # Ngày sau: 5 + 4 nhận - 2.5 đếm = 6.5 đã dùng.
     api('ql1', 'receipt.set', date=D2, sku=RAU, qty=9)
     api('ql1', 'receipt.set', date=D2, sku=RAU, qty=4, baseVersion=1)
@@ -231,18 +236,26 @@ def test_don_cua_ngay_da_khoa_khong_mo_lai_duoc(api):
     assert 'khóa sổ' in api.fails(409, 'chef', 'order.reopen', reason='sửa đơn cũ')['error']
 
 
-def test_mo_khoa_phai_theo_thu_tu(api):
+def test_mo_khoa_phai_theo_thu_tu(api, monkeypatch):
     full_day(api)
     api('chef', 'eod.lock')
+    at(monkeypatch, D2)
     full_day(api, day=D2, sold=2, count=9, first=False)
     api('chef', 'eod.lock', date=D2)
     assert D2 in api.fails(409, 'chef', 'eod.unlock', reason='sửa ngày đầu')['error']
 
 
-def test_phai_khoa_ngay_truoc_truoc(api):
+def test_phai_khoa_ngay_truoc_truoc(api, monkeypatch):
     full_day(api)
-    full_day(api, day=D2, sold=2, count=9, first=False)
+    at(monkeypatch, D2)
     assert D1 in api.fails(409, 'chef', 'eod.lock', date=D2)['error']
+    # Tồn đầu chưa chốt: vẫn nhận hàng và đếm được, nhưng chưa bán và chưa cho mượn được.
+    api('ql1', 'receipt.set', date=D2, sku=RAU, qty=3)
+    api('ql1', 'count.set', date=D2, sku=BO, qty=3)
+    assert D1 in api.fails(409, 'ql1', 'consumption.set', date=D2, sku=BO, qty=1)['error']
+    assert D1 in api.fails(409, 'ql2', 'ist.create', date=D2, lender='CN1', borrower='CN2', sku=BO, qty=1, urgency='red')['error']
+    api('chef', 'eod.lock', reason='CN1 quên khóa sổ')
+    api('ql1', 'consumption.set', date=D2, sku=BO, qty=1)
 
 
 def test_dat_va_nhan_tach_rieng(api):
@@ -368,32 +381,128 @@ def test_ngay_nghi_tet_khong_dat_hang_khong_nhan_khach(api):
     assert 'nghỉ' in api.fails(409, 'ql1', 'forecast.set', **kw)['error']
 
 
-def test_chi_khoa_so_hom_nay_va_hom_qua(api, monkeypatch):
-    def at(*when):
-        monkeypatch.setattr(service, 'clock', lambda: datetime(2026, 12, *when))
+def test_ngay_lam_viec_keo_toi_4h_sang(api, monkeypatch):
     full_day(api)
-    at(1, 0, 0)
-    full_day(api, day=D2, sold=2, count=9, first=False)
-    assert 'chưa tới' in api.fails(409, 'chef', 'eod.lock', date=D2)['error']
-    at(3, 0, 0)  # qua nửa đêm 02/12: ngày 01/12 đã là hôm kia
-    assert 'quản lý toàn chuỗi' in api.fails(409, 'ql1', 'eod.lock')['error']
-    at(2, 23, 59)
+    at(monkeypatch, D2, '03:59')
+    assert service.today() == D1
+    api('ql1', 'count.set', sku=BO, qty=11)
     api('ql1', 'eod.lock')
-    at(3, 0, 5)
-    api('ql1', 'eod.lock', date=D2)
+    api('ql1', 'eod.unlock', reason='đếm lại cho đúng')
+    at(monkeypatch, D2, '04:00')
+    assert service.today() == D2
+    for kind, kw in (('count.set', {'sku': BO, 'qty': 11}), ('eod.lock', {'reason': 'quên khóa sổ'})):
+        assert 'quản lý toàn chuỗi' in api.fails(409, 'ql1', kind, **kw)['error']
 
 
-def test_quan_ly_chuoi_khoa_bu_phai_ghi_ly_do(api, monkeypatch):
+PAX = dict(bookedMorning=20, bookedAfternoon=None, groupPax=0)
+LOAN = dict(lender='CN2', borrower='CN1', sku=BO, qty=1, urgency='red')
+REAL = [('receipt.set', {'sku': RAU, 'qty': 1}), ('receipt.set', {'sku': BO, 'qty': 1}), ('consumption.set', {'sku': BO, 'qty': 1}), ('count.set', {'sku': RAU, 'qty': 1}),
+        ('opening.set', {'sku': RAU, 'qty': 1}), ('forecast.set', {**PAX, 'actualPax': 50}), ('eod.lock', {'reason': 'khóa trước'}), ('ist.create', LOAN)]
+PLAN = [('forecast.set', {**PAX, 'actualPax': None}), ('override.set', {'sku': BO, 'p1': 1, 'p2': 1, 'formulaTotal': 3}), ('override.delete', {'sku': BO}),
+        ('override.reset', {}), ('order.line', {'sku': BO, 'packages': 2})]
+
+
+def rows_of(conn):
+    return [[tuple(r) for r in conn.execute(f'SELECT * FROM {t}')] for t in ('tbl_stock_moves', 'tbl_receipts', 'tbl_consumption', 'tbl_eod_counts', 'tbl_eod_locks',
+                                                                             'tbl_daily_forecast', 'tbl_ist', 'tbl_ck_order_lines', 'tbl_audit_log')]
+
+
+def test_ngay_chua_toi_chi_nhap_duoc_ke_hoach(api):
+    before = rows_of(api.conn)
+    for who in ('chef', 'ql1'):
+        for kind, kw in REAL:
+            assert 'hôm nay' in api.fails(409, who, kind, date=D2, **kw)['error'], kind
+    for kind in ('ck.fill', 'ck.discard', 'ck.receive'):
+        api.fails(409, 'chef', kind, date=D2, sku=DUOI, qty=1)
+    assert rows_of(api.conn) == before
+    for kind, kw in PLAN:
+        api('ql1', kind, date=D2, **kw)
+
+
+def test_ngay_cu_chi_quan_ly_chuoi_nhap_bu(api, monkeypatch):
+    api('chef', 'opening.set', outletId='CN2', sku=BO, qty=10)
+    at(monkeypatch, D2)
+    before = rows_of(api.conn)
+    for kind, kw in REAL + PLAN:
+        assert 'hôm nay' in api.fails(409, 'ql1', kind, **kw)['error'], kind
+    for kind, kw in (('ist.create', LOAN), ('ck.fill', {}), ('ck.discard', {}), ('ck.receive', {'sku': DUOI, 'qty': 1})):
+        assert 'hôm nay' in api.fails(409, 'chef', kind, **kw)['error'], kind  # vay mượn và kho Bếp Trung Tâm: không ai ghi lùi ngày
+    assert rows_of(api.conn) == before
     full_day(api)
-    monkeypatch.setattr(service, 'clock', lambda: datetime(2026, 12, 5, 9))
-    api.fails(409, 'ql1', 'eod.lock', reason='quên khóa sổ')
+    api('chef', 'forecast.set', **PAX, actualPax=50)
     api.fails(400, 'chef', 'eod.lock')
     api('chef', 'eod.lock', reason='CN1 quên khóa sổ')
     log = api.conn.execute("SELECT * FROM tbl_audit_log WHERE action = 'eod.lock'").fetchone()
-    assert log['reason'] == 'CN1 quên khóa sổ'
-    # Chi nhánh mở ra thì không tự khóa lại được, nên mở khóa ngày cũ cũng chỉ dành cho quản lý chuỗi.
+    assert log['reason'] == 'CN1 quên khóa sổ' and api.stock(D2)['opening'] == 11
     assert 'quản lý toàn chuỗi' in api.fails(409, 'ql1', 'eod.unlock', reason='đếm nhầm rồi')['error']
     api('chef', 'eod.unlock', reason='đếm nhầm rồi')
+
+
+def test_khoa_lai_ngay_cu_khong_lam_kho_am(api, monkeypatch):
+    """Lỗi cũ: tồn 5.7 kg, hôm sau cho mượn 5 kg, rồi khóa sổ hôm trước với số đếm 1 kg thì kho âm 4 kg."""
+    full_day(api, count=6)
+    api('ql1', 'eod.lock')
+    at(monkeypatch, D2)
+    api('ql2', 'ist.approve', istId=api('ql1', 'ist.create', date=D2, lender='CN1', borrower='CN2', sku=BO, qty=5, urgency='red')['istId'])
+    api('chef', 'eod.unlock', reason='đếm nhầm thịt bò')
+    api('chef', 'count.set', sku=BO, qty=1)
+    assert f'âm 4 KG vào ngày {D2}' in api.fails(409, 'chef', 'eod.lock', reason='khóa lại')['error']
+    assert api.stock(D2)['opening'] == 12  # khóa hỏng thì không ghi gì
+    api('chef', 'count.set', sku=BO, qty=5)
+    api('chef', 'eod.lock', reason='khóa lại')
+    assert service.stock_until(api.conn, 'CN1', BO, D2) == 0
+
+
+def test_mo_khoa_ngay_dem_du_khong_lam_kho_am(api, monkeypatch):
+    full_day(api, opening=8, sold=8, count=3)  # sổ hết hàng nhưng đếm còn 3
+    api('ql1', 'eod.lock')
+    at(monkeypatch, D2)
+    api('ql1', 'consumption.set', date=D2, sku=BO, qty=3)
+    before = rows_of(api.conn)
+    assert f'âm 3 KG vào ngày {D2}' in api.fails(409, 'chef', 'eod.unlock', reason='đếm nhầm thịt')['error']
+    assert rows_of(api.conn) == before
+    api('ql1', 'consumption.set', date=D2, sku=BO, qty=None)
+    api('chef', 'eod.unlock', reason='đếm nhầm thịt')
+
+
+def test_phieu_muon_qua_ngay_het_hieu_luc(api, params, monkeypatch):
+    full_day(api, outlet='CN2')
+    i = api('ql1', 'ist.create', **LOAN)['istId']
+    at(monkeypatch, D2, '03:59')
+    assert 'chờ duyệt' in api.fails(409, 'ql2', 'eod.lock', outletId='CN2')['error']
+    at(monkeypatch, D2, '04:00')
+    for kind, kw in (('ist.approve', {'side': 'lender'}), ('ist.reject', {'reason': 'không cho mượn'}), ('ist.cancel', {'reason': 'không cần nữa'})):
+        assert 'hết hiệu lực' in api.fails(409, 'chef', kind, istId=i, **kw)['error']
+    chef = {'username': 'chef', 'station': 'STATION_CHEF', 'outlet': 'ALL'}
+    state = service.get_state(api.conn, chef, params, D1)
+    assert state['istWaiting'] == [] and [x['status'] for x in state['ist']] == ['EXPIRED']
+    api('chef', 'eod.lock', outletId='CN2', reason='CN2 quên khóa sổ')  # phiếu hết hiệu lực không chặn khóa bù
+    assert api.stock(D2, outlet='CN2')['opening'] == 11
+
+
+def test_xoa_so_nhan_nhap_nham(api):
+    moves = lambda: sorted(tuple(r) for r in api.conn.execute('SELECT outlet_id, kind, qty FROM tbl_stock_moves WHERE item_sku = ?', (GU,)))
+    api('chef', 'ck.receive', sku=GU, qty=50)
+    before = moves()
+    api('ql1', 'order.send', lines=[{'sku': GU, 'packages': 3}, *FUEL])
+    api('thit1', 'receipt.set', sku=GU, qty=15)
+    assert moves() == sorted(before + [('CN1', 'NHAP_CK', 15), ('CK', 'XUAT_CN', -15)])
+    api.fails(409, 'ql1', 'order.reopen', reason='đặt nhầm số')
+    api.fails(409, 'thit1', 'receipt.set', sku=GU, qty=None, baseVersion=0)
+    api('thit1', 'receipt.set', sku=GU, qty=None, baseVersion=1)
+    assert moves() == before and api.stock(sku=GU)['received'] is None and not api.stock(sku=GU)['hasOpening']
+    api('ql1', 'order.reopen', reason='đặt nhầm số')  # xóa hết số nhận thì mở lại đơn được
+    api('ql1', 'order.send', lines=[{'sku': GU, 'packages': 2}, *FUEL])
+    api('thit1', 'receipt.set', sku=GU, qty=10)
+    assert service.central_state(api.conn, D1, PARAMS)[GU]['stock'] == 40
+    # Đã bán hàng vừa nhận thì không xóa được.
+    api('thit1', 'consumption.set', sku=GU, qty=4)
+    assert 'âm 4' in api.fails(409, 'thit1', 'receipt.set', sku=GU, qty=None)['error']
+    assert api.stock(sku=GU)['received'] == 10
+    # Mã chỉ đếm cũng xóa sạch, không để lại dòng 0.
+    api('ql1', 'receipt.set', sku=RAU, qty=3)
+    api('ql1', 'receipt.set', sku=RAU, qty=None)
+    assert not api.conn.execute('SELECT 1 FROM tbl_stock_moves WHERE item_sku = ?', (RAU,)).fetchone()
 
 
 TIMES = (('tbl_audit_log', 'at'), ('tbl_stock_moves', 'created_at'), ('tbl_daily_forecast', 'updated_at'), ('tbl_forecast_details', 'updated_at'),
@@ -423,7 +532,7 @@ def test_dong_ho_theo_gio_viet_nam(monkeypatch):
     real = datetime.now(timezone(timedelta(hours=7))).replace(tzinfo=None)
     assert abs(service.clock() - real) < timedelta(seconds=5)
     monkeypatch.setenv('KBBQ_TODAY', '2026-12-31')
-    assert service.clock().date().isoformat() == '2026-12-31'
+    assert service.today() == '2026-12-31'
 
 
 def test_nang_cap_v3_doi_gio_cu_dung_mot_lan(tmp_path):
@@ -473,7 +582,8 @@ def test_khong_cho_muon_than_can_cho_minh(api):
     api('chef', 'ist.create', **{**lend, 'sku': BO}, qty=10)
 
 
-def test_cho_muon_truoc_khi_gui_don_thi_don_phai_bu(api):
+def test_cho_muon_truoc_khi_gui_don_thi_don_phai_bu(api, monkeypatch):
+    at(monkeypatch, MON)
     def least():
         error = api.fails(409, 'chef', 'order.send', date=MON, outletId='CN2', lines=[{'sku': 'NL-02', 'packages': 50}])['error']
         return int(error.split('ít nhất ')[1].split()[0])
@@ -508,14 +618,15 @@ def test_sua_than_ve_0_khong_lam_giam_muc_bat_buoc(api):
     assert least(api, date=day) > before
 
 
-def test_chua_khoa_ngay_truoc_thi_chua_gui_don_va_chua_cho_muon_than(api):
+def test_chua_khoa_ngay_truoc_thi_chua_gui_don_va_chua_cho_muon(api, monkeypatch):
     full_day(api, opening=200, sold=8, count=192)
+    at(monkeypatch, D2)
     lend = dict(date=D2, lender='CN1', borrower='CN2', sku='NL-01', qty=1, urgency='red')
     assert service.outlet_state(api.conn, 'CN1', D2, PARAMS)['eod']['previousOpen'] == D1
     assert D1 in api.fails(409, 'chef', 'order.send', date=D2, lines=FUEL)['error']
-    assert D1 in api.fails(409, 'chef', 'ist.create', **lend)['error']
-    api('chef', 'ist.create', **{**lend, 'sku': BO})
-    api('chef', 'eod.lock')
+    for sku in ('NL-01', BO):
+        assert D1 in api.fails(409, 'chef', 'ist.create', **{**lend, 'sku': sku})['error']
+    api('chef', 'eod.lock', reason='CN1 quên khóa sổ')
     assert service.outlet_state(api.conn, 'CN1', D2, PARAMS)['eod']['previousOpen'] is None
     api('chef', 'ist.create', **lend)
     api('chef', 'order.send', date=D2, lines=FUEL)
@@ -681,10 +792,6 @@ def lots_of(api, day, outlet='CN1', sku=GU):
     return service.lot.day_lots(api.conn, outlet, day)[1].get(sku, {})
 
 
-def at(monkeypatch, day):
-    monkeypatch.setattr(service, 'clock', lambda: datetime.fromisoformat(f'{day} 22:30'))
-
-
 def move(api, day, outlet, sku, kind, qty, **kw):
     service.put_move(api.conn, day, outlet, sku, kind, qty, kw.pop('ref', ''), 'x', **kw)
 
@@ -720,11 +827,14 @@ def test_khoa_so_ghi_moc_lo_va_mo_khoa_xoa_moc(api):
     assert marks() == [] and lots_of(api, D1) == {D1: 12}
 
 
-def test_hang_muon_giu_ngay_nhap_goc_va_khong_cho_muon_hang_qua_han(api):
+def test_hang_muon_giu_ngay_nhap_goc_va_khong_cho_muon_hang_qua_han(api, monkeypatch):
     day = '2026-12-09'
+    at(monkeypatch, day)
     move(api, D1, 'CN1', GU, 'NHAP_CK', 3)
     move(api, '2026-12-05', 'CN1', GU, 'NHAP_CK', 4)
     move(api, day, 'CN1', GU, 'NHAP_CK', 5)
+    for d in (D1, '2026-12-05'):
+        api.conn.execute("INSERT INTO tbl_eod_locks VALUES (?, 'CN1', 'x', 'x')", (d,))
     loan = lambda qty: api('ql2', 'ist.create', date=day, lender='CN1', borrower='CN2', sku=GU, qty=qty, urgency='red', reason='thiếu')['istId']
     assert '3 đã quá hạn' in api.fails(409, 'ql2', 'ist.create', date=day, lender='CN1', borrower='CN2', sku=GU, qty=10, urgency='red')['error']
     api('ql1', 'ist.approve', istId=loan(6))
@@ -755,7 +865,7 @@ def test_chi_nhanh_nhan_bao_nhieu_bep_trung_tam_tru_bay_nhieu(api, monkeypatch):
     k = lambda: service.central_state(api.conn, '2026-12-03', PARAMS)[DUOI]
     api('ql1', 'receipt.set', date='2026-12-03', sku=DUOI, qty=12)
     assert (k()['stock'], k()['delivered']) == (4, 12)
-    api.fails(409, 'chef', 'ck.receive', sku=DUOI, qty=0)  # xóa số nhập cũ thì kho âm
+    assert 'sẽ âm' in api.fails(409, 'chef', 'ck.receive', date='2026-12-03', sku=DUOI, qty=0)['error']  # đã giao thì không rút số nhập được
     assert lots_of(api, '2026-12-03', sku=DUOI) == {D1: 10, '2026-12-03': 2}  # hạn tính từ ngày Bếp Trung Tâm nhập
     api('ql1', 'receipt.set', date='2026-12-03', sku=DUOI, qty=3, baseVersion=1)
     assert (k()['stock'], k()['delivered']) == (13, 3)

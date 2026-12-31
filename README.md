@@ -70,7 +70,7 @@ Ca trưa 11h–14h, ca tối 18h–22h. Khoảng nghỉ 14h–18h dùng để nh
 2. **Trước giờ nhập hàng, Tab 2:** gửi đơn cho Bếp Trung Tâm. Phải khóa sổ hôm trước rồi mới gửi được, vì tồn đầu lấy từ số đếm. Đơn tính đủ tới hết ca trưa của ngày giao kế tiếp.
 3. **14h–18h:** nhập lượng nhận thực tế ở Tab 4 (không giao thì nhập 0); 15h nhập khách đặt lẻ và khách đoàn lúc 15h, chỉ lượng rã đợt 2 được tính lại.
 4. **Tab 3:** lập phiếu vay mượn, nếu có. Quản lý hai bên cùng duyệt thì hai kho đổi cùng lúc.
-5. **22h30, Tab 4:** nhập lượng dùng và số đếm, rồi khóa sổ. Số đếm trở thành tồn đầu ngày mai. Sau khi khóa vẫn nhập được khách thực tế. Chỉ khóa được hôm nay và hôm qua; ngày cũ hơn thì quản lý toàn chuỗi khóa bù, có ghi lý do.
+5. **22h30, Tab 4:** nhập lượng dùng và số đếm, rồi khóa sổ. Số đếm trở thành tồn đầu ngày mai. Sau khi khóa vẫn nhập được khách thực tế. Chi nhánh chỉ khóa được hôm nay; ngày cũ thì quản lý toàn chuỗi nhập bù và khóa bù, có ghi lý do.
 
 Quản lý xem mọi thao tác ghi ở **Tab 6, Nhật Ký** (giờ Việt Nam). Quản lý chi nhánh chỉ thấy chi nhánh mình.
 
@@ -104,7 +104,10 @@ Không chạy `generate_december_2026_dataset.py --ghi-de`: lệnh này ghi đè
 - Kết nối là HTTP, không mã hóa. Chỉ dùng trong mạng nội bộ tin cậy.
 - Số viết theo quy ước quốc tế: `1.5` là một rưỡi, `2,000` là hai nghìn. Gõ `1,5` hoặc `2.000` lon thì bị từ chối, không tự đoán.
 - Lượng bán nhập tay hoặc bằng CSV; chưa nối máy POS.
-- Phiếu vay mượn phải được quản lý cả hai chi nhánh duyệt (tổng bếp trưởng duyệt thay được từng bên). Quản lý chi nhánh tự lập phiếu thì bên mình coi như đã duyệt. Duyệt đủ thì không hủy được, muốn trả hàng thì lập phiếu ngược lại. Còn phiếu chờ duyệt thì hai chi nhánh chưa khóa sổ được.
+- Phiếu vay mượn phải được quản lý cả hai chi nhánh duyệt (tổng bếp trưởng duyệt thay được từng bên). Quản lý chi nhánh tự lập phiếu thì bên mình coi như đã duyệt. Duyệt đủ thì không hủy được, muốn trả hàng thì lập phiếu ngược lại. Còn phiếu chờ duyệt thì hai chi nhánh chưa khóa sổ được. Phiếu chưa đủ hai bên duyệt trong ngày thì hết hiệu lực.
+- Số nhận, số bán, số đếm, khách thực tế, phiếu mượn và kho Bếp Trung Tâm chỉ nhập cho hôm nay. Ngày làm việc kéo tới 4h sáng. Khách đặt, dự trù và đơn hàng nhập trước cho ngày sau được.
+- Ngày trước chưa khóa sổ thì hôm nay chưa nhập số bán, chưa cho mượn và chưa gửi đơn được. Số nhận nhập nhầm thì xóa trống ô đó, khi ngày chưa khóa sổ.
+- Thao tác lúc mất mạng mà sang ngày mới gửi được thì máy chủ từ chối và báo từng dòng; quản lý toàn chuỗi nhập bù.
 - Kiểm kê cuối ngày phải đếm đủ 167 mã mới khóa sổ được. 15 mã trọng yếu so số đếm với số bán nên ra được thất thoát. 152 mã còn lại chưa có số bán: máy lấy tồn đầu + nhận − số đếm làm lượng đã dùng, nên hàng hỏng của các mã này nằm lẫn trong lượng dùng.
 - Tab 5 trừ thất thoát (phần đếm thiếu × giá vốn, chỉ 15 mã trọng yếu) vào lãi gộp ước tính. Phần đếm dư không bù trừ.
 - Mỗi lần khóa sổ, máy chủ sao lưu cả CSDL vào thư mục `backups` cạnh file CSDL, tên có `_kiem_ke_`. Bản quá 24 giờ bị xóa, bản mới nhất luôn được giữ. Khôi phục: tắt máy chủ, chép bản sao lưu đè lên `data/kbbq_erp.db`, chạy lại. Bản sao lưu nằm cùng ổ đĩa nên không cứu được khi hỏng ổ.
