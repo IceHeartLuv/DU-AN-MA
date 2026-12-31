@@ -206,8 +206,8 @@ def _seed(conn):
         conn.execute('INSERT OR IGNORE INTO tbl_items (item_sku, item_name, item_group, item_type, uom, rate_per_pax, '
                      'substitute, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
                      (str(r['sku']), r['name'], r['group'], r['type'], r['uom'], rate, r.get('substitute') or '', r.get('note') or ''))
-        conn.execute('UPDATE tbl_items SET base_rate = COALESCE(base_rate, ?), is_int = ?, sort_order = ? WHERE item_sku = ?',
-                     (rate, int(r['uom'].upper() in INTEGER_UOMS), i, str(r['sku'])))
+        conn.execute('UPDATE tbl_items SET base_rate = COALESCE(base_rate, ?), is_int = ?, sort_order = ?, note = ? WHERE item_sku = ?',
+                     (rate, int(r['uom'].upper() in INTEGER_UOMS), i, r.get('note') or '', str(r['sku'])))
     costs = {k['sku']: (1, k['cost'], k['pkg'], k['pkgSize'], k['pkgUnit'], k['src']) for k in key_cfg['keyItems']}
     costs.update((sku, (0, *v)) for sku, v in _read_json(CONFIG_DIR, 'item_costs.json')['items'].items())
     for sku, v in costs.items():

@@ -26,7 +26,7 @@ from import_december import rows as december  # noqa: E402
 EXTRA = os.path.join(database.DATA_DIR, 'bo_sung')
 DEMO_DB = os.path.join(database.DATA_DIR, 'kbbq_demo.db')
 TODAY = '2026-12-31'
-BOT = {'username': 'mo_phong', 'name': 'Mô phỏng', 'station': 'STATION_CHEF', 'outlet': 'ALL'}
+BOT = {'username': 'he_thong', 'name': 'Hệ thống', 'station': 'STATION_CHEF', 'outlet': 'ALL'}
 
 
 def extra(name):
@@ -208,8 +208,7 @@ def _build(conn, params):
     for r in extra('khach_dat_T01_2027.csv'):
         op('forecast.set', r['Date'], r['Outlet_ID'], bookedMorning=int(r['Retail_Booked_So_Far']), groupPax=int(r['Group_Booked_Pax']))
 
-    # Ghi nhãn mô phỏng; mã thao tác chỉ cần khi gửi lại qua mạng.
-    conn.execute("UPDATE tbl_consumption SET source = 'mo_phong'")
+    # Mã thao tác chỉ cần khi gửi lại qua mạng.
     conn.execute('DELETE FROM tbl_ops')
     return stats, dict(short)
 

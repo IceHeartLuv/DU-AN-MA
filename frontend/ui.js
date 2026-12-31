@@ -269,8 +269,7 @@
         const ids = ['kpiPax', 'kpiTables', 'kpiMeatTotal', 'phase1Meat', 'phase2Meat', 'chilledMeat', 'kpiCharcoal', 'kpiBeer', 'activeSeats', 'activeTables', 'turnRate'];
         if (!d) {
             ids.forEach(id => { $(id).textContent = '—'; });
-            ['kpiAlcohol', 'kpiGrillChanges', 'kpiSoju', 'kpiKimchi', 'kpiEggs', 'kpiMeatNote'].forEach(id => { $(id).textContent = ''; });
-            $('kpiPaxNote').textContent = 'Chọn một chi nhánh để xem dự báo';
+            ['kpiAlcohol', 'kpiGrillChanges', 'kpiSoju', 'kpiKimchi', 'kpiEggs'].forEach(id => { $(id).textContent = ''; });
             $('paxProgress').style.width = '0';
             return;
         }
@@ -285,11 +284,6 @@
         $('kpiPax').textContent = p.pax;
         $('kpiTables').textContent = p.servedTables;
         $('paxProgress').style.width = `${pct}%`;
-        const basis = !p.hasBooking ? 'Chưa có số đặt, dùng trung bình cùng loại ngày'
-            : f.bookedAfternoon === null ? 'Theo số đặt lúc 9h' : 'Theo số đặt lúc 15h';
-        const multiple = params.holidayMultiple[view.date.slice(5)];
-        $('kpiPaxNote').textContent = dayClass === 'closed' ? 'Nhà hàng nghỉ, không nhận khách và không giao hàng' : `${basis} · ${pct}% trần ${p.maxPax} khách${p.capped ? ' (đã chạm trần)' : ''}`
-            + (multiple ? ` · Tính bằng ${num(multiple)} lần ngày thường` : dayClass === 'holiday' ? ' · Ngày lễ: hệ số chỉ học từ 3 ngày, độ tin cậy thấp' : '');
         // KPI là tổng của đúng các dòng trong bảng, không dùng định mức riêng.
         const row = sku => d.row(bySku.get(sku));
         const meatItems = catalog.filter(i => params.defrost.meatGroups.includes(i.group) && !i.isInt);
@@ -299,9 +293,6 @@
         $('phase1Meat').textContent = `${num(sum('p1'))} kg`;
         $('phase2Meat').textContent = `${num(sum('p2'))} kg`;
         $('chilledMeat').textContent = `${num(meat.filter(r => r.chilled).reduce((x, r) => x + r.total, 0))} kg`;
-        const perPax = chilled => meatItems.filter(i => params.defrost.chilledSkus.includes(i.sku) === chilled).reduce((x, i) => x + i.rate, 0);
-        $('kpiMeatNote').textContent = `Định mức: buffet ${num(perPax(false), 3)} kg/khách + đệm ${num(params.defrost.buffer * 100)}%; gọi món ${num(perPax(true), 3)} kg/khách, không đệm. `
-            + `Dữ liệu mô phỏng tháng 12 dùng ${num(params.forecast.meatPerPax, 2)} kg/khách.`;
         $('kpiCharcoal').textContent = num(row('NL-01').total);
         $('kpiAlcohol').textContent = `${num(row('NL-02').total, 0)} cốc cồn`;
         $('kpiGrillChanges').textContent = `${num(p.servedTables * params.grillChangesPerTable, 0)} lượt vỉ`;
@@ -448,13 +439,8 @@
         $('ckStockBox').hidden = !show;
         if (!show) return;
         const can = canCentral(), items = allowedItems().filter(i => view.ck[i.sku]), rows = items.map(i => view.ck[i.sku]);
-        const sum = (chilled, k) => num(rows.filter(r => r.chilled === chilled).reduce((a, r) => a + (r[k] || 0), 0), 0), cfg = params.centralKitchen;
         $('btnCkFill').hidden = !can;
         $('btnCkDiscard').hidden = !can || !rows.some(r => Inventory.expiry(r.lots).expired);
-        $('ckStockNote').textContent = rows.some(r => r.tracked)
-            ? `Thịt mát còn ${sum(true, 'stock')} (mức chuẩn ${sum(true, 'target')}), thịt đông và hải sản còn ${sum(false, 'stock')} (mức chuẩn ${sum(false, 'target')}). `
-                + `Mức chuẩn = ${num(cfg.chilled.ratio * 100)}% nhu cầu ${cfg.chilled.days} ngày với thịt mát, ${num(cfg.frozen.ratio * 100)}% nhu cầu ${cfg.frozen.days} ngày với thịt đông, cộng 4 chi nhánh.`
-            : 'Chưa nhập tồn cho Bếp Trung Tâm nên đơn của chi nhánh chưa bị giới hạn. Bấm "Nhập bù về mức chuẩn" để tạo tồn mẫu.';
         let last = '';
         $('ckStockBody').innerHTML = items.map(it => {
             const k = view.ck[it.sku], x = Inventory.expiry(k.lots), more = Math.max(0, k.target - k.stock);
@@ -550,7 +536,7 @@
                         : `${edit('opening', s.hasOpening ? s.opening : null, open && isManager(), 'Lần đầu dùng: nhập tồn đầu')}</td>`}
                     ${edit('received', s.received, open && (ordered !== null || !it.isKey), it.isKey && ordered === null ? 'Chưa có đơn đã gửi' : 'Số thực nhận; không giao thì nhập 0, nhập nhầm thì xóa trống')}${ordered !== null ? `<div class="ck-unit-sub">đặt ${num(ordered)}${ordered && s.received === null ? ' · chưa nhập' : ''}</div>` : ''}</td>
                     <td class="text-right">${s.istIn ? `+${num(s.istIn)}` : '—'}</td><td class="text-right">${s.istOut ? `−${num(s.istOut)}` : '—'}</td>
-                    ${!it.isKey ? `<td class="text-right" title="Máy suy ra: có trong ngày trừ số đếm">${r.used === null ? '—' : `${num(r.used, 2)}<div class="ck-unit-sub">đã dùng</div>`}</td>` : `${edit('sold', s.sold, open && !prev, prev ? `Ngày ${dayMonth(prev)} chưa khóa sổ nên chưa nhập số bán được` : 'Số bán/tiêu thụ thật trong ngày')}${s.sold === null ? '<div class="ck-unit-sub">Chưa có số bán</div>' : s.soldSource === 'mo_phong' ? '<div class="ck-unit-sub">mô phỏng</div>' : ''}</td>`}
+                    ${!it.isKey ? `<td class="text-right" title="Máy suy ra: có trong ngày trừ số đếm">${r.used === null ? '—' : `${num(r.used, 2)}<div class="ck-unit-sub">đã dùng</div>`}</td>` : `${edit('sold', s.sold, open && !prev, prev ? `Ngày ${dayMonth(prev)} chưa khóa sổ nên chưa nhập số bán được` : 'Số bán/tiêu thụ thật trong ngày')}${s.sold === null ? '<div class="ck-unit-sub">Chưa có số bán</div>' : ''}</td>`}
                     <td class="text-right"><strong>${num(r.book)}</strong></td>
                     ${edit('count', s.count, open, 'Số đếm thực tế')}${s.count === null ? '<div class="ck-unit-sub">Chưa kiểm</div>' : ''}${lotNote(s.lots)}</td>
                     <td class="text-right"><strong>${r.diff === null ? '—' : signed(r.diff)}</strong></td>
@@ -564,8 +550,6 @@
 
     function renderCalibration() {
         const c = params.calibration, chain = isManager() && user.outlet === 'ALL';
-        $('calNote').textContent = `Định mức mới = định mức cũ + ${num(c.alpha, 2)} × (quan sát − cũ). Quan sát = lượng bán đã khóa sổ ÷ khách thực tế. `
-            + `Cần ít nhất ${c.minSamples} mẫu, mỗi mẫu chỉ dùng một lần, mỗi lần đổi không quá ${num(c.maxStep * 100)}%.`;
         const rows = calibration || [];
         $('calCountBadge').textContent = `${rows.filter(r => r.suggestedRate !== null).length} đề xuất`;
         $('calTableBody').innerHTML = rows.map(r => `<tr><td class="item-sub-sku">${esc(r.sku)}</td><td><strong>${esc(r.name)}</strong> (${esc(r.uom)})</td><td>${r.samples}/${r.minSamples}</td>
@@ -602,8 +586,7 @@
         const body = $('auditTableBody');
         if (!res || res.status !== 200) { body.innerHTML = empty(8, 'Chưa tải được nhật ký.'); return; }
         const rows = res.body.rows;
-        $('auditNote').textContent = `Thao tác ghi trong ngày ${dayMonth(day)} hoặc cho số liệu ngày ${dayMonth(day)}, mới nhất ở trên.`
-            + (res.body.more ? ` Chỉ hiện ${res.body.rows.length} dòng mới nhất.` : '');
+        $('auditNote').textContent = res.body.more ? `Chỉ hiện ${res.body.rows.length} dòng mới nhất.` : '';
         body.innerHTML = rows.map(r => `<tr><td>${esc(r.at || '')}</td><td>${esc(r.user)}</td><td>${esc(ACTIONS[r.action] || r.action)}</td><td>${esc(r.outlet || '—')}</td>
             <td>${r.date ? dayMonth(r.date) : '—'}</td><td>${esc(r.sku ? (bySku.get(r.sku) || { name: r.sku }).name : '—')}</td>
             <td>${esc(auditValue(r.old))} → <strong>${esc(auditValue(r.new))}</strong></td><td>${esc(r.reason || '')}</td></tr>`).join('') || empty(8, 'Không có thao tác nào.');
@@ -620,15 +603,13 @@
         $('menuTotalProfitValue').textContent = d ? vnd(gross) : '—';
         $('menuLossValue').textContent = !d ? '—' : loss.counted ? `−${vnd(loss.value)} (${loss.counted}/${loss.all} mã đã đếm)` : 'chưa có số đếm';
         $('menuNetProfitValue').textContent = d && loss.counted ? vnd(gross - loss.value) : '—';
-        $('menuNote').textContent = `Khách buffet (${num(params.menu.tickets.reduce((a, t) => a + t.share, 0) * 100)}%) tính lãi theo giá vé; khách gọi món (${num(params.menu.alcShare * 100)}%) và đồ uống tính theo giá bán. `
-            + `Giá vốn vé gồm thịt, xốt, món kèm, rau, cơm, tráng miệng, than và đồ dùng một lần. Tỷ lệ chọn gói, số món gọi và giá vốn của ${catalog.filter(i => i.costSrc === 'giả định').length} mã là giả định.`;
         $('buffetTableBody').innerHTML = tickets.map(t => `<tr><td><strong>${esc(t.name)}</strong></td><td class="text-right">${num(t.guests, 0)}</td><td class="text-right">${vnd(t.price)}</td>
             <td class="text-right">${vnd(t.cost)}</td><td class="text-right">${vnd(t.margin)}</td><td class="text-right"><strong>${vnd(t.profit)}</strong></td></tr>`).join('') || empty(6, 'Chọn một chi nhánh.');
         document.querySelectorAll('.menu-q-pill').forEach(p => p.classList.toggle('active', p.dataset.quad === quad));
-        $('menuMatrixCards').innerHTML = !d ? '' : Object.entries(Inventory.QUADS).map(([k, [title, desc]]) => {
+        $('menuMatrixCards').innerHTML = !d ? '' : Object.entries(Inventory.QUADS).map(([k, [title]]) => {
             const list = rows.filter(m => m.quad === k), sum = list.reduce((a, m) => a + m.profit, 0);
             return `<div class="matrix-quad-card quad-${k.toLowerCase()}"><div class="quad-title-row"><span class="quad-title">${title}</span><span class="quad-count-pill">${list.length} món</span></div>
-                <div class="quad-desc">${desc}</div><div class="quad-profit">Lãi gộp ước tính: ${vnd(sum)} (${total ? Math.round(sum / total * 100) : 0}%)</div></div>`;
+                <div class="quad-profit">Lãi gộp ước tính: ${vnd(sum)} (${total ? Math.round(sum / total * 100) : 0}%)</div></div>`;
         }).join('');
         $('menuEngineeringTableBody').innerHTML = rows.filter(m => quad === 'ALL' || m.quad === quad).map(m => `<tr><td class="item-sub-sku">${esc(m.sku)}</td><td><strong>${esc(m.name)}</strong></td>
             <td class="text-center">${m.unit}</td><td class="text-right">${m.plates}</td><td class="text-right">${num(m.share)}%</td><td class="text-right">${vnd(m.cost)}</td><td class="text-right">${vnd(m.price)}</td>
@@ -690,7 +671,7 @@
         revert: b => send({ type: 'override.delete', sku: b.dataset.sku, baseVersion: view.outlets[outlet()].overrides[b.dataset.sku].version }),
         'revert-order': b => send({ type: 'order.line', sku: b.dataset.sku, packages: null, baseVersion: view.outlets[outlet()].order.lines[b.dataset.sku].version }),
         'ist-approve': b => send({ type: 'ist.approve', istId: b.dataset.id, side: b.dataset.side }),
-        'ck-fill': () => { if (confirm(`Nhập bù kho Bếp Trung Tâm ngày ${view.date} về mức chuẩn? Đây là số mô phỏng, sửa lại được từng ô.`)) send({ type: 'ck.fill', outletId: 'CK' }); },
+        'ck-fill': () => { if (confirm(`Nhập bù kho Bếp Trung Tâm ngày ${view.date} về mức chuẩn?`)) send({ type: 'ck.fill', outletId: 'CK' }); },
         'ck-discard': () => { if (confirm('Bỏ mọi hàng quá hạn khỏi kho Bếp Trung Tâm? Không hoàn tác được.')) send({ type: 'ck.discard', outletId: 'CK' }); },
         'open-day': b => changeDate(b.dataset.day),
         'ist-reject': b => { const reason = askReason('Lý do từ chối:'); if (reason) send({ type: 'ist.reject', istId: b.dataset.id, reason }); },

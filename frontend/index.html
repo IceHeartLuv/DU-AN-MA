@@ -136,20 +136,18 @@
                     <span class="kpi-label">DỰ BÁO TỔNG KHÁCH ĐÓN</span>
                     <div class="kpi-main-stat"><span class="kpi-val" id="kpiPax">—</span><span class="kpi-sub">khách (<span id="kpiTables">—</span> lượt bàn)</span></div>
                     <div class="pax-bar-bg"><div class="pax-bar-fill" id="paxProgress"></div></div>
-                    <span class="kpi-note" id="kpiPaxNote"></span>
                 </div>
             </div>
             <div class="kpi-card kpi-meat">
                 <div class="kpi-icon-wrap">🥩</div>
                 <div class="kpi-content">
                     <span class="kpi-label">THỊT & HẢI SẢN BUFFET CẦN RÃ</span>
-                    <div class="kpi-main-stat"><span class="kpi-val" id="kpiMeatTotal">—</span><span class="kpi-sub">kg (tổng các dòng trong bảng)</span></div>
+                    <div class="kpi-main-stat"><span class="kpi-val" id="kpiMeatTotal">—</span><span class="kpi-sub">kg</span></div>
                     <div class="kpi-tag-box">
                         <span class="stat-pill" title="Rã lúc 9h, theo số đặt buổi sáng">Rã 9h: <strong id="phase1Meat">—</strong></span>
                         <span class="stat-pill" title="Tính lại theo số đặt lúc 15h">Rã 15h: <strong id="phase2Meat">—</strong></span>
                         <span class="stat-pill" title="Thịt gọi món giữ lạnh −2 đến 2°C, chỉ lấy ra khi khách gọi">Gọi món, giữ lạnh: <strong id="chilledMeat">—</strong></span>
                     </div>
-                    <span class="kpi-note" id="kpiMeatNote"></span>
                 </div>
             </div>
             <div class="kpi-card kpi-fire">
@@ -271,7 +269,6 @@
                         <h3>📦 ĐƠN ĐẶT HÀNG TẬP TRUNG GỬI VỀ BẾP TRUNG TÂM (COMMISSARY)</h3>
                         <span id="ckOrderStatusBadge" class="erp-badge badge-prep" style="font-size: 11px; padding: 3px 10px;">📝 Bản nháp (Chưa gửi)</span>
                     </div>
-                    <p>Gửi đơn trước giờ nhập hàng; hàng về từ 14h đến 18h, giữa ca trưa (11h–14h) và ca tối (18h–22h). Rau, thịt về hàng ngày; hàng khô về mỗi tuần một lần. <code>Cần bổ sung = Nhu cầu từ hôm nay tới hết ca trưa của ngày giao sau − Tồn đầu ngày</code>. Riêng than và cồn thạch cộng thêm dự trữ vì hết một trong hai là ngừng bán; bia Tiger Bạc và Soju nhập thêm vào Thứ Hai để đủ cuối tuần; hàng khác có thể hết khi khách đông hơn dự báo. Tồn đầu lấy từ số đếm đã khóa của ngày trước.</p>
                     <p id="sellSummary"></p>
                 </div>
                 <div class="ck-summary-box">
@@ -307,8 +304,6 @@
                 <div class="ck-requisition-header" style="margin: 18px 0 14px;">
                     <div class="ck-title">
                         <h3>🏭 TỒN KHO BẾP TRUNG TÂM (THỊT VÀ HẢI SẢN)</h3>
-                        <p>Chi nhánh nhận bao nhiêu thì kho trừ bấy nhiêu, xuất lô cũ trước. Hạn dùng tính từ ngày Bếp Trung Tâm nhập và đi theo hàng xuống chi nhánh.</p>
-                        <p id="ckStockNote"></p>
                     </div>
                     <div class="ck-summary-box">
                         <button class="btn-secondary" id="btnCkDiscard" data-do="ck-discard">🗑️ Bỏ hàng quá hạn</button>
@@ -345,7 +340,6 @@
                         <h3>🔄 HỆ THỐNG ĐIỀU CHUYỂN & VAY MƯỢN NGUYÊN VẬT LIỆU KHẨN CẤP (IST)</h3>
                         
                     </div>
-                    <p>Quản lý hai chi nhánh cùng duyệt thì hàng mới được đi, và hai kho đổi cùng lúc. Đã duyệt đủ thì không hủy được; muốn trả hàng thì lập phiếu ngược lại.</p>
                 </div>
                 <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                     <label style="font-size: 12px; color: #475569; display: flex; align-items: center; gap: 5px; cursor: pointer;">
@@ -369,7 +363,6 @@
                         <h3>⚖️ BẢNG ĐỐI SOÁT & KIỂM KÊ TỒN KHO CUỐI NGÀY (CHỐT CA 22H30)</h3>
                         <span id="eodStatusBadge" class="erp-badge badge-prep" style="font-size: 11px; padding: 3px 10px;">📝 Đang mở kiểm kê</span>
                     </div>
-                    <p><code>Tồn sổ = Tồn đầu + Nhập CK + Mượn − Cho mượn − Đã bán</code>. Các mã còn lại chỉ cần nhập số nhận và số đếm, máy tự suy ra lượng đã dùng. Hàng hỏng nằm trong phần đếm thiếu. Thiếu số thì để trống, không ước tính. Khóa sổ xong, số đếm thành tồn đầu ngày sau.</p>
                 </div>
                 <div class="ck-summary-box" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                     <select id="eodOutletFilter" class="form-input" >
@@ -423,7 +416,6 @@
                     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                         <h3>📐 HIỆU CHỈNH ĐỊNH MỨC (SAN BẰNG MŨ)</h3>
                     </div>
-                    <p id="calNote"></p>
                 </div>
                 <div class="ck-summary-box">
                 </div>
@@ -455,9 +447,7 @@
                 <div class="ck-title">
                     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                         <h3>⭐ MA TRẬN PHÂN TÍCH THỰC ĐƠN K-BBQ (KASAVANA & SMITH MENU ENGINEERING)</h3>
-                        <span class="erp-badge badge-ton" style="font-size: 11px; padding: 3px 10px;">Ước tính theo khách dự báo, không phải số bán</span>
                     </div>
-                    <p id="menuNote"></p>
                 </div>
                 <div class="ck-summary-box" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                     <span>Lãi gộp ước tính: <strong id="menuTotalProfitValue">0 VNĐ</strong></span>

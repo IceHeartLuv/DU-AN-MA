@@ -48,11 +48,11 @@ Lần chạy đầu với CSDL bản cũ, máy chủ tự sao lưu vào `data/ba
 
 Sau khi cập nhật code hoặc sửa `config/`, phải tắt máy chủ (Ctrl+C) rồi chạy lại. Nếu quên, trang web sẽ báo "Máy chủ đang chạy bản cũ".
 
-## Chạy thử với dữ liệu mẫu
+## Số liệu có sẵn và bản demo
 
-CSDL đi kèm chưa có tồn kho hay số bán. Để xem app khi đã có số liệu, nhấp đúp `CHAY_BAN_DEMO.bat` (cổng 8090) và chọn ngày 31/12/2026. Bản demo nằm ở `data/kbbq_demo.db`, dùng cùng tài khoản và mật khẩu, không đụng tới CSDL thật:
+CSDL đi kèm (`data/kbbq_erp.db`) có đủ số liệu tháng 12/2026. Muốn thử mà không đụng tới CSDL này, nhấp đúp `CHAY_BAN_DEMO.bat` (cổng 8090); bản demo nằm ở `data/kbbq_demo.db`, dùng cùng tài khoản và mật khẩu.
 
-- 01–30/12 đã khóa sổ, đếm đủ 167 mã. Tồn, nhận và đếm của 152 mã ngoài 15 mã trọng yếu là số mô phỏng.
+- 01–30/12 đã khóa sổ, đếm đủ 167 mã ở cả 4 chi nhánh; Bếp Trung Tâm có tồn kho.
 - 31/12 mới có số khách lúc 9h, để làm thử trọn một ngày. Số bán để nhập ở Tab 4 nằm trong `data/bo_sung/so_ban_mau/`.
 - 01–07/01/2027 có sẵn khách đặt trước.
 
