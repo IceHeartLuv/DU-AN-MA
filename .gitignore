@@ -15,3 +15,6 @@ docs/results/*.xlsx
 
 # Bản sao lưu CSDL có tài khoản và mật khẩu băm
 data/backups/
+
+# CSDL chạy thật: có tài khoản và mật khẩu băm, máy mới tự tạo từ Excel
+data/kbbq_erp.db
