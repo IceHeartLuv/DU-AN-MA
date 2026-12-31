@@ -43,9 +43,9 @@
             </div>
 
             <div class="control-group">
-                <label for="bookedMorning">Đặt Lẻ Lúc 10h:</label>
+                <label for="bookedMorning">Đặt Lẻ Lúc 9h:</label>
                 <div class="pax-input-wrap">
-                    <input type="number" id="bookedMorning" class="custom-number" min="0" max="2000" placeholder="—" title="Tổng khách đặt lẻ tính tới 10h, dùng chốt rã đông pha 1. Để trống nếu chưa có số.">
+                    <input type="text" inputmode="numeric" autocomplete="off" id="bookedMorning" class="custom-number" placeholder="—" title="Tổng khách đặt lẻ tính tới 9h, dùng chốt rã đông pha 1. Để trống nếu chưa có số.">
                     <span class="pax-unit">khách</span>
                 </div>
             </div>
@@ -53,15 +53,23 @@
             <div class="control-group">
                 <label for="bookedAfternoon">Đặt Lẻ Lúc 15h:</label>
                 <div class="pax-input-wrap">
-                    <input type="number" id="bookedAfternoon" class="custom-number" min="0" max="2000" placeholder="—" title="Tổng khách đặt lẻ tính tới 15h, dùng tính lại pha 2. Để trống nếu chưa tới 15h.">
+                    <input type="text" inputmode="numeric" autocomplete="off" id="bookedAfternoon" class="custom-number" placeholder="—" title="Tổng khách đặt lẻ tính tới 15h, dùng tính lại pha 2. Để trống nếu chưa tới 15h.">
                     <span class="pax-unit">khách</span>
                 </div>
             </div>
 
             <div class="control-group">
-                <label for="groupPax">Khách Đoàn:</label>
+                <label for="groupPax">Khách Đoàn Lúc 9h:</label>
                 <div class="pax-input-wrap">
-                    <input type="number" id="groupPax" class="custom-number" min="0" max="2000" title="Khách đoàn đã đặt cọc">
+                    <input type="text" inputmode="numeric" autocomplete="off" id="groupPax" class="custom-number" title="Khách đoàn đã đặt cọc tính tới 9h, dùng chốt rã đông pha 1">
+                    <span class="pax-unit">khách</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label for="groupAfternoon">Khách Đoàn Lúc 15h:</label>
+                <div class="pax-input-wrap">
+                    <input type="text" inputmode="numeric" autocomplete="off" id="groupAfternoon" class="custom-number" placeholder="—" title="Tổng khách đoàn tính tới 15h, chỉ làm đổi pha 2 và đơn hàng. Để trống nếu không đổi so với 9h.">
                     <span class="pax-unit">khách</span>
                 </div>
             </div>
@@ -69,7 +77,7 @@
             <div class="control-group">
                 <label for="actualPax">Khách Thực Tế:</label>
                 <div class="pax-input-wrap">
-                    <input type="number" id="actualPax" class="custom-number" min="0" max="2000" placeholder="—" title="Nhập cuối ngày. Dùng để hiệu chỉnh định mức, không làm đổi dự báo.">
+                    <input type="text" inputmode="numeric" autocomplete="off" id="actualPax" class="custom-number" placeholder="—" title="Nhập cuối ngày. Dùng để hiệu chỉnh định mức, không làm đổi dự báo.">
                     <span class="pax-unit">khách</span>
                 </div>
             </div>
@@ -88,6 +96,7 @@
     </header>
 
     <!-- MAIN CONTAINER -->
+    <div id="appAlert" class="app-alert" role="alert" hidden></div>
     <main class="main-layout">
         <!-- ZONING STATUS BAR (24 BÀN: KHU A, B, C) -->
         <section class="zone-status-bar" id="zoneStatusBar">
@@ -129,11 +138,12 @@
             <div class="kpi-card kpi-meat">
                 <div class="kpi-icon-wrap">🥩</div>
                 <div class="kpi-content">
-                    <span class="kpi-label">THỊT & HẢI SẢN RÃ ĐÔNG</span>
+                    <span class="kpi-label">THỊT & HẢI SẢN BUFFET CẦN RÃ</span>
                     <div class="kpi-main-stat"><span class="kpi-val" id="kpiMeatTotal">—</span><span class="kpi-sub">kg (tổng các dòng trong bảng)</span></div>
                     <div class="kpi-tag-box">
-                        <span class="stat-pill" title="Chốt buổi sáng">Pha 1: <strong id="phase1Meat">—</strong></span>
-                        <span class="stat-pill" title="Tính lại theo số đặt lúc 15h">Pha 2: <strong id="phase2Meat">—</strong></span>
+                        <span class="stat-pill" title="Rã lúc 9h, theo số đặt buổi sáng">Rã 9h: <strong id="phase1Meat">—</strong></span>
+                        <span class="stat-pill" title="Tính lại theo số đặt lúc 15h">Rã 15h: <strong id="phase2Meat">—</strong></span>
+                        <span class="stat-pill" title="Thịt gọi món giữ lạnh −2 đến 2°C, chỉ lấy ra khi khách gọi">Gọi món, giữ lạnh: <strong id="chilledMeat">—</strong></span>
                     </div>
                     <span class="kpi-note" id="kpiMeatNote"></span>
                 </div>
@@ -184,6 +194,10 @@
                     <span>5. Thực Đơn & Hiệu Chỉnh Định Mức</span>
                     <span class="tab-counter" id="calCountBadge"></span>
                 </button>
+                <button class="tab-btn" data-tab="tab-audit" hidden>
+                    <span class="tab-icon">🕘</span>
+                    <span>6. Nhật Ký</span>
+                </button>
             </div>
 
             <div class="tabs-right-actions">
@@ -210,6 +224,7 @@
 
                 <div class="toolbar-right">
                     <label><input type="checkbox" id="chkOnlyPrep" checked> Chỉ hiện món <strong>Prep</strong> (Cần sơ chế)</label>
+                    <label><input type="checkbox" id="chkExpiry"> Chỉ hiện hàng sắp hoặc quá hạn</label>
                 </div>
 
                 <div class="override-toolbar-status" id="overrideToolbarStatus" hidden>
@@ -218,6 +233,7 @@
                 </div>
             </div>
 
+            <p id="expirySummary"></p>
             <!-- TABLE CONTAINER -->
             <div class="table-responsive">
                 <table class="erp-table" id="kitchenErpTable">
@@ -229,8 +245,8 @@
                             <th width="6%">Phân Loại</th>
                             <th width="5%">ĐVT</th>
                             <th width="7%" class="text-right">Tồn Đầu Ngày</th>
-                            <th width="7%" class="text-right th-highlight" title="Bấm vào ô để sửa">Pha 1 - Sáng ✏️</th>
-                            <th width="7%" class="text-right th-highlight" title="Bấm vào ô để sửa">Pha 2 - 15h ✏️</th>
+                            <th width="7%" class="text-right th-highlight" title="Bấm vào ô để sửa">Đợt 1 - 9h ✏️</th>
+                            <th width="7%" class="text-right th-highlight" title="Bấm vào ô để sửa">Đợt 2 - 15h ✏️</th>
                             <th width="8%" class="text-right th-total" title="Bấm vào ô để sửa">Tổng Cả Ngày ✏️</th>
                             <th width="8%" class="text-right">Định Mức/Khách</th>
                             <th width="20%">Mã Thay Thế & Ghi Chú Nghiệp Vụ</th>
@@ -251,10 +267,11 @@
                         <h3>📦 ĐƠN ĐẶT HÀNG TẬP TRUNG GỬI VỀ BẾP TRUNG TÂM (COMMISSARY)</h3>
                         <span id="ckOrderStatusBadge" class="erp-badge badge-prep" style="font-size: 11px; padding: 3px 10px;">📝 Bản nháp (Chưa gửi)</span>
                     </div>
-                    <p>Đơn cho ngày đang chọn, giao sáng cùng ngày. <code>Cần bổ sung = Nhu cầu trong ngày + Tồn an toàn − Tồn đầu ngày</code>. Tồn đầu lấy từ số đếm đã khóa của ngày trước.</p>
+                    <p>Gửi đơn trước giờ nhập hàng; hàng về từ 14h đến 18h, giữa ca trưa (11h–14h) và ca tối (18h–22h). Rau, thịt về hàng ngày; hàng khô về mỗi tuần một lần. <code>Cần bổ sung = Nhu cầu từ hôm nay tới hết ca trưa của ngày giao sau − Tồn đầu ngày</code>. Riêng than và cồn thạch cộng thêm dự trữ vì hết một trong hai là ngừng bán; bia Tiger Bạc và Soju nhập thêm vào Thứ Hai để đủ cuối tuần; hàng khác có thể hết khi khách đông hơn dự báo. Tồn đầu lấy từ số đếm đã khóa của ngày trước.</p>
+                    <p id="sellSummary"></p>
                 </div>
                 <div class="ck-summary-box">
-                    <span>Tổng giá trị đơn hàng: <strong id="ckTotalOrderValue">—</strong></span>
+                    <span class="cost-col">Tổng giá trị đơn hàng: <strong id="ckTotalOrderValue">—</strong></span>
                     <button class="btn-accent" id="btnSendOrderCK">🚀 Gửi Đơn Về Bếp TT</button>
                 </div>
             </div>
@@ -264,15 +281,15 @@
                     <thead>
                         <tr>
                             <th width="8%">Mã SKU</th>
-                            <th width="20%">Tên Mặt Hàng</th>
+                            <th width="16%">Tên Mặt Hàng</th>
                             <th width="9%" class="text-right">Tồn Đầu Ngày</th>
-                            <th width="7%" class="text-right">Min An Toàn</th>
-                            <th width="8%" class="text-right">Nhu Cầu Trong Ngày</th>
+                            <th width="8%" class="text-right">Nhu Cầu Tới Lần Giao Sau</th>
                             <th width="8%" class="text-right">Cần Bổ Sung</th>
                             <th width="13%">Quy Cách Đóng Gói (CK)</th>
                             <th width="12%" class="text-right th-total" title="Điều chỉnh số kiện/đơn vị đặt hàng thực tế">Số Lượng Đặt ✏️</th>
-                            <th width="7%" class="text-right">Đơn Giá</th>
-                            <th width="9%" class="text-right">Thành Tiền</th>
+                            <th width="7%" class="text-right cost-col">Đơn Giá</th>
+                            <th width="9%" class="text-right cost-col">Thành Tiền</th>
+                            <th width="11%" title="Lượng có để bán so với nhu cầu tới lần giao sau">Khả Năng Bán</th>
                             <th width="9%">Trạng Thái</th>
                         </tr>
                     </thead>
@@ -280,6 +297,39 @@
                         <!-- Render from JS -->
                     </tbody>
                 </table>
+            </div>
+
+            <div id="ckStockBox" hidden>
+                <div class="ck-requisition-header" style="margin: 18px 0 14px;">
+                    <div class="ck-title">
+                        <h3>🏭 TỒN KHO BẾP TRUNG TÂM (THỊT VÀ HẢI SẢN)</h3>
+                        <p>Chi nhánh nhận bao nhiêu thì kho trừ bấy nhiêu, xuất lô cũ trước. Hạn dùng tính từ ngày Bếp Trung Tâm nhập và đi theo hàng xuống chi nhánh.</p>
+                        <p id="ckStockNote"></p>
+                    </div>
+                    <div class="ck-summary-box">
+                        <button class="btn-secondary" id="btnCkDiscard" data-do="ck-discard">🗑️ Bỏ hàng quá hạn</button>
+                        <button class="btn-accent" id="btnCkFill" data-do="ck-fill">📥 Nhập bù về mức chuẩn</button>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="erp-table">
+                        <thead>
+                            <tr>
+                                <th width="9%">Mã SKU</th>
+                                <th width="25%">Tên Mặt Hàng</th>
+                                <th width="8%" class="text-right">Tồn Đầu Ngày</th>
+                                <th width="9%" class="text-right th-highlight">Nhập ✏️</th>
+                                <th width="7%" class="text-right">Đã Giao</th>
+                                <th width="6%" class="text-right">Đã Bỏ</th>
+                                <th width="8%" class="text-right" title="Chi nhánh đã đặt nhưng chưa nhập số nhận">Chờ Giao</th>
+                                <th width="11%" class="text-right th-total">Còn Lại</th>
+                                <th width="7%" class="text-right">Mức Chuẩn</th>
+                                <th width="10%">Trạng Thái</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ckStockBody"></tbody>
+                    </table>
+                </div>
             </div>
         </section>
 
@@ -291,7 +341,7 @@
                         <h3>🔄 HỆ THỐNG ĐIỀU CHUYỂN & VAY MƯỢN NGUYÊN VẬT LIỆU KHẨN CẤP (IST)</h3>
                         
                     </div>
-                    <p>Lập phiếu sẽ trừ kho chi nhánh cho mượn ngay. Chi nhánh mượn chỉ được cộng kho khi bấm xác nhận đã nhận hàng.</p>
+                    <p>Quản lý hai chi nhánh cùng duyệt thì hàng mới được đi, và hai kho đổi cùng lúc. Đã duyệt đủ thì không hủy được; muốn trả hàng thì lập phiếu ngược lại.</p>
                 </div>
                 <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                     <label style="font-size: 12px; color: #475569; display: flex; align-items: center; gap: 5px; cursor: pointer;">
@@ -301,6 +351,7 @@
                 </div>
             </div>
 
+            <p id="istOtherDays" hidden></p>
             <div class="ist-grid" id="istCardsContainer">
                 <!-- Render IST Cards from JS -->
             </div>
@@ -314,7 +365,7 @@
                         <h3>⚖️ BẢNG ĐỐI SOÁT & KIỂM KÊ TỒN KHO CUỐI NGÀY (CHỐT CA 22H30)</h3>
                         <span id="eodStatusBadge" class="erp-badge badge-prep" style="font-size: 11px; padding: 3px 10px;">📝 Đang mở kiểm kê</span>
                     </div>
-                    <p><code>Tồn sổ = Tồn đầu + Nhập CK + Mượn − Cho mượn − Đã bán</code>. Chưa có số bán hoặc số đếm thì để trống, không ước tính. Khóa sổ xong, số đếm thành tồn đầu ngày sau.</p>
+                    <p><code>Tồn sổ = Tồn đầu + Nhập CK + Mượn − Cho mượn − Đã bán</code>. Các mã còn lại chỉ cần nhập số nhận và số đếm, máy tự suy ra lượng đã dùng. Hàng hỏng nằm trong phần đếm thiếu. Thiếu số thì để trống, không ước tính. Khóa sổ xong, số đếm thành tồn đầu ngày sau.</p>
                 </div>
                 <div class="ck-summary-box" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                     <select id="eodOutletFilter" class="form-input" >
@@ -324,7 +375,10 @@
                     <label style="font-size: 12px; color: #475569; display: flex; align-items: center; gap: 4px; cursor: pointer;">
                         <input type="checkbox" id="chkOnlyVarianceEOD"> Chỉ hiện dòng lệch
                     </label>
-                    <span>Chênh lệch ròng: <strong id="eodTotalVarianceValue">—</strong></span>
+                    <label style="font-size: 12px; color: #475569; display: flex; align-items: center; gap: 4px; cursor: pointer;">
+                        <input type="checkbox" id="chkUncountedEOD"> Chỉ hiện dòng chưa đếm
+                    </label>
+                    <span class="cost-col">Chênh lệch ròng: <strong id="eodTotalVarianceValue">—</strong></span>
                     <label class="btn-secondary" title="File CSV có cột SKU và Qty, cho chi nhánh và ngày đang chọn">📄 Nhập số bán (CSV)<input type="file" id="fileSales" accept=".csv,text/csv" hidden></label>
                     <button class="btn-secondary" id="btnNextDay" title="Mở đơn đặt hàng của ngày sau, dùng số đếm vừa khóa">➡️ Đặt Hàng Ngày Mai</button>
                     <button class="btn-accent" id="btnLockEOD">✍️ Khóa Sổ</button>
@@ -391,6 +445,7 @@
                 </table>
             </div>
 
+            <div class="cost-col">
             <!-- MODULE B: MA TRẬN KỸ THUẬT THỰC ĐƠN (KASAVANA & SMITH MENU ENGINEERING 4 QUADRANTS) -->
             <div class="ck-requisition-header" style="margin-bottom: 14px; border-left: 4px solid #f59e0b;">
                 <div class="ck-title">
@@ -398,18 +453,29 @@
                         <h3>⭐ MA TRẬN PHÂN TÍCH THỰC ĐƠN K-BBQ (KASAVANA & SMITH MENU ENGINEERING)</h3>
                         <span class="erp-badge badge-ton" style="font-size: 11px; padding: 3px 10px;">Ước tính theo khách dự báo, không phải số bán</span>
                     </div>
-                    <p>Số đĩa = khách dự báo × tỷ lệ gọi món giả định. Tỷ lệ gọi món và giá bán là giả định, dùng để minh họa cách phân loại.</p>
+                    <p id="menuNote"></p>
                 </div>
                 <div class="ck-summary-box" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                    <span>Lãi gộp ước tính: <strong id="menuTotalProfitValue" style="color: #15803d;">0 VNĐ</strong></span>
+                    <span>Lãi gộp ước tính: <strong id="menuTotalProfitValue">0 VNĐ</strong></span>
+                    <span title="Phần đếm thiếu so với sổ, gồm cả hàng hỏng, tính theo giá vốn">Thất thoát: <strong id="menuLossValue" style="color: #b91c1c;">—</strong></span>
+                    <span>Còn lại: <strong id="menuNetProfitValue" style="color: #15803d;">—</strong></span>
                     <div class="filter-pills-wrap" id="menuQuadrantFilters" style="margin: 0;">
                         <button class="filter-pill menu-q-pill active" data-quad="ALL">Tất Cả (12)</button>
                         <button class="filter-pill menu-q-pill" data-quad="STAR">⭐ STAR (Ngôi sao)</button>
                         <button class="filter-pill menu-q-pill" data-quad="PLOWHORSE">🐎 PLOWHORSE (Ngựa thồ)</button>
                         <button class="filter-pill menu-q-pill" data-quad="PUZZLE">🧩 PUZZLE (Câu đố)</button>
-                        <button class="filter-pill menu-q-pill" data-quad="DOG">🐕 DOG (Kẻ thù kho)</button>
+                        <button class="filter-pill menu-q-pill" data-quad="DOG">🐕 DOG (Bán chậm)</button>
                     </div>
                 </div>
+            </div>
+
+            <div class="table-responsive" style="margin-bottom: 14px;">
+                <table class="erp-table">
+                    <thead>
+                        <tr><th>Vé Buffet</th><th class="text-right">Khách (Ước Tính)</th><th class="text-right">Giá Vé</th><th class="text-right">Giá Vốn/Khách</th><th class="text-right">Lãi Gộp/Khách</th><th class="text-right th-total">Tổng Lãi Gộp</th></tr>
+                    </thead>
+                    <tbody id="buffetTableBody"></tbody>
+                </table>
             </div>
 
             <!-- 4 QUADRANT SUMMARY CARDS -->
@@ -437,6 +503,34 @@
                     <tbody id="menuEngineeringTableBody">
                         <!-- Render from JS -->
                     </tbody>
+                </table>
+            </div>
+            </div>
+        </section>
+
+        <!-- TAB CONTENT 6: NHẬT KÝ THAO TÁC (CHỈ QUẢN LÝ) -->
+        <section id="tab-audit" class="tab-pane">
+            <div class="ck-requisition-header" style="margin-bottom: 14px;">
+                <div class="ck-title">
+                    <h3>🕘 NHẬT KÝ THAO TÁC</h3>
+                    <p id="auditNote"></p>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="erp-table">
+                    <thead>
+                        <tr>
+                            <th width="12%">Lúc</th>
+                            <th width="9%">Tài Khoản</th>
+                            <th width="13%">Thao Tác</th>
+                            <th width="7%">Chi Nhánh</th>
+                            <th width="7%">Số Liệu Ngày</th>
+                            <th width="16%">Mặt Hàng</th>
+                            <th width="22%">Cũ → Mới</th>
+                            <th width="14%">Lý Do</th>
+                        </tr>
+                    </thead>
+                    <tbody id="auditTableBody"></tbody>
                 </table>
             </div>
         </section>
@@ -469,7 +563,7 @@
                         </div>
                         <div class="form-col">
                             <label>Số Lượng Mượn (<span id="modalItemUomLabel">kg</span>):</label>
-                            <input type="number" id="modalQty" class="form-input" min="0" step="any" required>
+                            <input type="text" inputmode="decimal" autocomplete="off" id="modalQty" class="form-input" placeholder="Ví dụ 1.5" required>
                         </div>
                     </div>
 

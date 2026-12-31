@@ -71,6 +71,6 @@ Khi giả lập mức tiêu hao nhảy từ 63,2 lên 75 g/khách với nhiễu 
 | 1 | Loại ngày và số khách đặt lẻ | Toàn bộ dự trù và đơn hàng |
 | 2 | Mức đệm rã đông | Đánh đổi trực tiếp giữa dư và thiếu |
 | 3 | Khách đoàn | Mở Khu C, nâng trần |
-| 4 | Tỷ lệ tồn an toàn theo nhóm hàng | Số kiện đặt; hiện là giả định |
+| 4 | Mức dự trữ than, cồn thạch (100% nhu cầu ngày đông nhất trong kỳ) và lịch giao | Số kiện đặt; hàng khác không có dự trữ. Hiện là giả định |
 | 5 | Hệ số α | Tốc độ cập nhật định mức |
 | 6 | Tỷ lệ pha 1 | Chưa thấy ảnh hưởng trong khoảng 50–95% |

@@ -5,6 +5,7 @@
   python analytics_engine/kbbq_forecast_calculator.py 2026-12-24 --booked 80 --group 30
 """
 import argparse
+import json
 import os
 import sys
 
@@ -15,12 +16,25 @@ import forecast_core as fc  # noqa: E402
 DAY_NAMES = {'weekday': 'ngày thường', 'weekend': 'cuối tuần (T7, CN)', 'holiday': 'ngày lễ'}
 
 
+def chilled_share(params):
+    """Tỷ trọng thịt gọi món (giữ lạnh, không rã) trong tổng định mức thịt của danh mục."""
+    items = []
+    for path, key in (('data/items_data.json', None), ('config/key_items.json', 'extraItems')):
+        with open(os.path.join(BASE_DIR, path), encoding='utf-8') as f:
+            data = json.load(f)
+        items += data[key] if key else data
+    d = params['defrost']
+    meat = [i for i in items if i['group'] in d['meatGroups'] and i['uom'] == 'KG']
+    return sum(i['rate_per_pax'] for i in meat if str(i['sku']) in d['chilledSkus']) / sum(i['rate_per_pax'] for i in meat)
+
+
 def forecast_demand(date_str, booked=None, group=0, stage='final', params=None):
     params = params or fc.load_params()
     r = fc.forecast_pax(date_str, booked, group, params, stage)
     meat = r['pax'] * params['forecast']['meatPerPax']
-    defrost = meat * (1 + params['defrost']['buffer'])
-    return {**r, 'meatKg': fc.round_half_up(meat, 1), 'defrost': fc.split_phases(defrost, defrost, False, params)}
+    chilled = meat * chilled_share(params)
+    defrost = (meat - chilled) * (1 + params['defrost']['buffer'])
+    return {**r, 'meatKg': fc.round_half_up(meat, 1), 'chilledKg': fc.round_half_up(chilled, 1), 'defrost': fc.split_phases(defrost, defrost, False, params)}
 
 
 def main():
@@ -37,7 +51,8 @@ def main():
     print(f"{a.date}: {DAY_NAMES[r['dayClass']]}, Khu C {'mở' if r['zoneC'] else 'đóng'}, trần {r['maxPax']} khách")
     print(f"Dự báo {r['pax']} khách, {r['servedTables']} lượt bàn" + ('' if r['hasBooking'] else ' (chưa có booking)'))
     d = r['defrost']
-    print(f"Thịt: nhu cầu {r['meatKg']} kg; rã đông {d['p1']} kg sáng + {d['p2']} kg chiều = {d['total']} kg")
+    print(f"Thịt: nhu cầu {r['meatKg']} kg; buffet rã {d['p1']} kg lúc 9h + {d['p2']} kg lúc 15h = {d['total']} kg; "
+          f"gọi món giữ lạnh {r['chilledKg']} kg")
 
 
 if __name__ == '__main__':

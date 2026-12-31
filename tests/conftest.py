@@ -2,6 +2,7 @@
 import os
 import sys
 import threading
+from datetime import datetime
 
 import pytest
 
@@ -11,8 +12,9 @@ import auth  # noqa: E402
 import chain_server  # noqa: E402
 import database  # noqa: E402
 import forecast_core  # noqa: E402
+import service  # noqa: E402
 
-USERS = {'chef': ('STATION_CHEF', 'ALL'), 'ql1': ('STATION_CHEF', 'CN1'), 'thit1': ('STATION_MEAT', 'CN1'),
+USERS = {'chef': ('STATION_CHEF', 'ALL'), 'ql1': ('STATION_CHEF', 'CN1'), 'ql2': ('STATION_CHEF', 'CN2'), 'thit1': ('STATION_MEAT', 'CN1'),
          'thit2': ('STATION_MEAT', 'CN2'), 'bar1': ('STATION_BAR', 'CN1')}
 
 
@@ -22,6 +24,7 @@ def db(tmp_path, monkeypatch):
     path = str(tmp_path / 'test.db')
     monkeypatch.setattr(database, 'DB_PATH', path)
     monkeypatch.setattr(auth, 'ITERATIONS', 1000)
+    monkeypatch.setattr(service, 'clock', lambda: datetime(2026, 12, 2, 22, 30))  # hôm nay là 02/12/2026
     auth._fails.clear()
     database.init_db()
     conn = database.connect()

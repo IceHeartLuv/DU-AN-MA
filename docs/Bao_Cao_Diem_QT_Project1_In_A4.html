@@ -262,7 +262,7 @@
         <p>Đề tài giải quyết bài toán quản trị kho bếp và dự trù nguyên vật liệu ca cho mô hình chuỗi nhà hàng nướng Hàn Quốc gồm <strong>1 Bếp Trung Tâm (Central Commissary - Hub) &amp; 4 Chi Nhánh Nhà Hàng</strong> (mỗi chi nhánh 24 bàn / 118 ghế, phục vụ Buffet Standard 299k, Buffet VIP 399k và Gọi món À la carte). Từ đầu học kỳ đến nay, nhóm đã hoàn thành:</p>
         <ul>
             <li><strong>Chuẩn hóa dữ liệu Master Data ERP:</strong> Bóc tách và làm sạch <strong>167 mã nguyên vật liệu</strong> từ các bộ dữ liệu BOM gốc (<code>Danh_Muc_NVL_Chuan_ERP.xlsx</code>, <code>Bang_BOM_Chi_Tiet_ALC_BF.xlsx</code>, <code>BOM_Do_Uong_Pha_Che_Chuan.xlsx</code>) chia theo 6 khu vực. Mọi số vận hành trong báo cáo là <strong>dữ liệu mô phỏng</strong>.</li>
-            <li><strong>Xây dựng kiến trúc phần mềm 4 tầng hoàn chỉnh:</strong> Kết nối từ tầng Phân tích dữ liệu Python (Pandas/NumPy) ➔ Cơ sở dữ liệu SQLite 17 bảng (<code>data/kbbq_erp.db</code>) ➔ Máy chủ HTTP &amp; REST API đa cổng (<code>server/chain_server.py</code>) ➔ Giao diện Web ERP 5 phân hệ liên thông.</li>
+            <li><strong>Xây dựng kiến trúc phần mềm 4 tầng hoàn chỉnh:</strong> Kết nối từ tầng Phân tích dữ liệu Python (Pandas/NumPy) ➔ Cơ sở dữ liệu SQLite 19 bảng (<code>data/kbbq_erp.db</code>) ➔ Máy chủ HTTP &amp; REST API đa cổng (<code>server/chain_server.py</code>) ➔ Giao diện Web ERP 5 phân hệ liên thông.</li>
             <li><strong>Tự động hóa điều phối mặt bằng 24 bàn (3 Phân khu A, B, C):</strong> Hệ thống tự động đóng <strong>Khu C (6 bàn / 30 ghế)</strong> vào ngày thường vắng khách để tiết kiệm điện điều hòa, hệ thống hút khói âm bàn và nhân sự; chỉ mở Khu A (10 bàn 4 = 40 ghế) và Khu B (8 bàn 6 = 48 ghế).</li>
         </ul>
 
@@ -289,7 +289,7 @@
         <h3>2.1. Mô Tả Nội Dung Đã Thực Hiện (Content &amp; Implementation Description)</h3>
         <p>Để vận hành cho cả chuỗi nhà hàng nhiều cơ sở, nhóm đã xây dựng tầng Backend hoàn chỉnh trong thư mục <code>server/</code>:</p>
         <ul>
-            <li><strong>Cơ sở dữ liệu SQLite 17 bảng (<code>server/database.py</code>):</strong> trung tâm là sổ giao dịch kho <code>tbl_stock_moves</code>. Tồn kho bằng tổng giao dịch: tồn đầu, nhập, tiêu thụ, vay mượn, chênh lệch kiểm kê.</li>
+            <li><strong>Cơ sở dữ liệu SQLite 19 bảng (<code>server/database.py</code>):</strong> trung tâm là sổ giao dịch kho <code>tbl_stock_moves</code>. Tồn kho bằng tổng giao dịch: tồn đầu, nhập, tiêu thụ, vay mượn, chênh lệch kiểm kê.</li>
             <li><strong>Máy chủ HTTP (<code>server/chain_server.py</code>):</strong> 6 cổng: <code>:8080</code> (toàn chuỗi), <code>:8000</code> (Bếp Trung Tâm), <code>:8001</code>–<code>:8004</code> (CN1–CN4). Máy khác cùng mạng vào bằng địa chỉ IP của máy chủ.</li>
             <li><strong>Đăng nhập ở máy chủ (<code>server/auth.py</code>):</strong> mật khẩu băm PBKDF2; mỗi thao tác kiểm tra trạm và chi nhánh của tài khoản.</li>
         </ul>
@@ -325,7 +325,7 @@
                 </tr>
                 <tr>
                     <td style="text-align:center;">5</td>
-                    <td><code>tbl_stock_moves</code>, <code>tbl_consumption</code>, <code>tbl_ist</code>, <code>tbl_eod_counts</code>, <code>tbl_eod_locks</code></td>
+                    <td><code>tbl_stock_moves</code>, <code>tbl_lot_marks</code>, <code>tbl_consumption</code>, <code>tbl_ist</code>, <code>tbl_receipts</code>, <code>tbl_eod_counts</code>, <code>tbl_eod_locks</code></td>
                     <td>Tab 3, 4</td>
                     <td>Sổ giao dịch, lượng dùng thật, vay mượn, kiểm kê, khóa sổ.</td>
                 </tr>
@@ -344,17 +344,17 @@
             </tbody>
         </table>
 
-        <h3>2.3. Hình Ảnh Minh Họa Phần 2 (17 Bảng SQLite &amp; Sổ Giao Dịch Kho)</h3>
+        <h3>2.3. Hình Ảnh Minh Họa Phần 2 (19 Bảng SQLite &amp; Sổ Giao Dịch Kho)</h3>
         <div class="figure-box">
-            <img src="figures/fig2_erd_database.png" alt="Hình 2: 17 bảng SQLite và sổ giao dịch kho">
-            <div class="figure-caption">Hình 2.1: 17 bảng của CSDL. Mọi chứng từ kho đều ghi vào sổ giao dịch tbl_stock_moves.</div>
+            <img src="figures/fig2_erd_database.png" alt="Hình 2: 19 bảng SQLite và sổ giao dịch kho">
+            <div class="figure-caption">Hình 2.1: 19 bảng của CSDL. Mọi chứng từ kho đều ghi vào sổ giao dịch tbl_stock_moves.</div>
         </div>
 
         <!-- ========================================================================= -->
         <!-- TRANG 3: MÔ HÌNH MRP-I, RÃ ĐÔNG 2 PHA & TỐI ƯU TỒN KHO (ROP / SS / EOQ)   -->
         <!-- ========================================================================= -->
         <div class="page-break"></div>
-        <h2>PHẦN 3 (TRANG 3): LÝ THUYẾT MRP-I, LẬP LỊCH RÃ ĐÔNG 2 PHA &amp; TỒN KHO AN TOÀN</h2>
+        <h2>PHẦN 3 (TRANG 3): LÝ THUYẾT MRP-I, LẬP LỊCH RÃ ĐÔNG 2 PHA &amp; ĐẶT HÀNG BẾP TRUNG TÂM</h2>
 
         <h3>3.1. Mô Tả Nội Dung Đã Thực Hiện (Content &amp; Implementation Description)</h3>
         <p>Lượng dự trù được tính từ khách dự báo và định mức; lịch rã đông chia hai pha; hàng đếm chiếc làm tròn số nguyên; số kiện đặt làm tròn lên theo quy cách. Hiệu quả rã đông được đo bằng <code>analytics_engine/backtest_defrost.py</code> trên bộ dữ liệu mô phỏng tháng 12/2026 (31 ngày × 4 chi nhánh).</p>
@@ -370,11 +370,11 @@
                 </ul>
             </li>
             <li><strong>Lý thuyết Lập lịch Rã đông Thịt 2 Pha (Two-Stage Stochastic Defrost Scheduling):</strong>
-                Thịt đã rã đông chỉ giữ được khoảng 24 giờ. <strong>Pha 1 lúc 07:00</strong> rã 75% nhu cầu theo dự báo sáng; <strong>Pha 2 lúc 15:00</strong> tính lại theo số khách đã đặt rồi rã phần còn thiếu. Nhu cầu có đệm 10%. <strong>Backtest trên dữ liệu mô phỏng 17–31/12/2026</strong> (48 ngày-chi nhánh, không tính lễ, mỗi dự báo chỉ học từ các ngày trước): so với rã đông cố định mức cao (P95), lượng thịt dư giảm từ <strong>1.009,4 kg xuống 250,5 kg (−75,2%)</strong>, lượng thiếu giảm từ 25,4 kg xuống 0. Phần lớn lợi ích đến từ việc dự báo theo số khách đặt: cùng dự báo đó mà chỉ rã đông 1 pha cũng cho 242,6 kg dư và 0,5 kg thiếu. Các cách làm chịu cùng tỷ lệ hỏng giả định 70%. Tiêu chí chọn mức đệm đã đổi sau khi xem kết quả, nên phần đánh giá không độc lập hoàn toàn.
+                Thịt đã rã đông chỉ giữ được khoảng 24 giờ. Thịt gọi món giữ ở −2 đến 2°C, chỉ lấy ra khi khách gọi nên không rã trước. Với thịt buffet, <strong>Pha 1 lúc 09:00</strong> rã 75% nhu cầu theo dự báo sáng; <strong>Pha 2 lúc 15:00</strong> tính lại theo số khách đã đặt rồi rã phần còn thiếu. Nhu cầu có đệm 10%. <strong>Backtest trên dữ liệu mô phỏng 17–31/12/2026</strong> (48 ngày-chi nhánh, không tính lễ, mỗi dự báo chỉ học từ các ngày trước): so với rã đông cố định mức cao (P95), lượng thịt dư giảm từ <strong>1.009,4 kg xuống 250,5 kg (−75,2%)</strong>, lượng thiếu giảm từ 25,4 kg xuống 0. Phần lớn lợi ích đến từ việc dự báo theo số khách đặt: cùng dự báo đó mà chỉ rã đông 1 pha cũng cho 242,6 kg dư và 0,5 kg thiếu. Các cách làm chịu cùng tỷ lệ hỏng giả định 70%. Tiêu chí chọn mức đệm đã đổi sau khi xem kết quả, nên phần đánh giá không độc lập hoàn toàn.
             </li>
-            <li><strong>Đặt hàng Bếp Trung Tâm và tồn an toàn:</strong>
-                <div class="formula-box">N<sub>kiện</sub> = ⌈ max(0, D + s<sub>g</sub>D − I<sub>tồn đầu</sub>) / Quy cách ⌉</div>
-                Tỷ lệ s<sub>g</sub> theo nhóm hàng (thịt 30%, hải sản 25%, than và đồ uống 100% nhu cầu một ngày) là giả định vận hành. SS = Zσ√L, ROP và EOQ chỉ được khảo sát trong phần phân tích; app không dùng để đặt hàng vì Bếp Trung Tâm giao mỗi ngày.
+            <li><strong>Đặt hàng Bếp Trung Tâm và dự trữ hàng bắt buộc:</strong>
+                <div class="formula-box">N<sub>kiện</sub> = ⌈ max(0, D<sub>tới lần giao sau</sub> + s<sub>i</sub>D<sub>max</sub> − I<sub>tồn đầu</sub>) / Quy cách ⌉</div>
+                Hàng về trong khoảng nghỉ 14h–18h giữa ca trưa (11h–14h) và ca tối (18h–22h): rau, thịt hàng ngày, hàng khô hàng tuần. Đơn phải đủ tới hết ca trưa của ngày giao kế tiếp. s<sub>i</sub> = 1 (dự trữ 100% nhu cầu ngày đông nhất trong kỳ) với than và cồn thạch, vì thiếu là phải ngừng bán; bia Tiger Bạc và Soju nhập thêm 20% nhu cầu cả kỳ vào Thứ Hai; s<sub>i</sub> = 0 với hàng còn lại, nên có thể hết khi khách đông hơn dự báo. Tab 2 báo món dễ hết (có dưới 1 lần nhu cầu) và món cần upsale (từ 2 lần). Các mức này là giả định vận hành. SS = Zσ√L, ROP và EOQ chỉ được khảo sát trong phần phân tích; app không dùng để đặt hàng vì lịch giao đã cố định.
             </li>
         </ol>
 
@@ -394,8 +394,8 @@
         <p>Nhóm đã hoàn thiện ứng dụng Web ERP gồm <strong>5 Tab nghiệp vụ liên thông khép kín</strong> kèm <strong>phân quyền 7 trạm</strong> và <strong>Bộ xuất báo cáo Excel 5 Worksheets thực tế (<code>.xls</code>)</strong>:</p>
         <ul>
             <li><strong>Tab 1 ➔ Tab 2:</strong> dự trù theo khách dự báo, sửa được từng pha; từ đó đề xuất số kiện đặt Bếp Trung Tâm. Lượng nhận thực tế ghi riêng với lượng đặt.</li>
-            <li><strong>Tab 3 ➔ Tab 4:</strong> phiếu vay mượn trừ kho bên cho khi xuất, cộng kho bên mượn khi nhận. Khóa sổ 22h30 chuyển số đếm thành tồn đầu ngày sau, đúng một lần. Chưa có số bán thì để trống, không thay bằng số dự trù.</li>
-            <li><strong>Tab 5:</strong> ma trận thực đơn 12 món (ước tính từ tỷ lệ gọi món giả định) và đề xuất hiệu chỉnh định mức từ lượng dùng thật.</li>
+            <li><strong>Tab 3 ➔ Tab 4:</strong> phiếu vay mượn phải được quản lý bên cho mượn duyệt; duyệt xong mới trừ kho bên cho, cộng kho bên mượn khi nhận. Khóa sổ 22h30 chuyển số đếm thành tồn đầu ngày sau, đúng một lần. Chưa có số bán thì để trống, không thay bằng số dự trù.</li>
+            <li><strong>Tab 5:</strong> ma trận thực đơn 12 món (khách gọi món, ước tính từ tỷ lệ gọi giả định), lãi vé buffet và đề xuất hiệu chỉnh định mức từ lượng dùng thật.</li>
         </ul>
 
         <h3>4.2. Phân Tích Cơ Sở Lý Thuyết: Phương Trình Cân Bằng Vật Chất, Ma Trận Kasavana &amp; San Bằng Mũ</h3>
@@ -407,7 +407,7 @@
                 </div>
             </li>
             <li><strong>Lý thuyết Ma trận Kỹ thuật Thực đơn 4 Góc phần tư (Kasavana &amp; Smith Matrix):</strong>
-                Đánh giá từng món ăn <em>i</em> trên 2 trục: <strong>Độ phổ biến</strong> (Số đĩa bán <em>Q<sub>i</sub></em> so với ngưỡng trung bình <em>Q<sub>avg</sub></em>) và <strong>Lãi gộp đóng góp đơn vị</strong> (<em>CM<sub>i</sub> = Giá bán<sub>i</sub> − Giá vốn<sub>i</sub></em> so với ngưỡng trung bình <em>CM<sub>avg</sub></em>):
+                Đánh giá từng món ăn <em>i</em> trên 2 trục: <strong>Độ phổ biến</strong> (số đĩa bán <em>Q<sub>i</sub></em> so với <em>Q<sub>avg</sub></em> = 70% số đĩa trung bình mỗi món) và <strong>Lãi gộp đóng góp đơn vị</strong> (<em>CM<sub>i</sub> = Giá bán<sub>i</sub> − Giá vốn<sub>i</sub></em> so với <em>CM<sub>avg</sub></em> = lãi bình quân gia quyền):
                 <strong>[1] STAR</strong> (<em>Q<sub>i</sub> ≥ Q<sub>avg</sub>, CM<sub>i</sub> ≥ CM<sub>avg</sub></em>: Món chủ lực sinh lời cao, không để đứt hàng);
                 <strong>[2] PLOWHORSE</strong> (<em>Q<sub>i</sub> ≥ Q<sub>avg</sub>, CM<sub>i</sub> &lt; CM<sub>avg</sub></em>: Hút khách nhưng lãi mỏng, kiểm soát hao hụt cắt thái);
                 <strong>[3] PUZZLE</strong> (<em>Q<sub>i</sub> &lt; Q<sub>avg</sub>, CM<sub>i</sub> ≥ CM<sub>avg</sub></em>: Lãi rất cao nhưng ít gọi, đẩy mạnh Upsell);

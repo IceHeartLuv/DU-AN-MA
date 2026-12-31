@@ -87,8 +87,7 @@ graph TD
    - Tổng nhu cầu: $\text{Math.round}(200 \times 0.4634) = \text{Math.round}(92.68) = \mathbf{93\text{ quả}}$.
    - Ca Sáng (Ca 1): $\text{Math.round}(93 \times 0.70) = \text{Math.round}(65.1) = \mathbf{65\text{ quả}}$.
    - Ca Tối (Ca 2): $93 - 65 = \mathbf{28\text{ quả}}$.
-   - Tồn đầu ca an toàn ($25\%$): $\text{Math.round}(0.4634 \times 200 \times 0.25) = \mathbf{23\text{ quả}}$.
-4. Cả $4$ số liệu hiển thị trên bảng đều là số nguyên chuẩn mực, sạch sẽ, không có bất kỳ số thập phân nào.
+4. Cả $3$ số liệu hiển thị trên bảng đều là số nguyên chuẩn mực, sạch sẽ, không có bất kỳ số thập phân nào.
 
 #### Kịch bản 2: Nhân viên bấm tăng/giảm hoặc nhập số mới
 1. Nhân viên bếp nhấp vào ô "Tổng cả ngày" và gõ `100` (hoặc nhấn phím mũi tên lên, số nhảy từng $1$ đơn vị từ $93 \to 94 \to 95$).

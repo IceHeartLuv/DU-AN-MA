@@ -182,7 +182,7 @@
     <div class="title-block">
         <h1>BỘ 14 CÂU HỎI &amp; HƯỚNG DẪN TRẢ LỜI BẢO VỆ ĐỒ ÁN (ĐIỂM XUẤT SẮC)</h1>
         <p><strong>Đề tài:</strong> Hệ Thống Hoạch Định Nguồn Lực, Dự Trù Nguyên Vật Liệu Thông Minh &amp; Quản Trị Kho Bếp Chuỗi Nhà Hàng K-BBQ</p>
-        <p><strong>Cập nhật 31/12/2026:</strong> 167 mã hàng / 6 khu vực • 17 bảng SQLite • đăng nhập ở máy chủ • 5 tab liên thông • mọi số vận hành là dữ liệu mô phỏng</p>
+        <p><strong>Cập nhật 31/12/2026:</strong> 167 mã hàng / 6 khu vực • 19 bảng SQLite • đăng nhập ở máy chủ • 5 tab liên thông • mọi số vận hành là dữ liệu mô phỏng</p>
     </div>
 
     <!-- 5 CON SỐ VÀNG -->
@@ -190,7 +190,7 @@
         <h3>5 CON SỐ "VÀNG" CẦN THUỘC LÒNG TRƯỚC KHI LÊN BẢO VỆ</h3>
         <ul>
                 <li><strong>Quy mô:</strong> 1 Bếp Trung Tâm + 4 chi nhánh; mỗi quán 24 bàn / 118 ghế (Khu A 40, Khu B 48, Khu C 30 ghế, mở khi T7/CN, lễ, đoàn từ 20 hoặc đặt lẻ từ 50).</li>
-                <li><strong>Phần mềm:</strong> 167 mã hàng, 6 khu vực / 7 trạm, 17 bảng SQLite, 6 cổng, 5 tab, xuất Excel 5 trang.</li>
+                <li><strong>Phần mềm:</strong> 167 mã hàng, 6 khu vực / 7 trạm, 19 bảng SQLite, 6 cổng, 5 tab, xuất Excel 5 trang.</li>
                 <li><strong>Rã đông:</strong> thịt dư giảm <strong>75,2%</strong> (1.009,4 → 250,5 kg) so với rã cố định mức cao P95, 0 lượt thiếu trên 48 ngày-chi nhánh. Backtest trên dữ liệu <strong>mô phỏng</strong> 17–31/12/2026, không tính lễ.</li>
                 <li><strong>Dự báo khách:</strong> sai số trung bình 4,9% lúc sáng, 4,7% lúc 15h (cùng giai đoạn trên). Công thức cũ lệch +15,1% cuối tuần, +35,7% ngày lễ.</li>
                 <li><strong>Tham số từ dữ liệu:</strong> 3,6 khách/lượt bàn, 0,48 kg thịt/khách, than 0,125 kg/khách.</li>
@@ -206,17 +206,17 @@
             <ul>
                 <li>Z = 2,33 ứng với xác suất phục vụ một phía 99%. Z = 1,65 ứng với 95%, Z = 1,96 ứng với 97,5% (95% của 1,96 là khoảng tin cậy hai phía).</li>
                 <li>Hết than hoặc cồn thì bàn nướng phải dừng, nên phần phân tích chọn 99% cho nhóm này.</li>
-                <li><strong>Phạm vi:</strong> app không dùng công thức này để đặt hàng. App đặt mỗi ngày và lấy tồn an toàn bằng tỷ lệ theo nhóm hàng (thịt 30%, than và đồ uống 100% nhu cầu một ngày); các tỷ lệ này là giả định vận hành.</li>
+                <li><strong>Phạm vi:</strong> app không dùng công thức này để đặt hàng. App đặt theo lịch giao và chỉ giữ dự trữ cho than, cồn thạch (100% nhu cầu ngày đông nhất trong kỳ, là giả định vận hành). Hàng khác không có dự trữ nên có thể hết khi khách đông hơn dự báo; Tab 2 báo món dễ hết và món cần upsale.</li>
             </ul>
         </div>
-        <div class="qa-code">Code: analytics_engine/generate_kbbq_analytics.py (phần 4); config/params.json (safetyStockRatio)</div>
+        <div class="qa-code">Code: analytics_engine/generate_kbbq_analytics.py (phần 4); config/params.json (stockPolicy)</div>
     </div>
 
     <div class="qa-card">
         <div class="qa-q"><span class="q-badge">CÂU 2</span> Mô hình EOQ (Wilson) giả định nhu cầu tĩnh, nhưng F&amp;B biến động mạnh theo cuối tuần &amp; lễ tết. Áp dụng EOQ có bị mâu thuẫn không?</div>
         <div class="qa-intent"><strong>Ý đồ GV:</strong> Bắt bẻ giả định lý thuyết (Deterministic Demand) khi đưa vào môi trường ngẫu nhiên (Stochastic).</div>
         <div class="qa-ans">
-            EOQ giả định nhu cầu cố định nên không hợp với nhà hàng có cuối tuần và lễ. Vì vậy <strong>app không đặt hàng theo EOQ</strong>. Bếp Trung Tâm giao mỗi ngày, nên app tính: nhu cầu dự báo + tồn an toàn − tồn đầu ngày, rồi làm tròn lên theo quy cách thùng/túi. SS, ROP và EOQ chỉ được khảo sát trong phần phân tích để tham khảo.
+            EOQ giả định nhu cầu cố định nên không hợp với nhà hàng có cuối tuần và lễ. Vì vậy <strong>app không đặt hàng theo EOQ</strong>. Lịch giao đã cố định trong khoảng nghỉ 14h–18h: rau, thịt hàng ngày, hàng khô hàng tuần. App tính: nhu cầu tới hết ca trưa của ngày giao kế tiếp + dự trữ (chỉ than và cồn thạch) − tồn đầu ngày, rồi làm tròn lên theo quy cách thùng/túi. SS, ROP và EOQ chỉ được khảo sát trong phần phân tích để tham khảo.
         </div>
         <div class="qa-code">Code: frontend/inventory.js (orderRow)</div>
     </div>
@@ -259,7 +259,7 @@
         <div class="qa-intent"><strong>Ý đồ GV:</strong> Kiểm tra hiểu quy trình an toàn thực phẩm bếp nướng và kiểm thử độ bền thuật toán.</div>
         <div class="qa-ans">
             <ul>
-                <li>Thịt đã rã chỉ giữ được khoảng 24h. Pha 1 (07:00) rã 75% nhu cầu theo dự báo sáng; pha 2 (15:00) tính lại theo số khách đã đặt rồi rã phần còn thiếu. Có đệm 10%.</li>
+                <li>Thịt đã rã chỉ giữ được khoảng 24h. Chỉ thịt buffet cần rã; thịt gọi món giữ &minus;2 đến 2&deg;C, lấy ra khi khách gọi. Pha 1 (09:00) rã 75% nhu cầu theo dự báo sáng; pha 2 (15:00) tính lại theo số khách đã đặt rồi rã phần còn thiếu. Có đệm 10%.</li>
                 <li><strong>Backtest trên dữ liệu mô phỏng 17–31/12/2026</strong> (48 ngày-chi nhánh, không tính lễ, mỗi dự báo chỉ học từ các ngày trước): so với rã đông cố định mức cao (P95), lượng thịt dư giảm từ <strong>1.009,4 kg xuống 250,5 kg (−75,2%)</strong>, lượng thiếu giảm từ 25,4 kg xuống 0. Phần lớn lợi ích đến từ việc dự báo theo số khách đặt: cùng dự báo đó mà chỉ rã đông 1 pha cũng cho 242,6 kg dư và 0,5 kg thiếu.</li>
                 <li><strong>Nói thẳng:</strong> bản đầu giả lập dự báo bằng <em>thực tế × (0,97–1,03)</em> và tính tỷ lệ hỏng 70% cho cách cũ, 20% cho cách mới, nên con số 90,9% không có giá trị và đã bị bỏ. Thử nghiệm mới chỉ dùng quá khứ và một tỷ lệ hỏng chung.</li>
                 <li><strong>Giới hạn:</strong> dữ liệu mô phỏng; pha 2 gần như chưa thêm lợi ích so với 1 pha; tiêu chí chọn mức đệm đã đổi sau khi xem kết quả đánh giá.</li>
@@ -348,7 +348,7 @@
         <div class="qa-intent"><strong>Ý đồ GV:</strong> Đánh giá tư duy kỹ sư thực tế, khả năng tự phản biện và tầm nhìn mở rộng (Scalability).</div>
         <div class="qa-ans">
             <ul>
-                <li><strong>Hạn chế hiện tại:</strong> dữ liệu là mô phỏng; chưa nối máy POS; phiếu vay mượn chưa có bước bên cho mượn duyệt; tỷ lệ tồn an toàn là giả định; kết nối HTTP chỉ phù hợp mạng nội bộ tin cậy.</li>
+                <li><strong>Hạn chế hiện tại:</strong> dữ liệu là mô phỏng; chưa nối máy POS; phiếu vay mượn chưa có bước bên cho mượn duyệt; mức dự trữ than, cồn thạch và các ngưỡng dễ hết, upsale là giả định; kết nối HTTP chỉ phù hợp mạng nội bộ tin cậy.</li>
                 <li><strong>Khi lên 50 chi nhánh:</strong> SQLite chỉ có một luồng ghi và mọi nơi phụ thuộc một máy chủ. Cần chuyển sang PostgreSQL, HTTPS, sao lưu tự động và nhiều máy chủ. Sổ giao dịch kho và nhật ký giữ nguyên cách thiết kế.</li>
             </ul>
         </div>

@@ -213,7 +213,7 @@
 
             <rect x="472" y="10" width="130" height="52" rx="6" fill="#d97706"/>
             <text x="537" y="29" fill="#ffffff" font-size="9.5" font-weight="bold" text-anchor="middle">MÔ HÌNH 3: KHO CK</text>
-            <text x="537" y="43" fill="#fef3c7" font-size="8.2" text-anchor="middle">Tồn an toàn theo nhóm</text>
+            <text x="537" y="43" fill="#fef3c7" font-size="8.2" text-anchor="middle">Dự trữ than, cồn thạch</text>
             <text x="537" y="54" fill="#fef3c7" font-size="8.2" text-anchor="middle">Làm tròn kiện n_kit</text>
 
             <rect x="624" y="10" width="130" height="52" rx="6" fill="#dc2626"/>
@@ -321,7 +321,7 @@
             <tr>
                 <td style="text-align:center;"><i>x</i><sub>k,i,t</sub><sup>(1)</sup>, <i>x</i><sub>k,i,t</sub><sup>(2)</sup></td>
                 <td style="text-align:center;">&ge; 0 (nguyên nếu <i>i</i> &isin; <b>I</b><sub>int</sub>)</td>
-                <td>Lượng nguyên vật liệu sơ chế / rã đông <b>Pha 1 (07:00 Sáng)</b> và <b>Pha 2 (15:00 Chiều)</b>.</td>
+                <td>Lượng nguyên vật liệu sơ chế / rã đông <b>Pha 1 (09:00 Sáng)</b> và <b>Pha 2 (15:00 Chiều)</b>. Thịt gọi món giữ ở &minus;2 đến 2&deg;C, lấy ra khi khách gọi: không rã, không cộng đệm.</td>
             </tr>
             <tr>
                 <td style="text-align:center;"><i>n</i><sub>k,i,t</sub></td>
@@ -391,11 +391,11 @@
     </div>
 
     <div style="page-break-inside: avoid;">
-    <h3>4.3. Mô Hình Con 3 — Tồn Kho An Toàn &amp; Làm Tròn Kiện CK</h3>
-    <p>App dùng tồn an toàn theo tỷ lệ nhu cầu một ngày: <i>SS</i> = <i>s</i><sub>g(i)</sub> &middot; <i>D&#770;</i> (thịt 0,3; hải sản 0,25; than, đồ uống lon chai 1,0; mặc định 0,5), là giả định vận hành. Công thức <i>SS</i> = <i>Z</i>&sigma;&radic;<i>L</i>, ROP, EOQ chỉ để tham khảo; mức phục vụ một phía: <i>Z</i> = 1,65 &asymp; 95%, 1,96 &asymp; 97,5%, 2,33 &asymp; 99%.</p>
+    <h3>4.3. Mô Hình Con 3 — Dự Trữ Hàng Bắt Buộc &amp; Làm Tròn Kiện CK</h3>
+    <p>Ca trưa 11h–14h, ca tối 18h–22h, hàng về trong khoảng nghỉ 14h–18h. Hàng giao ngày <i>t</i> phải đủ tới hết ca trưa của ngày giao kế tiếp &tau;: rau, thịt &tau; = <i>t</i>+1; hàng khô là ngày giao tuần sau. Nhu cầu tới lần giao sau: <i>H</i> = &Sigma;<sub>d=t..&tau;&minus;1</sub> <i>D&#770;</i><sub>d</sub> + 0,32 <i>D&#770;</i><sub>&tau;</sub> (ca trưa chiếm 32% khách trong dữ liệu mô phỏng). App giữ dự trữ cho hàng mà thiếu là phải ngừng bán: <i>SS</i> = <i>s</i><sub>i</sub> &middot; max <i>D&#770;</i><sub>d</sub> trong kỳ, với <i>s</i><sub>i</sub> = 1 cho than và cồn thạch, <i>s</i><sub>i</sub> = 0 cho hàng khác; riêng bia Tiger Bạc và Soju nhập thêm 0,2<i>H</i> vào ngày giao hàng tuần. Hàng còn lại có thể hết khi nhu cầu thật vượt dự báo: app báo <em>thiếu ca trưa</em> khi tồn đầu ngày dưới 0,32<i>D&#770;</i>, <em>dễ hết</em> khi lượng có để bán dưới 1,2<i>H</i> và <em>cần upsale</em> khi từ 2<i>H</i> trở lên (chỉ món bán cho khách). Lịch giao và các mức này là giả định vận hành. Công thức <i>SS</i> = <i>Z</i>&sigma;&radic;<i>L</i>, ROP, EOQ chỉ để tham khảo; mức phục vụ một phía: <i>Z</i> = 1,65 &asymp; 95%, 1,96 &asymp; 97,5%, 2,33 &asymp; 99%.</p>
     <div class="math-box">
         <strong>Số kiện đặt Bếp Trung Tâm (Tab 2):</strong> &nbsp;
-        <i>n</i><sub>k,i,t</sub> = &lceil; <span class="frac"><span class="num">max(0, &nbsp; <i>D&#770;</i><sub>k,i,t+1</sub> + <i>SS</i><sub>k,i</sub> &minus; <i>I</i><sub>k,i,t+1</sub><sup>beg</sup>)</span><span class="den"><i>u</i><sub>i</sub></span></span> &rceil; &isin; <b>Z</b><sub>&ge; 0</sub> , &nbsp;&nbsp;
+        <i>n</i><sub>k,i,t</sub> = &lceil; <span class="frac"><span class="num">max(0, &nbsp; <i>H</i><sub>k,i,t</sub> + <i>SS</i><sub>k,i,t</sub> &minus; <i>I</i><sub>k,i,t</sub><sup>beg</sup>)</span><span class="den"><i>u</i><sub>i</sub></span></span> &rceil; &isin; <b>Z</b><sub>&ge; 0</sub> , &nbsp;&nbsp;
         <i>Q</i><sub>k,i,t</sub><sup>CK</sup> = <i>n</i><sub>k,i,t</sub> &middot; <i>u</i><sub>i</sub>
     </div>
     </div>
@@ -417,7 +417,7 @@
     </div>
 
     <h3>4.6. Mô Hình Con 6 — Ma Trận Kỹ Thuật Thực Đơn (Kasavana &amp; Smith 4 Quadrants)</h3>
-    <p>So sánh số đĩa bán <i>Q</i><sub>m</sub> và lãi gộp đơn vị <i>CM</i><sub>m</sub> = <i>p</i><sub>m</sub> &minus; <i>c</i><sub>m</sub><sup>dish</sup> với ngưỡng trung bình toàn thực đơn <i>Q&#772;</i> và <i>CM&#772;</i>:</p>
+    <p>So sánh số đĩa bán <i>Q</i><sub>m</sub> và lãi gộp đơn vị <i>CM</i><sub>m</sub> = <i>p</i><sub>m</sub> &minus; <i>c</i><sub>m</sub><sup>dish</sup> với ngưỡng <i>Q&#772;</i> = 70% số đĩa trung bình mỗi món và <i>CM&#772;</i> = lãi bình quân gia quyền theo số đĩa, riêng món ăn và đồ uống. Khách buffet tính lãi theo giá vé:</p>
     <table>
         <thead>
             <tr>

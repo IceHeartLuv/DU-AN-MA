@@ -51,7 +51,8 @@ def run(conn):
         for r in transfers:
             if r['Status'] != 'COMPLETED':
                 raise RuntimeError(f"Phiếu {r['IST_ID']} có trạng thái lạ: {r['Status']}")
-            conn.execute("INSERT INTO tbl_ist VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'COMPLETED', ?, ?, ?, ?)",
+            conn.execute("INSERT INTO tbl_ist (ist_id, plan_date, lender_id, borrower_id, item_sku, qty, urgency, reason, status, "
+                         "created_by, created_at, closed_by, closed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'COMPLETED', ?, ?, ?, ?)",
                          (r['IST_ID'], r['Date'], r['Lender_Outlet'], r['Borrower_Outlet'], r['SKU'], float(r['Qty']), r['Urgency'].lower(),
                           r['Reason'], WHO, f"{r['Date']} {r['Time']}", WHO, f"{r['Date']} {r['Time']}"))
             move(r['Date'], r['Lender_Outlet'], r['SKU'], 'IST_XUAT', -float(r['Qty']), r['IST_ID'])

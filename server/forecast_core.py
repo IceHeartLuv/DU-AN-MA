@@ -6,7 +6,7 @@ Hai bản phải cho cùng kết quả; tests/test_forecast.py đối chiếu ch
 import json
 import math
 import os
-from datetime import date
+from datetime import date, timedelta
 
 CONFIG_DIR = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'config'))
 
@@ -23,7 +23,13 @@ def round_half_up(x, digits=0):
     return int(r) if digits == 0 else r
 
 
+def is_closed(date_str, params):
+    return any(c['from'] <= date_str <= c['to'] for c in params['closures'])
+
+
 def classify_day(date_str, params):
+    if is_closed(date_str, params):
+        return 'closed'
     d = date.fromisoformat(date_str)
     if date_str[5:] in params['holidays']:
         return 'holiday'
@@ -65,14 +71,20 @@ def forecast_pax(date_str, booked, group, params, stage='final'):
     """
     fc = params['forecast']
     day_class = classify_day(date_str, params)
-    cls = fc['classes'][day_class]
+    if day_class == 'closed':
+        return {'pax': 0, 'rawPax': 0, 'dayClass': day_class, 'servedTables': 0, 'hasBooking': booked is not None, 'capped': False,
+                'zoneC': False, 'tables': 0, 'seats': 0, 'turn': 0, 'maxTables': 0, 'maxPax': 0}
+    # Ngày có hệ số riêng: cả khách đặt lẫn khách vãng lai bằng `times` lần ngày thường.
+    times = params['holidayMultiple'].get(date_str[5:])
+    cls = fc['classes']['weekday' if times else day_class]
+    times = times or 1
     group = group or 0
     final_booked = None if booked is None else booked / fc['bookingProgress'][stage]
     cap = capacity(day_class, final_booked, group, params)
     if final_booked is None:
-        retail = cls['meanRetailTotal']
+        retail = times * cls['meanRetailTotal']
     else:
-        retail = final_booked * (1 - cls['noShow']) + expected_walk_in(final_booked, cls)
+        retail = final_booked * (1 - cls['noShow']) + times * expected_walk_in(final_booked / times, cls)
     raw = retail + group * fc['groupShowRate']
     pax = min(round_half_up(raw), cap['maxPax'])
     served = min(math.ceil(pax / params['capacity']['paxPerTable'] - 1e-9), cap['maxTables'])
@@ -84,7 +96,81 @@ def alcohol_boost(day_class, group, params):
     b = params['alcohol']['boost']
     if day_class == 'holiday':
         return b['holiday']
-    return b['largeGroup'] if (group or 0) >= b['largeGroupMin'] else b[day_class]
+    return b['largeGroup'] if (group or 0) >= b['largeGroupMin'] else b.get(day_class, 1)
+
+
+def item_plan(item, day, booking, params):
+    """Nhu cầu cả ngày và tổng hai pha rã đông. item: group, sku, rate, isInt. Khớp với outletForecast + itemPlan bên JavaScript."""
+    group = booking['groupPax'] if booking.get('groupAfternoon') is None else booking['groupAfternoon']
+    morning = forecast_pax(day, booking['bookedMorning'], booking['groupPax'], params, 'morning')
+    if booking['bookedAfternoon'] is None:
+        latest = forecast_pax(day, booking['bookedMorning'], group, params, 'morning')
+    else:
+        latest = forecast_pax(day, booking['bookedAfternoon'], group, params, 'afternoon')
+
+    def rate_for(g):
+        return item['rate'] * (alcohol_boost(latest['dayClass'], g, params) if item['sku'] in params['alcohol']['skus'] else 1)
+    d = params['defrost']
+    if item['sku'] in d['chilledSkus']:  # thịt gọi món giữ lạnh: không rã, không đệm
+        demand = round_half_up(latest['pax'] * rate_for(group), 0 if item['isInt'] else 1)
+        return {'demand': demand, 'total': demand, 'buffer': 1}
+    buffer = 1 + d['buffer'] if item['group'] in d['meatGroups'] and not item['isInt'] else 1
+    phases = split_phases(morning['pax'] * rate_for(booking['groupPax']) * buffer, latest['pax'] * rate_for(group) * buffer, item['isInt'], params)
+    return {'demand': round_half_up(latest['pax'] * rate_for(group), 0 if item['isInt'] else 1), 'total': phases['total'], 'buffer': buffer}
+
+
+def item_demand(item, day, booking, params, ahead=False):
+    """ahead: ngày chưa tới, số đặt mới có một phần nên không để thấp hơn trung bình cùng loại ngày (aheadForecast)."""
+    demand = item_plan(item, day, booking, params)['demand']
+    if ahead:
+        demand = max(demand, item_plan(item, day, {**booking, 'bookedMorning': None, 'bookedAfternoon': None}, params)['demand'])
+    return demand
+
+
+def ahead_pax(day, booking, params, ahead=False):
+    """Số khách dùng để tính nhu cầu; ahead như trong item_demand."""
+    group = booking['groupPax'] if booking.get('groupAfternoon') is None else booking['groupAfternoon']
+    stage, booked = ('morning', booking['bookedMorning']) if booking['bookedAfternoon'] is None else ('afternoon', booking['bookedAfternoon'])
+    pax = forecast_pax(day, booked, group, params, stage)['pax']
+    return max(pax, forecast_pax(day, None, group, params, 'morning')['pax']) if ahead else pax
+
+
+def edited_demand(plan, total, is_int):
+    """Nhu cầu khi bếp sửa tổng rã đông thành `total`. Khớp với kitchenRow bên JavaScript."""
+    if total >= plan['total']:
+        need = plan['demand'] + (total - plan['total']) / plan['buffer']
+    else:
+        need = min(plan['demand'], total / plan['buffer'])
+    return round_half_up(need, 0 if is_int else 1)
+
+
+def supply_plan(item, day, today, demand_on, params):
+    """Nhu cầu từ hôm nay tới hết ca trưa của ngày giao kế tiếp. Bản JavaScript: supplyPlan trong frontend/inventory.js."""
+    sc = params['schedule']
+    weekly = item['group'] in sc['weeklyGroups']
+
+    def shift(d, n):
+        return (date.fromisoformat(d) + timedelta(days=n)).isoformat()
+
+    def delivery_day(d):
+        """Ngày nghỉ không giao. Hàng tuần trúng ngày nghỉ thì giao vào ngày mở cửa đầu tiên sau đó."""
+        if is_closed(d, params):
+            return False
+        while weekly and date.fromisoformat(d).isoweekday() % 7 != sc['weeklyWeekday']:
+            d = shift(d, -1)
+            if not is_closed(d, params):
+                return False
+        return True
+    digits = 0 if item['isInt'] else 1
+    nxt, horizon, peak = shift(day, 1), today, today
+    while not delivery_day(nxt):
+        q = demand_on(nxt)
+        horizon += q
+        peak = max(peak, q)
+        nxt = shift(nxt, 1)
+    return {'delivers': delivery_day(day), 'next': nxt, 'peak': peak,
+            'lunch': round_half_up(today * sc['lunchShare'], digits),
+            'horizon': round_half_up(horizon + demand_on(nxt) * sc['lunchShare'], digits)}
 
 
 def split_phases(morning_need, latest_need, is_int, params):

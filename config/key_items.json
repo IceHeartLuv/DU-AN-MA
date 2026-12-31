@@ -1,5 +1,5 @@
 {
-  "_ghi_chu": "Giá, quy cách của 15 mặt hàng đặt Bếp Trung Tâm. 35002968: danh mục tính theo KG, can đóng 5 lít; tạm coi 1 lít = 1 kg, cần xác nhận.",
+  "_ghi_chu": "Giá, quy cách của 15 mặt hàng đặt Bếp Trung Tâm. 35002968: danh mục tính theo KG, can đóng 5 lít; tạm coi 1 lít = 1 kg, cần xác nhận. Giá lõi vai, ba chỉ heo theo data/Bang_BOM_Chi_Tiet_ALC_BF.xlsx.",
   "extraItems": [
     {
       "sku": "NVL-BO-01",
@@ -29,7 +29,7 @@
     },
     {
       "sku": "35001491",
-      "cost": 295000,
+      "cost": 290000,
       "pkg": "Túi hút chân không (5 kg)",
       "pkgSize": 5,
       "pkgUnit": "túi"
@@ -43,7 +43,7 @@
     },
     {
       "sku": "35001994",
-      "cost": 168000,
+      "cost": 140000,
       "pkg": "Túi hút chân không (5 kg)",
       "pkgSize": 5,
       "pkgUnit": "túi"

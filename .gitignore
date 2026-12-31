@@ -15,3 +15,7 @@ docs/results/*.xlsx
 
 # Bản sao lưu CSDL có tài khoản và mật khẩu băm
 data/backups/
+
+# CSDL demo, tạo lại bằng server/make_demo_db.py
+data/kbbq_demo.db
+data/kbbq_demo.db.tmp

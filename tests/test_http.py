@@ -5,6 +5,8 @@ import uuid
 
 import pytest
 
+import chain_server
+
 
 def call(port, method, path, body=None, cookie=None, headers=None):
     c = http.client.HTTPConnection('127.0.0.1', port, timeout=10)
@@ -57,6 +59,43 @@ def test_ghi_va_doc_lai(server, login):
                                           (b'[' * 5000, 400), (b' ' * 300_000, 413)])
 def test_json_hong(server, login, body, status):
     assert call(server, 'POST', '/api/op', body, login('chef'))[0] == status
+
+
+def test_nhan_vien_quay_khong_nhan_gia_von(server, login):
+    staff, manager = (call(server, 'GET', '/api/bootstrap', cookie=login(u))[1] for u in ('thit1', 'ql1'))
+    assert not any('cost' in i for i in staff['catalog']) and not {'costs', 'menu'} & set(staff['params'])
+    assert any(i['cost'] for i in manager['catalog']) and manager['params']['menu']['tickets']
+
+
+def test_nhat_ky_chi_cho_quan_ly_dung_chi_nhanh(server, login):
+    chef = login('chef')
+    for o in ('CN1', 'CN2'):
+        assert call(server, 'POST', '/api/op', op(outletId=o), chef)[0] == 200
+    get = lambda who, day='2026-12-01': call(server, 'GET', f'/api/audit?date={day}', cookie=login(who))
+    assert get('thit1')[0] == 403
+    assert call(server, 'GET', '/api/audit?date=2026-12-01')[0] == 401
+    assert get('chef', 'x')[0] == 400
+    assert [r['outlet'] for r in get('chef')[1]['rows']] == ['CN2', 'CN1']
+    rows = get('ql1')[1]['rows']
+    assert [(r['outlet'], r['user'], r['action'], r['new']) for r in rows] == [('CN1', 'chef', 'count.set', 3)]
+    assert len(get('ql1', '2026-12-02')[1]['rows']) == 1  # ghi trong ngày 02/12 cũng hiện ở ngày 02/12
+    assert get('ql1', '2026-12-03')[1]['rows'] == []
+
+
+def test_so_phien_ban_doi_khi_co_nguoi_ghi(server, login):
+    assert call(server, 'GET', '/api/version')[0] == 401
+    k, rev = login('ql2'), lambda: call(server, 'GET', '/api/version', cookie=k)[1]['rev']
+    first = rev()
+    assert first == rev() == call(server, 'GET', '/api/state?date=2026-12-01', cookie=k)[1]['rev']
+    assert call(server, 'POST', '/api/op', op(), login('chef'))[0] == 200
+    assert rev() > first
+
+
+def test_bao_khi_may_chu_chay_ban_cu(server, login, monkeypatch):
+    k = login('chef')
+    assert call(server, 'GET', '/api/bootstrap', cookie=k)[1]['stale'] is False
+    monkeypatch.setattr(chain_server, 'STARTED_WITH', 'ban khac')
+    assert call(server, 'GET', '/api/bootstrap', cookie=k)[1]['stale'] is True
 
 
 def test_nan_trong_json(server, login):
