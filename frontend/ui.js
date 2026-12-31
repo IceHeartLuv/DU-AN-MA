@@ -186,7 +186,9 @@
         $('outletSelect').innerHTML = codes.map(c => `<option value="${c}">${esc(params.outlets.find(o => o.code === c).fullName)}</option>`).join('');
         const fromUrl = { '8000': 'CK', '8001': 'CN1', '8002': 'CN2', '8003': 'CN3', '8004': 'CN4' }[location.port]
             || { '/0': 'CK', '/1': 'CN1', '/2': 'CN2', '/3': 'CN3', '/4': 'CN4' }[location.pathname.replace(/\/$/, '')];
-        $('outletSelect').value = [before, fromUrl, codes[0]].find(c => codes.includes(c));
+        const home = params.centralKitchen.users.includes(user.username) ? 'CK' : null;
+        $('outletSelect').value = [before, fromUrl, home, codes[0]].find(c => codes.includes(c));
+        if (!before && outlet() === 'CK') showTab('tab-ck-order'); // Bếp Trung Tâm làm việc ở Tab 2
         $('stationPill').textContent = station().title;
         $('stationPill').style.color = station().color;
         $('staffName').textContent = user.name;
@@ -221,6 +223,7 @@
         view = Sync.overlay(server, queue.ops());
         const code = outlet();
         const data = code === 'CK' ? null : branchData(code);
+        document.body.classList.toggle('at-ck', !data);
         renderDayNotice(data);
         renderHeader(data);
         renderKitchen(data);
@@ -341,8 +344,9 @@
         const shown = items.filter(i => (group === 'ALL' || i.group === group) && ($('chkExpiry').checked ? !!lotNote(d.state.stock[i.sku].lots) : !$('chkOnlyPrep').checked || i.type === 'Prep')
             && (!q || `${i.sku} ${i.name} ${i.note}`.toLowerCase().includes(q)));
         $('itemCountBadge').textContent = `${shown.length} mã`;
-        const old = items.map(i => Inventory.expiry(d.state.stock[i.sku].lots)), dead = old.filter(x => x.expired).length, soon = old.filter(x => x.soon).length;
-        $('expirySummary').textContent = `${dead ? `⛔ ${dead} mã có hàng quá hạn: bỏ ra và không đếm vào cuối ca, sẽ tính là thất thoát. ` : ''}${soon ? `⏳ ${soon} mã sắp hết hạn, dùng trước.` : dead ? '' : 'Không có hàng sắp hết hạn.'}`;
+        const old = items.map(i => ({ key: i.isKey, ...Inventory.expiry(d.state.stock[i.sku].lots) })), gone = old.filter(x => x.expired), dead = gone.length, soon = old.filter(x => x.soon).length;
+        const where = [gone.some(x => x.key) ? 'mã trọng yếu tính là thất thoát' : '', gone.some(x => !x.key) ? 'mã chỉ đếm nằm trong lượng đã dùng' : ''].filter(Boolean).join(', ');
+        $('expirySummary').textContent = `${dead ? `⛔ ${dead} mã có hàng quá hạn: bỏ ra và không đếm vào cuối ca (${where}). ` : ''}${soon ? `⏳ ${soon} mã sắp hết hạn, dùng trước.` : dead ? '' : 'Không có hàng sắp hết hạn.'}`;
         const edited = Object.keys(d.state.overrides).length;
         $('overrideToolbarStatus').hidden = !edited;
         $('overrideCountBadge').textContent = `✏️ ${edited} món đã chỉnh tay`;
@@ -617,7 +621,7 @@
         $('menuLossValue').textContent = !d ? '—' : loss.counted ? `−${vnd(loss.value)} (${loss.counted}/${loss.all} mã đã đếm)` : 'chưa có số đếm';
         $('menuNetProfitValue').textContent = d && loss.counted ? vnd(gross - loss.value) : '—';
         $('menuNote').textContent = `Khách buffet (${num(params.menu.tickets.reduce((a, t) => a + t.share, 0) * 100)}%) tính lãi theo giá vé; khách gọi món (${num(params.menu.alcShare * 100)}%) và đồ uống tính theo giá bán. `
-            + 'Giá vốn vé gồm thịt, xốt, kim chi, trứng, phô mai, than, cồn; chưa có rau, cơm, tráng miệng vì chưa có giá vốn. Tỷ lệ chọn gói và số món gọi là giả định.';
+            + `Giá vốn vé gồm thịt, xốt, món kèm, rau, cơm, tráng miệng, than và đồ dùng một lần. Tỷ lệ chọn gói, số món gọi và giá vốn của ${catalog.filter(i => i.costSrc === 'giả định').length} mã là giả định.`;
         $('buffetTableBody').innerHTML = tickets.map(t => `<tr><td><strong>${esc(t.name)}</strong></td><td class="text-right">${num(t.guests, 0)}</td><td class="text-right">${vnd(t.price)}</td>
             <td class="text-right">${vnd(t.cost)}</td><td class="text-right">${vnd(t.margin)}</td><td class="text-right"><strong>${vnd(t.profit)}</strong></td></tr>`).join('') || empty(6, 'Chọn một chi nhánh.');
         document.querySelectorAll('.menu-q-pill').forEach(p => p.classList.toggle('active', p.dataset.quad === quad));
@@ -749,11 +753,28 @@
     }
 
     // ---------- Xuất Excel ----------
-    function exportExcel() {
-        const d = outlet() === 'CK' ? null : branchData(outlet());
-        if (!d) return toast('Chọn một chi nhánh trước khi xuất.', true);
+    // Mỗi trang: tên, tiêu đề, dòng phụ, tên cột, các dòng.
+    function centralSheets() {
+        const items = allowedItems().filter(i => view.ck[i.sku]), sent = c => view.outlets[c].order.status === 'SENT', codes = BRANCHES.filter(c => view.outlets[c]);
+        const where = `Bếp Trung Tâm | Ngày ${view.date}`, state = ['Còn hạn', 'Sắp hết hạn', 'Quá hạn'];
+        return [
+            ['1_Ton_Kho', 'TỒN KHO BẾP TRUNG TÂM (THỊT VÀ HẢI SẢN)', `${where} | Ô trống = chưa có số liệu`,
+                ['Nhóm', 'SKU', 'Tên', 'Loại', 'ĐVT', 'Tồn đầu', 'Nhập', ...codes.map(c => `Giao ${c}`), 'Tổng giao', 'Đã bỏ', 'Còn lại', 'Chờ giao', 'Mức chuẩn', 'Cần nhập bù', 'Hạn gần nhất', 'Đơn giá', 'Giá trị tồn', 'Nguồn giá'],
+                items.map(it => { const k = view.ck[it.sku], x = Inventory.expiry(k.lots);
+                    return [it.group, it.sku, it.name, k.chilled ? 'Thịt mát' : 'Đông', it.uom, k.tracked ? k.opening : null, k.received, ...codes.map(c => k.deliveredTo[c] || null), k.delivered || null, k.discarded || null,
+                        k.tracked ? k.stock : null, k.reserved || null, k.target, k.tracked ? Forecast.round(Math.max(0, k.target - k.stock), 3) : null, x.next, it.cost, k.tracked ? Math.round(k.stock * it.cost) : null, it.costSrc]; })],
+            ['2_Don_Chi_Nhanh', 'TỔNG HỢP ĐƠN CỦA CÁC CHI NHÁNH', `${where} | Đã gửi: ${codes.filter(sent).join(', ') || 'chưa có'}`,
+                ['SKU', 'Tên', 'Quy cách', ...codes.map(c => `${c} (kiện)`), 'Tổng kiện', 'Tổng lượng', 'ĐVT', 'Đơn giá', 'Thành tiền'],
+                keyItems.filter(canItem).map(it => { const n = codes.map(c => (sent(c) && view.outlets[c].order.lines[it.sku] ? view.outlets[c].order.lines[it.sku].packages : null)), sum = n.reduce((a, x) => a + (x || 0), 0);
+                    return [it.sku, it.name, it.pkg, ...n, sum, sum * it.pkgSize, it.uom, it.cost, sum * it.pkgSize * it.cost]; })],
+            ['3_Lo_Han_Dung', 'CÁC LÔ ĐANG CÒN, LÔ CŨ TRƯỚC', where, ['SKU', 'Tên', 'ĐVT', 'Ngày nhập', 'Hạn dùng', 'Số lượng', 'Tình trạng', 'Giá trị tồn'],
+                items.flatMap(it => (view.ck[it.sku].lots || []).map(l => [it.sku, it.name, it.uom, l[0], l[1], l[2], state[l[3]], Math.round(l[2] * it.cost)]))]
+        ];
+    }
+
+    function branchSheets(d) {
         const where = `${label(d.code)} | Ngày ${view.date} | Dự báo ${d.fc.latest.pax} khách`;
-        const sheets = [
+        return [
             ['1_Du_Tru_Bep', 'BẢNG DỰ TRÙ BẾP', where, ['Nhóm', 'SKU', 'Tên', 'Loại', 'ĐVT', 'Tồn đầu', 'Quá hạn', 'Sắp hết hạn', 'Hạn gần nhất', 'Cách chuẩn bị', 'Đợt 1 (9h)', 'Đợt 2 (15h)', 'Tổng', 'Số máy tính', 'Người sửa'],
                 allowedItems().map(it => { const r = d.row(it), st = d.state.stock[it.sku], ov = d.state.overrides[it.sku], x = Inventory.expiry(st.lots);
                     return [it.group, it.sku, it.name, it.type, it.uom, st && st.hasOpening ? st.opening : null, x.expired || null, x.soon || null, x.next, r.chilled ? 'Gọi món, giữ lạnh' : params.defrost.meatGroups.includes(it.group) ? 'Buffet, rã đông' : '',
@@ -771,9 +792,13 @@
             ['6_Thuc_Don', 'PHÂN TÍCH THỰC ĐƠN (ƯỚC TÍNH, KHÔNG PHẢI SỐ BÁN)', where, ['SKU', 'Món', 'Định lượng', 'Số đĩa ước tính', 'Giá vốn', 'Giá bán', 'Lãi/đĩa', 'Tổng lãi', 'Nhóm'],
                 menu(d).map(m => [m.sku, m.name, m.unit, m.plates, m.cost, m.price, m.margin, m.profit, m.quadLabel])]])
         ];
+    }
+
+    function exportExcel() {
+        const code = outlet(), sheets = code === 'CK' ? centralSheets() : branchSheets(branchData(code));
         // Nhân viên quầy không có cột tiền.
         if (!isManager()) for (const s of sheets) {
-            const keep = s[3].map(h => !['Thành tiền', 'Giá trị lệch'].includes(h));
+            const keep = s[3].map(h => !['Thành tiền', 'Giá trị lệch', 'Đơn giá', 'Giá trị tồn', 'Nguồn giá'].includes(h));
             s[3] = s[3].filter((_, i) => keep[i]);
             s[4] = s[4].map(r => r.filter((_, i) => keep[i]));
         }
@@ -788,9 +813,19 @@
 ${sheets.map(([name, title, sub, head, rows]) => `<Worksheet ss:Name="${name}"><Table>${row([title], 't')}${row([sub], 's')}${row(head, 'h')}${rows.map(r => row(r, 'c')).join('')}</Table></Worksheet>`).join('')}</Workbook>`;
         const a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob(['\uFEFF', xml], { type: 'application/vnd.ms-excel' }));
-        a.download = `Bao_Cao_KBBQ_${d.code}_${view.date}.xls`;
+        a.download = `Bao_Cao_KBBQ_${code}_${view.date}.xls`;
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    }
+
+    // Phần đầu phiếu in: chi nhánh, ngày, số khách dự báo, người in.
+    function fillPrintHead() {
+        if (!view) return;
+        const code = outlet(), p = code === 'CK' ? null : branchData(code).fc.latest, tab = document.querySelector('.tab-btn.active span:nth-child(2)').textContent.replace(/^\d+\. /, '');
+        const now = new Date(), two = n => String(n).padStart(2, '0');
+        $('printHead').innerHTML = `<strong>${esc($('restaurantName').textContent.trim())} · ${esc(tab)}</strong>
+            <div>Chi nhánh: <b>${esc(params.outlets.find(o => o.code === code).fullName)}</b> · Ngày: <b>${dayMonth(view.date)}/${view.date.slice(0, 4)}</b>${p ? ` · Dự báo: <b>${p.pax} khách</b> (${p.servedTables} lượt bàn)` : ''}</div>
+            <div>Người in: ${esc(user.name)} (${esc(user.username)}) · In lúc ${two(now.getHours())}:${two(now.getMinutes())} ngày ${two(now.getDate())}/${two(now.getMonth() + 1)}/${now.getFullYear()}</div>`;
     }
 
     // ---------- Gắn sự kiện ----------
@@ -832,6 +867,8 @@ ${sheets.map(([name, title, sub, head, rows]) => `<Worksheet ss:Name="${name}"><
         $('btnNextDay').addEventListener('click', () => { showTab('tab-ck-order'); changeDate(Inventory.addDays(view.date, 1)); });
         $('fileSales').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) importSales(f); });
         $('btnPrintSheet').addEventListener('click', () => window.print());
+        window.addEventListener('beforeprint', fillPrintHead);
+        $('btnTogglePax').addEventListener('click', e => e.currentTarget.setAttribute('aria-expanded', document.body.classList.toggle('show-pax')));
         $('btnExportExcel').addEventListener('click', exportExcel);
 
         const main = document.querySelector('main');

@@ -182,7 +182,7 @@
     <div class="title-block">
         <h1>BỘ 14 CÂU HỎI &amp; HƯỚNG DẪN TRẢ LỜI BẢO VỆ ĐỒ ÁN (ĐIỂM XUẤT SẮC)</h1>
         <p><strong>Đề tài:</strong> Hệ Thống Hoạch Định Nguồn Lực, Dự Trù Nguyên Vật Liệu Thông Minh &amp; Quản Trị Kho Bếp Chuỗi Nhà Hàng K-BBQ</p>
-        <p><strong>Cập nhật 31/12/2026:</strong> 167 mã hàng / 6 khu vực • 19 bảng SQLite • đăng nhập ở máy chủ • 5 tab liên thông • mọi số vận hành là dữ liệu mô phỏng</p>
+        <p><strong>Cập nhật 31/12/2026:</strong> 167 mã hàng / 6 khu vực • 19 bảng SQLite • đăng nhập ở máy chủ • 6 tab liên thông • mọi số vận hành là dữ liệu mô phỏng</p>
     </div>
 
     <!-- 5 CON SỐ VÀNG -->
@@ -190,7 +190,7 @@
         <h3>5 CON SỐ "VÀNG" CẦN THUỘC LÒNG TRƯỚC KHI LÊN BẢO VỆ</h3>
         <ul>
                 <li><strong>Quy mô:</strong> 1 Bếp Trung Tâm + 4 chi nhánh; mỗi quán 24 bàn / 118 ghế (Khu A 40, Khu B 48, Khu C 30 ghế, mở khi T7/CN, lễ, đoàn từ 20 hoặc đặt lẻ từ 50).</li>
-                <li><strong>Phần mềm:</strong> 167 mã hàng, 6 khu vực / 7 trạm, 19 bảng SQLite, 6 cổng, 5 tab, xuất Excel 5 trang.</li>
+                <li><strong>Phần mềm:</strong> 167 mã hàng, 6 khu vực / 7 trạm, 19 bảng SQLite, 6 cổng, 6 tab, xuất Excel (chi nhánh 6 trang, Bếp Trung Tâm 3 trang).</li>
                 <li><strong>Rã đông:</strong> thịt dư giảm <strong>75,2%</strong> (1.009,4 → 250,5 kg) so với rã cố định mức cao P95, 0 lượt thiếu trên 48 ngày-chi nhánh. Backtest trên dữ liệu <strong>mô phỏng</strong> 17–31/12/2026, không tính lễ.</li>
                 <li><strong>Dự báo khách:</strong> sai số trung bình 4,9% lúc sáng, 4,7% lúc 15h (cùng giai đoạn trên). Công thức cũ lệch +15,1% cuối tuần, +35,7% ngày lễ.</li>
                 <li><strong>Tham số từ dữ liệu:</strong> 3,6 khách/lượt bàn, 0,48 kg thịt/khách, than 0,125 kg/khách.</li>
@@ -244,10 +244,10 @@
     </div>
 
     <div class="qa-card new-q">
-        <div class="qa-q"><span class="q-badge">CÂU 5</span> Tại sao phải tách 2 nhóm Driver (đầu khách &amp; lượt bàn)? Các con số 3.6 khách/bàn và 0.48 kg thịt lấy từ đâu?</div>
+        <div class="qa-q"><span class="q-badge">CÂU 5</span> Than, cồn gắn với bàn, sao em tính theo đầu khách? Các con số 3.6 khách/bàn và 0.48 kg thịt lấy từ đâu?</div>
         <div class="qa-intent"><strong>Ý đồ GV:</strong> Kiểm tra xem sinh viên có kiểm chứng tham số bằng dữ liệu thực tế không.</div>
         <div class="qa-ans">
-            Thịt, kim chi, đồ uống tiêu hao theo số khách; than, cồn, vỉ nướng gắn với số lượt bàn. Đối chiếu bộ mô phỏng 30 ngày tháng 9: 4,2 khách/bàn cao hơn dữ liệu (3,58) 17,3%; 0,56 kg thịt cao hơn (0,478) 17,2%; than 0,18 cao hơn (0,126) 43,3%. Vì vậy tham số được đổi thành 3,6; 0,48; 0,125. Tổng định mức thịt trong danh mục là 0,448 kg/khách, thấp hơn 0,48 của dữ liệu; phần chênh được giữ nguyên và nêu rõ, không tự chỉnh cho khớp.
+            Thịt, kim chi, đồ uống tiêu hao theo số khách. Than, cồn đúng là gắn với lượt bàn (0,45 kg; 1,5 cốc), nhưng app chia cho 3,6 khách/lượt bàn thành 0,125 kg và 0,42 cốc mỗi khách để mọi mã dùng chung một công thức và hiệu chỉnh được ở Tab 5. Ngày nhiều bàn 2 người thì cần nhiều hơn mức này; phần dự trữ 100% nhu cầu một ngày bù cho sai lệch đó. Chỉ lượt thay vỉ tính theo lượt bàn. Đối chiếu bộ mô phỏng 30 ngày tháng 9: 4,2 khách/bàn cao hơn dữ liệu (3,58) 17,3%; 0,56 kg thịt cao hơn (0,478) 17,2%; than 0,18 cao hơn (0,126) 43,3%. Vì vậy tham số được đổi thành 3,6; 0,48; 0,125. Tổng định mức thịt trong danh mục là 0,448 kg/khách, thấp hơn 0,48 của dữ liệu; phần chênh được giữ nguyên và nêu rõ, không tự chỉnh cho khớp.
         </div>
         <div class="qa-code">Code: analytics_engine/benchmark_parameters.py | Biểu đồ: docs/figures/fig6_parameter_benchmark.png</div>
     </div>
@@ -285,7 +285,7 @@
         <div class="qa-q"><span class="q-badge">CÂU 8</span> Hệ thống kiểm soát thất thoát kho (Loss Prevention) cuối ngày 22h30 ở Tab 4 hoạt động ra sao?</div>
         <div class="qa-intent"><strong>Ý đồ GV:</strong> Kiểm tra phương trình kế toán kho và liên thông giữa các phân hệ.</div>
         <div class="qa-ans">
-            <code>Tồn sổ = Tồn đầu + Nhập CK + Mượn &minus; Cho mượn &minus; Lượng dùng thật</code>, so với số đếm 22h30 để ra chênh lệch và giá trị tiền. Lệch âm có thể do thất thoát hoặc quên bấm bill; lệch dương có thể do cắt non hoặc ghi thiếu. Hệ thống chỉ nêu dấu hiệu, quản lý phải kiểm tra. Chưa có số bán thì để trống. Khóa sổ chuyển số đếm thành tồn đầu ngày mai đúng một lần; mở khóa cần quyền quản lý và lý do.
+            <code>Tồn sổ = Tồn đầu + Nhập CK + Mượn &minus; Cho mượn &minus; Lượng dùng thật</code>, so với số đếm 22h30 để ra chênh lệch và giá trị tiền. Hàng hỏng tính là thất thoát, nằm trong chênh lệch này. Lệch âm có thể do thất thoát hoặc quên bấm bill; lệch dương có thể do cắt non hoặc ghi thiếu. Hệ thống chỉ nêu dấu hiệu, quản lý phải kiểm tra. Chưa có số bán thì để trống. Muốn khóa phải đếm đủ 167 mã. Khóa sổ chuyển số đếm thành tồn đầu ngày mai đúng một lần; mở khóa cần quyền quản lý và lý do.
         </div>
         <div class="qa-code">Code: frontend/inventory.js (eodRow), server/service.py (eod.lock, eod.unlock)</div>
     </div>
@@ -303,7 +303,7 @@
         <div class="qa-code">Code: analytics_engine/generate_december_2026_dataset.py, generate_kbbq_analytics.py</div>
     </div>
 
-    <h2>PHẦN 3: KIẾN TRÚC CSDL SQLITE 17 BẢNG, ĐỒNG BỘ ĐA CỔNG &amp; THỰC TIỄN</h2>
+    <h2>PHẦN 3: KIẾN TRÚC CSDL SQLITE 19 BẢNG, ĐỒNG BỘ ĐA CỔNG &amp; THỰC TIỄN</h2>
 
     <div class="qa-card new-q">
         <div class="qa-q"><span class="q-badge">CÂU 10</span> Nhiều chi nhánh cùng ghi vào một file SQLite thì xử lý thế nào?</div>
@@ -320,10 +320,10 @@
         <div class="qa-ans">
             <ul>
                 <li>Thao tác được giữ trong hàng đợi của trình duyệt. Có mạng lại thì gửi hết hàng đợi trước, rồi mới tải dữ liệu về, nên bản sửa không bị mất.</li>
-                <li>Thao tác ghi gửi ngay. Dữ liệu của máy khác tải về mỗi 5 phút, khi mở lại tab, hoặc khi bấm nút đồng bộ. Nếu còn thao tác chờ thì thử lại mỗi 15 giây.</li>
+                <li>Thao tác ghi gửi ngay. Mỗi 5 giây trình duyệt hỏi máy chủ có gì mới không, có thì tải về, nên số của máy khác hiện sau khoảng 5 giây. Nếu còn thao tác chờ thì thử lại mỗi 15 giây.</li>
             </ul>
         </div>
-        <div class="qa-code">Code: frontend/sync.js, frontend/ui.js; config/params.json (syncIntervalMinutes)</div>
+        <div class="qa-code">Code: frontend/sync.js, frontend/ui.js; config/params.json (newsSeconds)</div>
     </div>
 
     <div class="qa-card new-q">
@@ -348,13 +348,14 @@
         <div class="qa-intent"><strong>Ý đồ GV:</strong> Đánh giá tư duy kỹ sư thực tế, khả năng tự phản biện và tầm nhìn mở rộng (Scalability).</div>
         <div class="qa-ans">
             <ul>
-                <li><strong>Hạn chế hiện tại:</strong> dữ liệu là mô phỏng; chưa nối máy POS; phiếu vay mượn chưa có bước bên cho mượn duyệt; mức dự trữ than, cồn thạch và các ngưỡng dễ hết, upsale là giả định; kết nối HTTP chỉ phù hợp mạng nội bộ tin cậy.</li>
-                <li><strong>Khi lên 50 chi nhánh:</strong> SQLite chỉ có một luồng ghi và mọi nơi phụ thuộc một máy chủ. Cần chuyển sang PostgreSQL, HTTPS, sao lưu tự động và nhiều máy chủ. Sổ giao dịch kho và nhật ký giữ nguyên cách thiết kế.</li>
+                <li><strong>Hạn chế hiện tại:</strong> dữ liệu là mô phỏng; chưa nối máy POS; 98 trong 167 mã đang dùng giá vốn giả định; 152 mã không có số bán nên chưa tách được hàng hỏng khỏi hàng đã dùng; bản sao lưu nằm cùng ổ đĩa với CSDL; mức dự trữ than, cồn thạch và các ngưỡng dễ hết, upsale là giả định; kết nối HTTP chỉ phù hợp mạng nội bộ tin cậy.</li>
+                <li><strong>Khi lên 50 chi nhánh:</strong> SQLite chỉ có một luồng ghi và mọi nơi phụ thuộc một máy chủ. Cần chuyển sang PostgreSQL, HTTPS, sao lưu sang máy khác và nhiều máy chủ. Sổ giao dịch kho và nhật ký giữ nguyên cách thiết kế.</li>
             </ul>
         </div>
     </div>
 
     <h2>PHẦN 4: KỊCH BẢN DEMO LIVE 3 PHÚT &amp; BẢN ĐỒ MỞ NHANH CODE</h2>
+    <p>Dùng bản demo: chạy <code>CHAY_BAN_DEMO.bat</code>, đăng nhập <code>admin</code> từ trước. App mở ở Bếp Trung Tâm; chọn chi nhánh CN1. Sau mỗi lần tập, tắt bản demo rồi chạy <code>python server/make_demo_db.py</code> để dữ liệu về như ban đầu.</p>
     <table>
         <thead>
             <tr>
@@ -367,22 +368,22 @@
             <tr>
                 <td style="text-align:center;"><strong>0:00 – 0:30</strong></td>
                 <td>Header &amp; Zoning 24 bàn</td>
-                <td>Đăng nhập, gõ <code>60</code> vào khách đoàn &rarr; Khu C chuyển sang mở, trần khách và lượng thịt đổi theo.</td>
+                <td>Chọn CN1, ngày 04/01/2027 (Thứ Hai). Gõ <code>60</code> vào khách đoàn lúc 9h &rarr; Khu C từ đóng sang mở, trần khách từ 111 lên 190, lượng thịt tăng theo.</td>
             </tr>
             <tr>
                 <td style="text-align:center;"><strong>0:30 – 1:00</strong></td>
                 <td>Tab 1: hai pha</td>
-                <td>Nhập khách đặt sáng rồi 15h &rarr; pha 1 giữ nguyên, pha 2 tính lại. Sửa tay một món &rarr; ô được đánh dấu, có tên người sửa.</td>
+                <td>Vẫn ngày đó, nhập khách đặt lẻ lúc 15h là <code>45</code> &rarr; pha 1 giữ nguyên, pha 2 tính lại. Sửa tay một món &rarr; ô được đánh dấu, có tên người sửa.</td>
             </tr>
             <tr>
                 <td style="text-align:center;"><strong>1:00 – 1:50</strong></td>
                 <td>Tab 2 &rarr; Tab 3 &rarr; Tab 4</td>
-                <td>Gửi đơn, nhập lượng nhận; lập phiếu mượn, bên kia nhận hàng &rarr; Tab 4 cộng/trừ đúng. Nhập lượng dùng, số đếm rồi khóa sổ &rarr; sang ngày sau, tồn đầu bằng số đếm.</td>
+                <td>Về ngày 31/12/2026. Tab 2: gửi đơn. Tab 3: lập phiếu mượn, duyệt cho cả hai bên &rarr; Tab 4 của hai chi nhánh cộng/trừ cùng lúc. Mở Tab 4 ngày 30/12 đã khóa sổ, so số đếm với tồn đầu ngày 31/12. Không khóa sổ tại chỗ vì phải đếm đủ 167 mã.</td>
             </tr>
             <tr>
                 <td style="text-align:center;"><strong>1:50 – 3:00</strong></td>
-                <td>Tab 5 &amp; Xuất Excel 5 Sheets</td>
-                <td>Xem số mẫu và định mức đề xuất, lọc thẻ <code>STAR</code>, xuất Excel 5 trang. Mở <code>docs/results</code> để chỉ kết quả backtest.</td>
+                <td>Tab 5, Tab 6 &amp; xuất Excel</td>
+                <td>Xem số mẫu và định mức đề xuất, lọc thẻ <code>STAR</code>, xuất Excel 6 trang. Về lại ngày 31/12, mở Tab 6 để thấy các thao tác vừa làm. Mở <code>docs/results</code> để chỉ kết quả backtest.</td>
             </tr>
         </tbody>
     </table>

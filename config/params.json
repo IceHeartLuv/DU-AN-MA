@@ -249,7 +249,7 @@
     }
   },
   "shelfLife": {
-    "_ghi_chu": "Đã duyệt ngày 31/12/2026; file gốc không có hạn dùng nên đây là số tự đặt. Số ngày dùng được kể từ ngày nhập, tính cho hàng còn nguyên túi; dùng được hết ngày cuối. skus: ngoại lệ theo mã. Nhóm không có tên ở đây (than, CCDC, bao bì, hóa chất) thì không theo dõi hạn. warnShare: báo sắp hết hạn khi còn từ tỷ lệ này của hạn dùng trở xuống, ít nhất 1 ngày.",
+    "_ghi_chu": "Đã duyệt ngày 31/12/2026; hạn cốt lẩu kim chi (14 ngày), xốt Bulgogi (21 ngày, như xốt Galbi) và xốt Gochujang (30 ngày) lấy từ sheet Cong_Thuc_Sot_Kho_Tong trong data/Bang_BOM_Chi_Tiet_ALC_BF.xlsx, còn lại là số tự đặt. Số ngày dùng được kể từ ngày nhập, tính cho hàng còn nguyên túi; dùng được hết ngày cuối. skus: ngoại lệ theo mã. Nhóm không có tên ở đây (than, CCDC, bao bì, hóa chất) thì không theo dõi hạn. warnShare: báo sắp hết hạn khi còn từ tỷ lệ này của hạn dùng trở xuống, ít nhất 1 ngày.",
     "warnShare": 0.1,
     "chilledMeat": 7,
     "groups": {
@@ -271,12 +271,13 @@
       "10000732": 14, "16000094": 14, "10000232": 14, "10000249": 14, "10000438": 365,
       "10009804": 60, "10007262": 180, "10003847": 180, "35003030": 2, "35003031": 2, "35003032": 2,
       "10001236": 21, "10001246": 7, "35002873": 5, "10000124": 180, "10000099": 180, "10005030": 365, "10000670": 180,
-      "35002372": 30, "35000023": 30, "35001727": 30, "35001719": 30, "35000042": 30, "35000051": 30,
+      "35002372": 14, "35002968": 21, "35000023": 30, "35001727": 30, "35001719": 30, "35000042": 30, "35000051": 30,
       "35000053": 3, "10000237": 10, "10000239": 10, "10008923": 180, "10006314": 180, "10011842": 180
     }
   },
   "centralKitchen": {
-    "_ghi_chu": "Kho Bếp Trung Tâm theo dõi các nhóm thịt và hải sản (defrost.meatGroups). Mức chuẩn do chủ quán chốt: thịt mát = 120% nhu cầu 3 ngày, thịt đông = 150% nhu cầu 7 ngày, cộng cả chuỗi. Thịt mát gồm defrost.chilledSkus và freshSkus (heo tươi theo tên trong danh mục).",
+    "_ghi_chu": "Kho Bếp Trung Tâm theo dõi các nhóm thịt và hải sản (defrost.meatGroups). Mức chuẩn do chủ quán chốt: thịt mát = 120% nhu cầu 3 ngày, thịt đông = 150% nhu cầu 7 ngày, cộng cả chuỗi. Thịt mát gồm defrost.chilledSkus và freshSkus (heo tươi theo tên trong danh mục). users: tài khoản của Bếp Trung Tâm, đăng nhập là vào thẳng kho này; quyền không đổi.",
+    "users": ["admin"],
     "freshSkus": ["10005670", "10005856"],
     "chilled": { "days": 3, "ratio": 1.2 },
     "frozen": { "days": 7, "ratio": 1.5 }

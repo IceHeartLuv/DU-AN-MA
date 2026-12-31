@@ -225,10 +225,18 @@ test('thoát ký tự và đọc số nhập', () => {
 
 test('thực đơn: khách buffet tính theo giá vé, ngưỡng phổ biến 70% và lãi bình quân gia quyền', () => {
     const cost = Object.fromEntries(require('../config/key_items.json').keyItems.map(k => [k.sku, k.cost]));
+    const extra = require('../config/item_costs.json').items;
+    for (const [sku, v] of Object.entries(extra)) cost[sku] = v[0];
     const catalog = Object.entries(cost).map(([sku, c]) => ({ sku, cost: c, isKey: true, group: 'x', rate: sku === 'DU-13' ? 0.65 : 0.01, isInt: ['10001236', 'DU-13', 'DU-17'].includes(sku) }));
     const rows = Inventory.menuRows(400, catalog, params.menu, i => i.rate * 400), food = rows.filter(r => !r.drink);
     const galbi = rows.find(r => r.sku === '35001769');
     assert.deepEqual([galbi.plates, galbi.cost], [35, Math.round(150 / 1000 / 0.93 * 320000 + 2275)]);  // 100 khách gọi món x 0.35
+    // Canh kim chi: 200 g kim chi + nửa hộp đậu hũ + 50 g thịt heo + 100 g cốt lẩu.
+    assert.equal(rows.find(r => r.sku === '10009804').cost, Math.round(0.2 * cost['10009804'] + 0.5 * cost['10001246'] + 0.05 * cost['10001197'] + 0.1 * cost['35002372']));
+    // Vé buffet trừ mọi mã khách dùng kèm; không trừ lại thịt, xốt ướp và đồ uống bán riêng.
+    const side = [['RAU-CỦ-NẤM', 0.1, 20000], ['TINH BỘT & MÓN NÓNG', 0.5, 1000], ['ĐỒ UỐNG LON & CHAI', 1, 9999], ['SỐT TẨM ƯỚP THỊT', 1, 9999], [params.defrost.meatGroups[0], 1, 9999]]
+        .map(([group, rate, c]) => ({ group, rate, cost: c }));
+    assert.equal(Inventory.buffetRows(400, side, params.menu, params)[0].cost, Math.round(4.8 * params.menu.tickets[0].plateCost + 2500));
     assert.equal(rows.find(r => r.sku === 'DU-13').plates, 260);  // mọi khách
     const n = food.reduce((a, r) => a + r.plates, 0), avg = food.reduce((a, r) => a + r.profit, 0) / n;
     for (const r of food) assert.equal(r.quad, r.plates / n >= 0.7 / food.length ? (r.margin >= avg ? 'STAR' : 'PLOWHORSE') : (r.margin >= avg ? 'PUZZLE' : 'DOG'));
@@ -246,6 +254,7 @@ test('nhân viên không có giá vốn thì cột tiền để trống, không 
 
 test('ngày lễ: số bia ở thực đơn bằng dự trù ở Tab 1', () => {
     const cost = Object.fromEntries(require('../config/key_items.json').keyItems.map(k => [k.sku, k.cost]));
+    for (const [sku, v] of Object.entries(require('../config/item_costs.json').items)) cost[sku] = v[0];
     const catalog = Object.entries(cost).map(([sku, c]) => ({ sku, cost: c, rate: 0.65, isInt: sku.startsWith('DU'), group: 'x' }));
     const fc = Inventory.outletForecast('2026-12-31', { bookedMorning: 36, bookedAfternoon: null, groupPax: 0 }, params);
     const qty = it => Inventory.kitchenRow(it, fc, null, params).total;

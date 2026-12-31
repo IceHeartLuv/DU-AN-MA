@@ -42,6 +42,8 @@
                 </div>
             </div>
 
+            <button type="button" class="btn-secondary btn-toggle-pax" id="btnTogglePax" aria-expanded="false">👥 Số khách</button>
+
             <div class="control-group">
                 <label for="bookedMorning">Đặt Lẻ Lúc 9h:</label>
                 <div class="pax-input-wrap">
@@ -97,6 +99,7 @@
 
     <!-- MAIN CONTAINER -->
     <div id="appAlert" class="app-alert" role="alert" hidden></div>
+    <div id="printHead" class="print-head"></div>
     <main class="main-layout">
         <div id="dayNotice" class="day-notice" role="status" hidden></div>
         <!-- ZONING STATUS BAR (24 BÀN: KHU A, B, C) -->
@@ -160,7 +163,7 @@
             <div class="kpi-card kpi-drink">
                 <div class="kpi-icon-wrap">🍺</div>
                 <div class="kpi-content">
-                    <span class="kpi-label">BIA, SOJU & RAU TƯƠI</span>
+                    <span class="kpi-label">BIA, SOJU, KIM CHI & TRỨNG</span>
                     <div class="kpi-main-stat"><span class="kpi-val" id="kpiBeer">—</span><span class="kpi-sub">lon Tiger</span></div>
                     <div class="kpi-tag-box"><span class="stat-pill" id="kpiSoju"></span><span class="stat-pill" id="kpiKimchi"></span><span class="stat-pill" id="kpiEggs"></span></div>
                 </div>
@@ -205,7 +208,7 @@
                 <button id="btnPrintSheet" class="btn-secondary" title="In phiếu A4 cho Bếp trưởng & Thủ kho">
                     <span>🖨️ In Phiếu Bếp</span>
                 </button>
-                <button id="btnExportExcel" class="btn-secondary" title="Xuất toàn bộ dữ liệu ra Excel">
+                <button id="btnExportExcel" class="btn-secondary" title="Xuất số liệu của chi nhánh hoặc Bếp Trung Tâm đang chọn ra Excel">
                     <span>📥 Xuất Excel</span>
                 </button>
             </div>

@@ -865,6 +865,7 @@ def test_chi_nhanh_nhan_bao_nhieu_bep_trung_tam_tru_bay_nhieu(api, monkeypatch):
     k = lambda: service.central_state(api.conn, '2026-12-03', PARAMS)[DUOI]
     api('ql1', 'receipt.set', date='2026-12-03', sku=DUOI, qty=12)
     assert (k()['stock'], k()['delivered']) == (4, 12)
+    assert k()['deliveredTo'] == {'CN1': 12}
     assert 'sẽ âm' in api.fails(409, 'chef', 'ck.receive', date='2026-12-03', sku=DUOI, qty=0)['error']  # đã giao thì không rút số nhập được
     assert lots_of(api, '2026-12-03', sku=DUOI) == {D1: 10, '2026-12-03': 2}  # hạn tính từ ngày Bếp Trung Tâm nhập
     api('ql1', 'receipt.set', date='2026-12-03', sku=DUOI, qty=3, baseVersion=1)

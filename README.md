@@ -2,7 +2,7 @@
 
 Ứng dụng web cho chuỗi buffet nướng gồm 1 Bếp Trung Tâm và 4 chi nhánh: dự báo khách, lịch rã đông hai pha, đặt và nhận hàng, vay mượn giữa chi nhánh, kiểm kê cuối ngày.
 
-> Danh mục, giá vốn, giá bán đồ uống và công thức món (các file Excel `Danh_Muc_*`, `BOM_*`, `Bang_BOM_*` trong `data/`) là dữ liệu nhóm cung cấp. Số khách, số bán, tồn kho, kiểm kê tháng 9 và tháng 12/2026 là **dữ liệu mô phỏng**. Kết quả phân tích dùng để so sánh các cách làm, không chứng minh hiệu quả ở nhà hàng thật.
+> Danh mục, giá bán đồ uống và công thức món (các file Excel `Danh_Muc_*`, `BOM_*`, `Bang_BOM_*` trong `data/`) là dữ liệu nhóm cung cấp. Giá vốn của 69 mã lấy từ các file đó, 98 mã còn lại là giá giả định. Số khách, số bán, tồn kho, kiểm kê tháng 9 và tháng 12/2026 là **dữ liệu mô phỏng**. Kết quả phân tích dùng để so sánh các cách làm, không chứng minh hiệu quả ở nhà hàng thật.
 
 ## Cài đặt
 
@@ -111,8 +111,8 @@ Không chạy `generate_december_2026_dataset.py --ghi-de`: lệnh này ghi đè
 - Kiểm kê cuối ngày phải đếm đủ 167 mã mới khóa sổ được. 15 mã trọng yếu so số đếm với số bán nên ra được thất thoát. 152 mã còn lại chưa có số bán: máy lấy tồn đầu + nhận − số đếm làm lượng đã dùng, nên hàng hỏng của các mã này nằm lẫn trong lượng dùng.
 - Tab 5 trừ thất thoát (phần đếm thiếu × giá vốn, chỉ 15 mã trọng yếu) vào lãi gộp ước tính. Phần đếm dư không bù trừ.
 - Mỗi lần khóa sổ, máy chủ sao lưu cả CSDL vào thư mục `backups` cạnh file CSDL, tên có `_kiem_ke_`. Bản quá 24 giờ bị xóa, bản mới nhất luôn được giữ. Khôi phục: tắt máy chủ, chép bản sao lưu đè lên `data/kbbq_erp.db`, chạy lại. Bản sao lưu nằm cùng ổ đĩa nên không cứu được khi hỏng ổ.
-- Hạn dùng theo lô nhập, xuất lô cũ trước. Số ngày dùng được ở `shelfLife` trong `config/params.json` là số tự đặt, đã duyệt ngày 31/12/2026 (file gốc không có hạn dùng). Hạn tính cho hàng còn nguyên túi; app chưa theo dõi hạn ngắn hơn của thịt đã rã đông. App giả định bếp luôn lấy lô cũ trước, không quét mã từng túi.
-- Hàng quá hạn không tính vào lượng rã đông, đặt hàng và cho mượn. Bỏ ra và không đếm vào cuối ca thì phần đó thành thất thoát.
+- Hạn dùng theo lô nhập, xuất lô cũ trước. Số ngày dùng được ở `shelfLife` trong `config/params.json` đã duyệt ngày 31/12/2026: cốt lẩu kim chi 14 ngày, xốt Bulgogi 21 ngày, xốt Gochujang 30 ngày lấy từ file BOM gốc, còn lại là số tự đặt. Hạn tính cho hàng còn nguyên túi; app chưa theo dõi hạn ngắn hơn của thịt đã rã đông. App giả định bếp luôn lấy lô cũ trước, không quét mã từng túi.
+- Hàng quá hạn không tính vào lượng rã đông, đặt hàng và cho mượn. Bỏ ra và không đếm vào cuối ca thì ở 15 mã trọng yếu phần đó thành thất thoát, ở 152 mã chỉ đếm thì nằm trong lượng đã dùng.
 - Kho Bếp Trung Tâm (Tab 2, chọn Bếp Trung Tâm) theo dõi 38 mã thịt và hải sản. Mức chuẩn: thịt mát 120% nhu cầu 3 ngày, thịt đông 150% nhu cầu 7 ngày (`centralKitchen`). Nút "Nhập bù về mức chuẩn" tạo số mô phỏng, bấm mỗi ngày một lần. Chưa nhập tồn thì đơn của chi nhánh không bị giới hạn. Rau, kim chi, trứng, bia, than chưa theo dõi ở kho này.
 - Nhân viên quầy không thấy giá vốn, giá trị đơn, giá trị lệch và lãi; máy chủ không gửi các số này cho họ.
 - Danh sách thịt gọi món (7 mã) lấy theo tên trong danh mục ("thịt lạnh", "ALC"), chỉnh ở `defrost.chilledSkus` trong `config/params.json`.
@@ -120,7 +120,8 @@ Không chạy `generate_december_2026_dataset.py --ghi-de`: lệnh này ghi đè
 - Danh sách nhóm hàng khô là giả định; danh sách này và ngày giao chỉnh ở `schedule` trong `config/params.json`.
 - Chỉ than và cồn thạch có dự trữ (thêm 100% nhu cầu ngày đông nhất trong kỳ). Máy chủ chặn đơn đặt thiếu và phiếu cho mượn làm thiếu hai mặt hàng này. Bia Tiger Bạc và Soju được nhập thêm 20% nhu cầu cả kỳ vào Thứ Hai (`weeklyExtra`), mức nhỏ nhất không hết hàng khi thử trên tháng 12 mô phỏng. Hàng khác có thể hết khi khách đông hơn dự báo; Tab 2 báo món dễ hết và món cần upsale. Các ngưỡng nằm ở `stockPolicy` trong `config/params.json` và là giả định.
 - Giá lõi vai, ba chỉ heo, ba chỉ bò, dẻ sườn, gù, má heo lấy theo `Bang_BOM_Chi_Tiet_ALC_BF.xlsx`. Giá bạch tuộc (195,000 đ/kg, file ghi 160,000 cho bạch tuộc mini), kim chi, canh kim chi, trứng, phô mai không có trong file gốc nên vẫn là giả định; chi phí thiếu hàng cũng vậy.
-- Lãi buffet ở Tab 5 tính theo giá vé 299,000 đ và 399,000 đ, tỷ lệ chọn gói 45% / 30% / 25% gọi món lấy từ bộ mô phỏng tháng 9. Chưa trừ rau, cơm, tráng miệng vì chưa có giá vốn.
+- Lãi buffet ở Tab 5 tính theo giá vé 299,000 đ và 399,000 đ, tỷ lệ chọn gói 45% / 30% / 25% gọi món lấy từ bộ mô phỏng tháng 9. Giá vốn vé gồm thịt, xốt và mọi món kèm theo định mức; đồ uống lon chai bán riêng. Món gọi lẻ chưa trừ phần panchan đi kèm.
+- Giá vốn: 15 mã trọng yếu ở `config/key_items.json`, 152 mã còn lại ở `config/item_costs.json`, mỗi mã ghi rõ nguồn. 69 mã lấy từ file Excel trong `data/`, 98 mã là giả định, cần thay bằng báo giá thật. Sửa file rồi khởi động lại máy chủ.
 - Hệ số ngày lễ chỉ học từ 3 ngày. Riêng Tết Dương lịch (01/01) tính bằng 2 lần ngày thường (`holidayMultiple`). Tết Nguyên Đán đóng cửa theo `closures`: 05–09/02/2027 và 25–29/01/2028; số ngày nghỉ là giả định, sửa trong `config/params.json`. Năm 2029 trở đi phải thêm tay.
 
 Tài liệu khác: [docs/README.md](docs/README.md).

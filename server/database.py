@@ -116,7 +116,7 @@ CREATE INDEX IF NOT EXISTS ix_audit_day ON tbl_audit_log (plan_date);
 CREATE INDEX IF NOT EXISTS ix_audit_at ON tbl_audit_log (at);
 """.replace('{now}', NOW_SQL)
 
-ITEM_COLUMNS = {'base_rate': 'REAL', 'cost': 'REAL', 'pkg': 'TEXT', 'pkg_size': 'REAL', 'pkg_unit': 'TEXT',
+ITEM_COLUMNS = {'base_rate': 'REAL', 'cost': 'REAL', 'pkg': 'TEXT', 'pkg_size': 'REAL', 'pkg_unit': 'TEXT', 'cost_src': 'TEXT',
                 'is_key': 'INTEGER NOT NULL DEFAULT 0', 'is_int': 'INTEGER NOT NULL DEFAULT 0', 'sort_order': 'INTEGER'}
 LEGACY = ('tbl_daily_forecast', 'tbl_forecast_details', 'tbl_ck_orders', 'tbl_ist_transfers', 'tbl_eod_audits',
           'tbl_bom_calibrations')
@@ -208,11 +208,11 @@ def _seed(conn):
                      (str(r['sku']), r['name'], r['group'], r['type'], r['uom'], rate, r.get('substitute') or '', r.get('note') or ''))
         conn.execute('UPDATE tbl_items SET base_rate = COALESCE(base_rate, ?), is_int = ?, sort_order = ? WHERE item_sku = ?',
                      (rate, int(r['uom'].upper() in INTEGER_UOMS), i, str(r['sku'])))
-    for k in key_cfg['keyItems']:
-        done = conn.execute('UPDATE tbl_items SET is_key = 1, cost = ?, pkg = ?, pkg_size = ?, pkg_unit = ? WHERE item_sku = ?',
-                            (k['cost'], k['pkg'], k['pkgSize'], k['pkgUnit'], k['sku'])).rowcount
-        if done != 1:
-            raise RuntimeError(f"Mặt hàng {k['sku']} trong config/key_items.json không có trong danh mục")
+    costs = {k['sku']: (1, k['cost'], k['pkg'], k['pkgSize'], k['pkgUnit'], k['src']) for k in key_cfg['keyItems']}
+    costs.update((sku, (0, *v)) for sku, v in _read_json(CONFIG_DIR, 'item_costs.json')['items'].items())
+    for sku, v in costs.items():
+        if conn.execute('UPDATE tbl_items SET is_key = ?, cost = ?, pkg = ?, pkg_size = ?, pkg_unit = ?, cost_src = ? WHERE item_sku = ?', (*v, sku)).rowcount != 1:
+            raise RuntimeError(f'Mặt hàng {sku} trong config không có trong danh mục')
 
 
 def _migrate_v1(conn):

@@ -1,5 +1,5 @@
 {
-  "_ghi_chu": "Giá, quy cách của 15 mặt hàng đặt Bếp Trung Tâm. 35002968: danh mục tính theo KG, can đóng 5 lít; tạm coi 1 lít = 1 kg, cần xác nhận. Giá lõi vai, ba chỉ heo theo data/Bang_BOM_Chi_Tiet_ALC_BF.xlsx.",
+  "_ghi_chu": "Giá, quy cách của 15 mặt hàng đặt Bếp Trung Tâm. 35002968: danh mục tính theo KG, can đóng 5 lít; tạm coi 1 lít = 1 kg, cần xác nhận. src: nguồn giá. 10007108: BOM ghi 160000 cho bạch tuộc mini, mã này là loại to 3 con/kg nên giữ 195000. Giá 152 mã còn lại ở item_costs.json.",
   "extraItems": [
     {
       "sku": "NVL-BO-01",
@@ -16,6 +16,7 @@
     {
       "sku": "NVL-BO-01",
       "cost": 185000,
+      "src": "Bang_BOM_Chi_Tiet_ALC_BF.xlsx, món 1",
       "pkg": "Túi hút chân không (5 kg)",
       "pkgSize": 5,
       "pkgUnit": "túi"
@@ -23,6 +24,7 @@
     {
       "sku": "35001769",
       "cost": 320000,
+      "src": "Bang_BOM_Chi_Tiet_ALC_BF.xlsx, món 3",
       "pkg": "Túi hút chân không (5 kg)",
       "pkgSize": 5,
       "pkgUnit": "túi"
@@ -30,6 +32,7 @@
     {
       "sku": "35001491",
       "cost": 290000,
+      "src": "Bang_BOM_Chi_Tiet_ALC_BF.xlsx, món 5",
       "pkg": "Túi hút chân không (5 kg)",
       "pkgSize": 5,
       "pkgUnit": "túi"
@@ -37,6 +40,7 @@
     {
       "sku": "35002978",
       "cost": 260000,
+      "src": "Bang_BOM_Chi_Tiet_ALC_BF.xlsx, món 6",
       "pkg": "Túi hút chân không (5 kg)",
       "pkgSize": 5,
       "pkgUnit": "túi"
@@ -44,6 +48,7 @@
     {
       "sku": "35001994",
       "cost": 140000,
+      "src": "Bang_BOM_Chi_Tiet_ALC_BF.xlsx, món 9",
       "pkg": "Túi hút chân không (5 kg)",
       "pkgSize": 5,
       "pkgUnit": "túi"
@@ -51,6 +56,7 @@
     {
       "sku": "10001139",
       "cost": 175000,
+      "src": "Bang_BOM_Chi_Tiet_ALC_BF.xlsx, món 11",
       "pkg": "Túi hút chân không (5 kg)",
       "pkgSize": 5,
       "pkgUnit": "túi"
@@ -58,6 +64,7 @@
     {
       "sku": "10007108",
       "cost": 195000,
+      "src": "giả định",
       "pkg": "Túi cấp đông (3 kg)",
       "pkgSize": 3,
       "pkgUnit": "túi"
@@ -65,6 +72,7 @@
     {
       "sku": "35002968",
       "cost": 48000,
+      "src": "He_Thong_Toi_Uu_Kho_Nha_Hang_KBBQ.xlsx, SOT-GALBI",
       "pkg": "Can tiêu chuẩn (5 Lít)",
       "pkgSize": 5,
       "pkgUnit": "can"
@@ -72,6 +80,7 @@
     {
       "sku": "10009804",
       "cost": 42000,
+      "src": "giả định",
       "pkg": "Thùng nhựa (10 kg)",
       "pkgSize": 10,
       "pkgUnit": "thùng"
@@ -79,6 +88,7 @@
     {
       "sku": "10001236",
       "cost": 3200,
+      "src": "giả định",
       "pkg": "Vỉ nhựa (30 quả)",
       "pkgSize": 30,
       "pkgUnit": "vỉ"
@@ -86,6 +96,7 @@
     {
       "sku": "10011828",
       "cost": 165000,
+      "src": "giả định",
       "pkg": "Gói nguyên (1 kg)",
       "pkgSize": 1,
       "pkgUnit": "gói"
@@ -93,6 +104,7 @@
     {
       "sku": "NL-01",
       "cost": 18000,
+      "src": "Danh_Muc_Vat_Tu_Phi_Thuc_Pham.xlsx",
       "pkg": "Thùng carton (10 kg)",
       "pkgSize": 10,
       "pkgUnit": "thùng"
@@ -100,6 +112,7 @@
     {
       "sku": "NL-02",
       "cost": 2500,
+      "src": "Danh_Muc_Vat_Tu_Phi_Thuc_Pham.xlsx",
       "pkg": "Thùng (60 cốc)",
       "pkgSize": 60,
       "pkgUnit": "thùng"
@@ -107,6 +120,7 @@
     {
       "sku": "DU-13",
       "cost": 16500,
+      "src": "Danh_Muc_Do_Uong_Lon_Chai_Tuoi.xlsx",
       "pkg": "Thùng (24 lon)",
       "pkgSize": 24,
       "pkgUnit": "thùng"
@@ -114,6 +128,7 @@
     {
       "sku": "DU-17",
       "cost": 42000,
+      "src": "Danh_Muc_Do_Uong_Lon_Chai_Tuoi.xlsx",
       "pkg": "Thùng (20 chai)",
       "pkgSize": 20,
       "pkgUnit": "thùng"

@@ -1839,11 +1839,8 @@ body {
 .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); max-width: min(640px, 92vw); padding: 12px 18px; border-radius: var(--radius-md); background: var(--gogi-dark); color: #fff; font-size: 14px; z-index: 3000; box-shadow: var(--shadow-dropdown); }
 .toast-error { background: #991b1b; }
 
-@media print {
-    .top-header, .main-nav-tabs, .table-toolbar, .ck-summary-box, .toast, .modal-overlay, .btn-revert-override { display: none !important; }
-    .table-responsive { overflow: visible; }
-    body { background: #fff; }
-}
+/* Bếp Trung Tâm không có khách và bàn */
+.at-ck .zone-status-bar, .at-ck .kpi-grid, .at-ck .btn-toggle-pax, .at-ck .control-group:has(.pax-input-wrap) { display: none; }
 .tabs-left { flex-wrap: wrap; overflow-x: visible; }
 .tabs-right-actions { flex-shrink: 0; display: flex; gap: 8px; }
 .tabs-right-actions .btn-secondary { white-space: nowrap; }
@@ -1859,3 +1856,40 @@ body {
 /* Hạn dùng theo lô */
 .lot-note { font-size: 11px; color: #b45309; font-weight: 600; }
 .lot-expired { color: #b91c1c; }
+
+/* Điện thoại: đầu trang cuộn theo nội dung, số khách mở ra khi cần, nút xuống dòng */
+.btn-toggle-pax, .print-head { display: none; }
+@media (max-width: 768px) {
+    .top-header { position: static; padding: 12px 14px; gap: 10px; }
+    .brand-sub, .brand-logo { display: none; }
+    .brand-title-wrap { flex-wrap: wrap; }
+    .brand-name { font-size: 18px; }
+    .header-controls { gap: 10px; }
+    .btn-toggle-pax { display: inline-flex; align-self: flex-end; }
+    body:not(.show-pax) .control-group:has(.pax-input-wrap) { display: none; }
+    .main-nav-tabs { flex-wrap: wrap; padding-left: 14px; padding-right: 14px; }
+    .tabs-left { width: 100%; }
+    .tab-btn { padding: 10px 8px; max-width: 100%; white-space: normal; text-align: left; }
+    .tabs-right-actions { flex-wrap: wrap; flex-shrink: 1; }
+    .tab-pane, .kpi-grid, .zone-status-bar { padding-left: 14px; padding-right: 14px; }
+    .day-notice, .app-alert { margin-left: 14px; margin-right: 14px; }
+    .ck-requisition-header, .ck-summary-box, .ist-toolbar, .table-toolbar { flex-wrap: wrap; }
+    .search-box, .search-box input { width: 100%; min-width: 0; }
+}
+
+@page { size: A4 landscape; margin: 10mm; }
+@media print {
+    .top-header, .main-nav-tabs, .table-toolbar, .ck-summary-box, .toast, .modal-overlay, .btn-revert-override, .day-notice, .zone-status-bar, .kpi-grid { display: none !important; }
+    .print-head { display: block; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 2px solid #000; font-size: 12px; }
+    .print-head strong { font-size: 16px; }
+    .table-responsive { overflow: visible; }
+    .erp-table { width: 100%; font-size: 10px; }
+    .erp-table th { font-size: 9px; }
+    .erp-table th, .erp-table td { padding: 2px 5px !important; white-space: normal; }
+    .erp-table .item-sub-sku, .erp-table .ck-unit-sub { font-size: 9px; padding-left: 0; }
+    .erp-cell-input { width: 46px; padding: 0; font-size: 11px; }
+    thead { display: table-header-group; }
+    tr { break-inside: avoid; }
+    .tab-pane { padding: 0; }
+    body { background: #fff; }
+}

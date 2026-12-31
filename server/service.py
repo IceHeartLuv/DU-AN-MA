@@ -502,7 +502,7 @@ def central_targets(conn, day, params):
     for it in conn.execute('SELECT * FROM tbl_items ORDER BY item_group, is_key DESC, sort_order').fetchall():
         if in_central(it, params):
             kind = 'chilled' if lot.is_fresh_meat(it, params) else 'frozen'
-            size = it['pkg_size'] or 1  # làm tròn lên theo kiện, mã chưa có quy cách thì tròn kg
+            size = it['pkg_size'] or 1  # làm tròn lên theo kiện
             out[it['item_sku']] = it, kind, math.ceil(pax[kind] * it['rate_per_pax'] * cfg[kind]['ratio'] / size - 1e-9) * size
     return out
 
@@ -589,13 +589,16 @@ def central_state(conn, day, params):
     moved = {}
     for r in conn.execute("SELECT item_sku, kind, SUM(qty) q FROM tbl_stock_moves WHERE outlet_id = 'CK' AND plan_date = ? GROUP BY item_sku, kind", (day,)):
         moved.setdefault(r['item_sku'], {})[r['kind']] = r['q']
+    sent = {}
+    for r in conn.execute("SELECT item_sku, ref, SUM(qty) q FROM tbl_stock_moves WHERE outlet_id = 'CK' AND plan_date = ? AND kind = 'XUAT_CN' GROUP BY item_sku, ref", (day,)):
+        sent.setdefault(r['item_sku'], {})[r['ref']] = round(-r['q'], 3) + 0
     received = {r['item_sku']: r for r in conn.execute("SELECT * FROM tbl_receipts WHERE outlet_id = 'CK' AND plan_date = ?", (day,))}
     reserved, out = central_reserved(conn, day), {}
     for sku, (it, kind, target) in central_targets(conn, day, params).items():
         m, r, shelf, have = moved.get(sku, {}), received.get(sku), lot.shelf_days(it, params), now_lots.get(sku, {})
         stock = round(before.get(sku, 0) + sum(m.values()), 3)
         out[sku] = {'tracked': sku in before or sku in moved, 'chilled': kind == 'chilled', 'opening': round(before.get(sku, 0), 3),
-                    'received': r and r['qty'], 'receivedVersion': r['version'] if r else 0, 'delivered': round(-m.get('XUAT_CN', 0), 3) + 0,
+                    'received': r and r['qty'], 'receivedVersion': r['version'] if r else 0, 'delivered': round(-m.get('XUAT_CN', 0), 3) + 0, 'deliveredTo': sent.get(sku, {}),
                     'discarded': round(-m.get('HUY', 0), 3) + 0, 'reserved': reserved.get(sku, 0), 'stock': stock, 'target': target,
                     'free': round(max(0, stock - lot.expired_qty(have, shelf, day) - reserved.get(sku, 0)), 3), 'lots': lot.describe(have, shelf, day, params)}
     return out
@@ -982,8 +985,8 @@ def catalog(conn, with_cost=True):
     rows = [{'sku': r['item_sku'], 'name': r['item_name'], 'group': r['item_group'], 'type': r['item_type'], 'uom': r['uom'],
              'rate': r['rate_per_pax'], 'baseRate': r['base_rate'], 'substitute': r['substitute'] or '', 'note': r['note'] or '',
              'isInt': bool(r['is_int']), 'isKey': bool(r['is_key']), 'cost': r['cost'], 'pkg': r['pkg'], 'pkgSize': r['pkg_size'],
-             'pkgUnit': r['pkg_unit']} for r in conn.execute('SELECT * FROM tbl_items ORDER BY item_group, sort_order')]
-    return rows if with_cost else [{k: v for k, v in r.items() if k != 'cost'} for r in rows]
+             'pkgUnit': r['pkg_unit'], 'costSrc': r['cost_src']} for r in conn.execute('SELECT * FROM tbl_items ORDER BY item_group, sort_order')]
+    return rows if with_cost else [{k: v for k, v in r.items() if k not in ('cost', 'costSrc')} for r in rows]
 
 
 def outlet_state(conn, outlet, day, params):

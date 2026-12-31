@@ -280,7 +280,7 @@
             <tr>
                 <td style="text-align:center;"><b>I</b><sub>pax</sub>, <b>I</b><sub>table</sub></td>
                 <td><b>I</b><sub>pax</sub> &sqcup; <b>I</b><sub>table</sub> = <b>I</b></td>
-                <td>Phân nhóm theo biến dẫn nhu cầu (Driver): tiêu hao theo <b>đầu khách</b> và theo <b>lượt bàn</b> (than, cồn, thay vỉ).</td>
+                <td>Phân nhóm theo biến dẫn nhu cầu (Driver): tiêu hao theo <b>đầu khách</b> và gắn với <b>lượt bàn</b> (than, cồn). App quy đổi nhóm thứ hai về đầu khách.</td>
             </tr>
             <tr>
                 <td style="text-align:center;"><b>I</b><sub>int</sub> &sub; <b>I</b></td>
@@ -380,11 +380,11 @@
         <strong>(1d) Chưa có số đặt:</strong> &nbsp; dùng trung bình khách lẻ cùng loại ngày: 81,2 (thường), 152,9 (T7/CN), 210,3 (lễ)
     </div>
 
-    <h3>4.2. Mô Hình Con 2 — Bóc Tách Nhu Cầu MRP-I 2 Driver, Rã Đông 2 Pha &amp; Tính Rời Rạc</h3>
+    <h3>4.2. Mô Hình Con 2 — Bóc Tách Nhu Cầu MRP-I, Rã Đông 2 Pha &amp; Tính Rời Rạc</h3>
     <div class="math-box">
-        <strong>(2a) Nhu cầu theo Driver:</strong> &nbsp;
+        <strong>(2a) Nhu cầu:</strong> &nbsp;
         <i>D</i><sub>k,i,t</sub> = <i>P</i><sub>k,t</sub><sup>final</sup> &middot; <i>r</i><sub>i,t</sub> (nếu <i>i</i> &isin; <b>I</b><sub>pax</sub>) &nbsp;&nbsp;|&nbsp;&nbsp;
-        <i>D</i><sub>k,i,t</sub> = <i>T</i><sub>k,t</sub><sup>served</sup> &middot; <i>d</i><sub>i</sub><sup>table</sup> (nếu <i>i</i> &isin; <b>I</b><sub>table</sub>: Than 0.45 kg/bàn, Cồn 1.5 cốc/bàn, Vỉ 3.5 lượt/bàn)<br>
+        <i>D</i><sub>k,i,t</sub> = <i>P</i><sub>k,t</sub><sup>final</sup> &middot; <i>d</i><sub>i</sub><sup>table</sup> / 3,6 (nếu <i>i</i> &isin; <b>I</b><sub>table</sub>: Than 0,45/3,6 = 0,125 kg, Cồn 1,5/3,6 &asymp; 0,42 cốc mỗi khách). <i>T</i><sup>served</sup> chỉ dùng cho lượt thay vỉ (3,5 lượt/bàn)<br>
         <strong>(2b) Hai pha &amp; số nguyên:</strong> &nbsp;
         <i>x</i><sup>(1)</sup> = 0,75 (1 + &delta;<sub>i</sub>) <i>D</i><sup>sáng</sup> ; &nbsp;&nbsp; <i>x</i><sup>(2)</sup> = max(0, (1 + &delta;<sub>i</sub>) <i>D</i><sup>15h</sup> &minus; <i>x</i><sup>(1)</sup>) ; &nbsp;&nbsp; &delta;<sub>i</sub> = 10% cho thịt, hải sản theo kg, 0 cho hàng khác ; &nbsp;&nbsp;
         <i>x</i><sup>(1)</sup>, <i>x</i><sup>(2)</sup> &isin; <b>Z</b><sub>&ge; 0</sub> (&forall; <i>i</i> &isin; <b>I</b><sub>int</sub>)
@@ -392,7 +392,7 @@
 
     <div style="page-break-inside: avoid;">
     <h3>4.3. Mô Hình Con 3 — Dự Trữ Hàng Bắt Buộc &amp; Làm Tròn Kiện CK</h3>
-    <p>Ca trưa 11h–14h, ca tối 18h–22h, hàng về trong khoảng nghỉ 14h–18h. Hàng giao ngày <i>t</i> phải đủ tới hết ca trưa của ngày giao kế tiếp &tau;: rau, thịt &tau; = <i>t</i>+1; hàng khô là ngày giao tuần sau. Nhu cầu tới lần giao sau: <i>H</i> = &Sigma;<sub>d=t..&tau;&minus;1</sub> <i>D&#770;</i><sub>d</sub> + 0,32 <i>D&#770;</i><sub>&tau;</sub> (ca trưa chiếm 32% khách trong dữ liệu mô phỏng). App giữ dự trữ cho hàng mà thiếu là phải ngừng bán: <i>SS</i> = <i>s</i><sub>i</sub> &middot; max <i>D&#770;</i><sub>d</sub> trong kỳ, với <i>s</i><sub>i</sub> = 1 cho than và cồn thạch, <i>s</i><sub>i</sub> = 0 cho hàng khác; riêng bia Tiger Bạc và Soju nhập thêm 0,2<i>H</i> vào ngày giao hàng tuần. Hàng còn lại có thể hết khi nhu cầu thật vượt dự báo: app báo <em>thiếu ca trưa</em> khi tồn đầu ngày dưới 0,32<i>D&#770;</i>, <em>dễ hết</em> khi lượng có để bán dưới 1,2<i>H</i> và <em>cần upsale</em> khi từ 2<i>H</i> trở lên (chỉ món bán cho khách). Lịch giao và các mức này là giả định vận hành. Công thức <i>SS</i> = <i>Z</i>&sigma;&radic;<i>L</i>, ROP, EOQ chỉ để tham khảo; mức phục vụ một phía: <i>Z</i> = 1,65 &asymp; 95%, 1,96 &asymp; 97,5%, 2,33 &asymp; 99%.</p>
+    <p>Ca trưa 11h–14h, ca tối 18h–22h, hàng về trong khoảng nghỉ 14h–18h. Hàng giao ngày <i>t</i> phải đủ tới hết ca trưa của ngày giao kế tiếp &tau;: rau, thịt &tau; = <i>t</i>+1; hàng khô là ngày giao tuần sau. Nhu cầu tới lần giao sau: <i>H</i> = &Sigma;<sub>d=t..&tau;&minus;1</sub> <i>D&#770;</i><sub>d</sub> + 0,32 <i>D&#770;</i><sub>&tau;</sub> (ca trưa chiếm 32% khách trong dữ liệu mô phỏng). App giữ dự trữ cho hàng mà thiếu là phải ngừng bán: <i>SS</i> = <i>s</i><sub>i</sub> &middot; max <i>D&#770;</i><sub>d</sub> trong kỳ, với <i>s</i><sub>i</sub> = 1 cho than và cồn thạch, <i>s</i><sub>i</sub> = 0 cho hàng khác; riêng bia Tiger Bạc và Soju nhập thêm 0,2<i>H</i> vào ngày giao hàng tuần. Hàng còn lại có thể hết khi nhu cầu thật vượt dự báo: app báo <em>thiếu ca trưa</em> khi tồn đầu ngày dưới 0,32<i>D&#770;</i>, <em>dễ hết</em> khi lượng có để bán dưới <i>H</i> và <em>cần upsale</em> khi từ 2<i>H</i> trở lên (chỉ món bán cho khách). Lịch giao và các mức này là giả định vận hành. Công thức <i>SS</i> = <i>Z</i>&sigma;&radic;<i>L</i>, ROP, EOQ chỉ để tham khảo; mức phục vụ một phía: <i>Z</i> = 1,65 &asymp; 95%, 1,96 &asymp; 97,5%, 2,33 &asymp; 99%.</p>
     <div class="math-box">
         <strong>Số kiện đặt Bếp Trung Tâm (Tab 2):</strong> &nbsp;
         <i>n</i><sub>k,i,t</sub> = &lceil; <span class="frac"><span class="num">max(0, &nbsp; <i>H</i><sub>k,i,t</sub> + <i>SS</i><sub>k,i,t</sub> &minus; <i>I</i><sub>k,i,t</sub><sup>beg</sup>)</span><span class="den"><i>u</i><sub>i</sub></span></span> &rceil; &isin; <b>Z</b><sub>&ge; 0</sub> , &nbsp;&nbsp;

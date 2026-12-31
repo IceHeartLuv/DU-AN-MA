@@ -85,13 +85,13 @@
 ---
 
 ### ❓ CÂU HỎI 6:
-> **Giảng viên hỏi:** *"Hệ thống của em giải quyết bài toán chống thất thoát kho (Loss Prevention) như thế nào trong hàm `generate_eod_stocktake()`?"*
+> **Giảng viên hỏi:** *"Hệ thống của em giải quyết bài toán chống thất thoát kho (Loss Prevention) như thế nào lúc 22h30?"*
 
 * **🎯 Ý đồ của Giảng viên:** Kiểm tra quy trình kiểm toán kho và tính toàn vẹn của phương trình kế toán.
 * **🗣️ Cách trả lời chuẩn:**
   * Hệ thống áp dụng **Phương trình cân bằng vật chất bảo toàn kho (Mass-Balance Equation)** lúc 22h30:
-    $$\text{Tồn Lý Thuyết} = \text{Tồn Đầu} + \text{Nhập Bếp TT} + \text{Mượn Chi Nhánh Khác} - \text{Cho Mượn} - \text{Bán POS} - \text{Hủy Biên Bản}$$
-  * Độ lệch kiểm kê: $\Delta = \text{Tồn Thực Tế Kiểm Đếm} - \text{Tồn Lý Thuyết}$.
+    $$\text{Tồn Lý Thuyết} = \text{Tồn Đầu} + \text{Nhập Bếp TT} + \text{Mượn Chi Nhánh Khác} - \text{Cho Mượn} - \text{Lượng Dùng Thật}$$
+  * Độ lệch kiểm kê: $\Delta = \text{Tồn Thực Tế Kiểm Đếm} - \text{Tồn Lý Thuyết}$. Hàng hỏng tính là thất thoát, nằm trong độ lệch này.
   * Lệch âm là có thể thất thoát hoặc quên bấm bill; lệch dương là có thể cắt non định lượng hoặc ghi thiếu hàng nhận. Hệ thống chỉ nêu dấu hiệu, người quản lý phải kiểm tra.
   * Lượng bán được nhập tay hoặc từ CSV. Chưa có thì để trống, không lấy số dự trù thay thế.
   * Khóa sổ xong không sửa được; mở khóa cần quyền quản lý và lý do, có ghi nhật ký.
@@ -142,12 +142,12 @@
   * **3 điểm vượt trội của đồ án:**
     1. **Khả năng dự báo nhu cầu theo công suất và lễ tết:** Tự động quy đổi từ số lượng khách và lịch lễ tết sang số kg thịt cần rã đông, số bao than cần xuất, số vỉ cần rửa trước khi ca làm việc bắt đầu.
     2. **Thuật toán rã đông 2 pha:** Giảm thịt dư bằng cách tính lượng rã theo số khách đặt và cập nhật lại lúc 15h.
-    3. **Tự động hóa chuỗi cung ứng đa chi nhánh:** Tự đề xuất số kiện đặt Bếp Trung Tâm theo dự báo, tồn đầu và quy cách; theo dõi vay mượn giữa các chi nhánh.
+    3. **Tự động hóa chuỗi cung ứng đa chi nhánh:** Tự đề xuất số kiện đặt Bếp Trung Tâm theo dự báo, tồn đầu và quy cách; phiếu vay mượn phải được quản lý hai chi nhánh cùng duyệt.
 
 ---
 
 ## PHẦN 5: BÍ QUYẾT BẢO VỆ ĐẠT ĐIỂM XUẤT SẮC (PRO-TIPS)
 
 1. **Phong thái tự tin & Có số liệu chứng minh:** Khi trả lời, luôn gắn liền với số liệu cụ thể: *"Trên dữ liệu mô phỏng nửa cuối tháng 12, lượng thịt dư giảm 75,2% so với rã cố định mức cao, và không có lượt thiếu nào"*. Luôn nói kèm mốc so sánh và chữ "mô phỏng".
-2. **Luôn dẫn chứng dòng code cụ thể:** Hãy mở sẵn file [generate_kbbq_analytics.py](../analytics_engine/generate_kbbq_analytics.py) và [kbbq_forecast_calculator.py](../analytics_engine/kbbq_forecast_calculator.py). Khi thầy cô hỏi câu nào, bấm đúng vào dòng code minh họa câu đó.
+2. **Luôn dẫn chứng dòng code cụ thể:** Hãy mở sẵn các file [forecast.js](../frontend/forecast.js), [inventory.js](../frontend/inventory.js), [service.py](../server/service.py) và [backtest_defrost.py](../analytics_engine/backtest_defrost.py). Khi thầy cô hỏi câu nào, bấm đúng vào dòng code minh họa câu đó.
 3. **Thái độ lắng nghe:** Khi giảng viên phản biện, hãy mở đầu bằng: *"Em rất cảm ơn câu hỏi của Thầy/Cô, đây là một điểm rất thực tế trong bài toán vận hành..."* trước khi giải thích logic của mình.
