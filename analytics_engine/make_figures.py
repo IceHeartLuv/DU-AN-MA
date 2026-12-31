@@ -65,7 +65,7 @@ def fig1(params):
     fig, (ax, ax2) = plt.subplots(1, 2, figsize=(12.5, 4.9), width_ratios=[1.15, 1], layout='constrained')
     blank(ax)
     ax.set_title('A. Kiến trúc hệ thống')
-    layers = [('Giao diện web 5 tab', 'forecast.js · inventory.js · sync.js (hàng đợi khi mất mạng) · ui.js'),
+    layers = [('Giao diện web 6 tab', 'forecast.js · inventory.js · sync.js (hàng đợi khi mất mạng) · ui.js'),
               ('Máy chủ HTTP (Python)', 'Đăng nhập, phân quyền theo trạm và chi nhánh, kiểm tra dữ liệu từng thao tác'),
               ('SQLite: sổ giao dịch kho', '19 bảng · tồn kho = tổng giao dịch · nhật ký thay đổi'),
               ('Phân tích (Python)', 'Học hệ số dự báo, backtest rã đông, vẽ hình từ data/')]

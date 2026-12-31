@@ -35,7 +35,7 @@ $$P = \min\Big(\text{round}\big(B(1-\alpha) + a + b\,B + 0{,}98\,G\big),\; P_{\m
 
 ---
 
-## TRANG 2 — PHẦN 2: CƠ SỞ DỮ LIỆU 17 BẢNG SQLITE & MÁY CHỦ NHIỀU MÁY CÙNG MẠNG
+## TRANG 2 — PHẦN 2: CƠ SỞ DỮ LIỆU 19 BẢNG SQLITE & MÁY CHỦ NHIỀU MÁY CÙNG MẠNG
 
 ### 2.1. Mô Tả Nội Dung Đã Thực Hiện (Content & Implementation Description)
 1. **Cơ sở dữ liệu SQLite 19 bảng** ([database.py](../server/database.py)): trung tâm là sổ giao dịch kho `tbl_stock_moves`. Tồn kho không được gõ trực tiếp mà bằng tổng các giao dịch: tồn đầu, nhập, tiêu thụ, vay mượn, chênh lệch kiểm kê.
@@ -45,7 +45,7 @@ $$P = \min\Big(\text{round}\big(B(1-\alpha) + a + b\,B + 0{,}98\,G\big),\; P_{\m
 ### 2.2. Toàn vẹn dữ liệu và làm việc khi mất mạng
 * **Giao dịch và ràng buộc:** mỗi thao tác chạy trong một giao dịch SQLite; khóa ngoại và ràng buộc `CHECK` chặn số âm, mã lạ. Dữ liệu sai trả mã 400, thiếu quyền 401/403, bản ghi cũ hơn trả 409 để không đè số của người khác.
 * **Mất mạng:** thao tác nằm trong hàng đợi của trình duyệt, mỗi thao tác có mã riêng. Khi có mạng lại, hàng đợi được gửi hết rồi mới tải dữ liệu về; gửi lặp không bị ghi hai lần.
-* **Đồng bộ:** thao tác ghi được gửi ngay; dữ liệu của máy khác được tải về mỗi 5 phút, khi mở lại tab, hoặc khi bấm nút đồng bộ.
+* **Đồng bộ:** thao tác ghi được gửi ngay; mỗi 5 giây trình duyệt hỏi máy chủ có gì mới không, có thì tải về, nên số của máy khác hiện sau khoảng 5 giây.
 
 | Nhóm | Bảng | Vai trò |
 | :--- | :--- | :--- |
@@ -66,10 +66,10 @@ $$P = \min\Big(\text{round}\big(B(1-\alpha) + a + b\,B + 0{,}98\,G\big),\; P_{\m
 Lượng dự trù được tính từ khách dự báo và định mức, lịch rã đông chia hai pha, hàng đếm chiếc (`QUẢ`, `LON`, `CHAI`, `CỐC`) làm tròn số nguyên, số kiện đặt làm tròn lên theo quy cách. Hiệu quả rã đông được đo bằng [backtest_defrost.py](../analytics_engine/backtest_defrost.py) trên bộ dữ liệu mô phỏng tháng 12/2026 (31 ngày × 4 chi nhánh).
 
 ### 3.2. Phân Tích Cơ Sở Lý Thuyết & Hệ Phương Trình Tối Ưu Kho Bếp
-1. **Lý thuyết Bóc tách định mức MRP-I theo 2 nhóm Driver (Dual-Driver BOM Explosion):**
-   * *Nhóm theo đầu khách (Pax-Driven - Thịt, Panchan, Sốt, Đồ uống):* Có tính đến tỷ lệ hao hụt sơ chế $w_i$ (cắt gân, lọc mỡ $5\% \div 12\%$):
+1. **Lý thuyết Bóc tách định mức MRP-I (BOM Explosion):**
+   * *Theo đầu khách (mọi mã hàng trong app):* Có tính đến tỷ lệ hao hụt sơ chế $w_i$ (cắt gân, lọc mỡ $5\% \div 12\%$):
      $$D_{i,\text{gross}} = \frac{P_{\text{final}} \times \text{NetPortion}_i}{1 - w_i} = P_{\text{final}} \times r_i, \quad \text{với } D_i = \begin{cases} \text{round}(D_{i,\text{gross}}), & \text{nếu } \text{UoM}_i \in \{\text{QUẢ, LON, CHAI, CỐC...}\} \\ \text{round}(D_{i,\text{gross}}, 1), & \text{nếu } \text{UoM}_i \in \{\text{KG, LÍT...}\} \end{cases}$$
-   * *Nhóm theo lượt bàn (Table-Turn-Driven - Nhiên liệu đốt):* Vì bàn 2 khách hay 6 khách đều đốt 1 lò than, nhu cầu than mùn cưa ($0.45\text{ kg/bàn}$), cồn thạch ($1.5\text{ cốc/bàn}$) và lượt thay vỉ inox ($3.5\text{ lượt/bàn}$) được tính theo tổng số lượt bàn $T_{\text{served}} = \lceil P_{\text{final}}/3{,}6 \rceil$.
+   * *Than, cồn thạch:* định mức gốc theo lượt bàn ($0.45\text{ kg}$, $1.5\text{ cốc}$) được chia cho $3{,}6$ khách/lượt bàn thành $0.125\text{ kg}$ và $0.42\text{ cốc}$ mỗi khách, để dùng chung công thức trên. Ngày có nhiều bàn 2 người thì cần nhiều hơn mức này; phần dự trữ ở mục 3 bù cho sai lệch đó. Riêng lượt thay vỉ inox ($3.5\text{ lượt/bàn}$) tính theo số lượt bàn $T_{\text{served}} = \lceil P_{\text{final}}/3{,}6 \rceil$.
 2. **Mô hình Lập lịch Rã đông Thịt 2 Pha (Two-Stage Stochastic Defrosting):**
    * **Hai phân khúc:** thịt buffet rã đông theo hai pha; thịt gọi món giữ ở −2 đến 2°C, chỉ lấy ra khi khách gọi, không rã trước và không cộng đệm. Backtest bên dưới tính trên toàn bộ thịt vì dữ liệu mô phỏng không tách hai loại.
    * **Pha 1 lúc 09:00**: $Q_1 = 0{,}75 \times 1{,}1 \times D_{\text{sáng}}$, theo dự báo buổi sáng. **Pha 2 lúc 15:00**: $Q_2 = \max(0,\; 1{,}1 \times D_{15h} - Q_1)$, theo số khách đặt đến 15h. Hệ số 1,1 là mức đệm 10%.
@@ -84,18 +84,20 @@ Lượng dự trù được tính từ khách dự báo và định mức, lịc
 
 ---
 
-## TRANG 4 — PHẦN 4: LIÊN THÔNG 5 PHÂN HỆ WEB ERP, ĐỐI SOÁT EOD 22H30, MENU ENGINEERING & HIỆU CHỈNH ĐỊNH MỨC
+## TRANG 4 — PHẦN 4: LIÊN THÔNG 6 PHÂN HỆ WEB ERP, ĐỐI SOÁT EOD 22H30, MENU ENGINEERING & HIỆU CHỈNH ĐỊNH MỨC
 
 ### 4.1. Mô Tả Nội Dung Đã Thực Hiện (Content & Implementation Description)
-Nhóm đã hoàn thiện toàn bộ giao diện Web ERP ([index.html](../frontend/index.html), [styles.css](../frontend/styles.css), [ui.js](../frontend/ui.js)) gồm **5 Tab nghiệp vụ liên thông hai chiều**, hệ thống **phân quyền 7 trạm** (thịt, bếp nóng, bếp lạnh, bar, than và sảnh, rửa bát, tổng bếp trưởng) và **Bộ xuất báo cáo Excel 5 Worksheets thực tế** (`SpreadsheetML .xls`):
+Nhóm đã hoàn thiện toàn bộ giao diện Web ERP ([index.html](../frontend/index.html), [styles.css](../frontend/styles.css), [ui.js](../frontend/ui.js)) gồm **6 Tab nghiệp vụ liên thông**, hệ thống **phân quyền 7 trạm** (thịt, bếp nóng, bếp lạnh, bar, than và sảnh, rửa bát, tổng bếp trưởng) và **xuất báo cáo Excel** (`SpreadsheetML .xls`; quản lý chi nhánh 6 trang, nhân viên 4 trang không có giá vốn, Bếp Trung Tâm 3 trang):
 * **Vòng lặp tồn kho 24h:** dự trù Tab 1 sinh đơn đề xuất ở Tab 2; hàng nhận, vay mượn (Tab 3) và lượng dùng thật ghi vào sổ giao dịch; khóa sổ 22h30 ở Tab 4 chuyển số đếm thành tồn đầu ngày hôm sau, đúng một lần. Chỉ quản lý được mở khóa và phải ghi lý do.
 * Chưa có số bán thì Tab 4 ghi "Chưa có số bán", không thay bằng số dự trù.
 * **Tab 5:** ma trận thực đơn 12 món (khách gọi món, ước tính từ tỷ lệ gọi giả định), lãi vé buffet 299.000đ và 399.000đ, và đề xuất hiệu chỉnh định mức từ lượng dùng thật.
+* **Tab 6:** nhật ký thao tác cho quản lý: ai sửa, lúc nào, số cũ và số mới.
+* **Vay mượn (Tab 3):** quản lý hai chi nhánh cùng duyệt thì hai kho đổi cùng lúc; hết ngày chưa duyệt đủ thì phiếu hết hiệu lực.
 
 ### 4.2. Phân Tích Cơ Sở Lý Thuyết: Phương Trình Cân Bằng Vật Chất, Ma Trận Kasavana & Smith & San Bằng Mũ
 1. **Phương trình Cân bằng Vật chất & Kiểm toán Hao hụt Cuối ngày (EOD Mass Balance Equation):**
    Tại thời điểm chốt ca 22h30, tồn kho lý thuyết ($I_{\text{theo}}$) và giá trị sai lệch kiểm toán ($\Delta_{\text{VNĐ}}$) của từng chi nhánh $k \in \{\text{CN1..CN4}\}$ được xác định bởi:
-   $$I_{\text{theo}}^{(k)} = I_{\text{đầu ca}}^{(k)} + Q_{\text{nhập CK}}^{(k)} + \sum_{j \neq k} Q_{\text{mượn IST}}^{(j \to k)} - \sum_{j \neq k} Q_{\text{cho mượn IST}}^{(k \to j)} - Q_{\text{bán POS}}^{(k)}, \quad \Delta_{\text{VNĐ}}^{(k)} = \left(I_{\text{đếm thực tế}}^{(k)} - I_{\text{theo}}^{(k)}\right) \times C_{\text{unit}}$$
+   $$I_{\text{theo}}^{(k)} = I_{\text{đầu ca}}^{(k)} + Q_{\text{nhập CK}}^{(k)} + \sum_{j \neq k} Q_{\text{mượn IST}}^{(j \to k)} - \sum_{j \neq k} Q_{\text{cho mượn IST}}^{(k \to j)} - Q_{\text{dùng thật}}^{(k)}, \quad \Delta_{\text{VNĐ}}^{(k)} = \left(I_{\text{đếm thực tế}}^{(k)} - I_{\text{theo}}^{(k)}\right) \times C_{\text{unit}}$$
 2. **Lý thuyết Ma trận Kỹ thuật Thực đơn 4 Góc phần tư (Kasavana & Smith Menu Engineering Matrix):**
    Gọi $Q_i$ là số đĩa bán của món $i$ và $CM_i = P_{\text{bán}, i} - C_{\text{vốn}, i}$ là lãi gộp đóng góp mỗi đĩa. So sánh với ngưỡng $\overline{Q} = 0{,}7 \cdot \frac{1}{N}\sum Q_i$ và $\overline{CM} = \frac{\sum Q_i CM_i}{\sum Q_i}$ (tính riêng món ăn và đồ uống), mỗi món được phân vào 4 nhóm chiến lược:
    * **`[1] STAR` ($Q_i \ge \overline{Q}, CM_i \ge \overline{CM}$):** Món chủ lực sinh lời cao nhất $\rightarrow$ không để đứt hàng.

@@ -6,7 +6,8 @@
 ├── CHAY_BAN_DEMO.bat            Chạy bản demo có sẵn số liệu mô phỏng (cổng 8090)
 ├── config/
 │   ├── params.json              Nguồn tham số duy nhất: app, máy chủ, phân tích cùng đọc
-│   └── key_items.json           15 mã trọng yếu: giá vốn, quy cách đóng gói
+│   ├── key_items.json           15 mã trọng yếu: giá vốn, quy cách, nguồn giá
+│   └── item_costs.json          152 mã còn lại: giá vốn, quy cách, nguồn giá
 ├── frontend/                    Giao diện web
 │   ├── index.html, styles.css
 │   ├── format.js                Định dạng số, chống chèn mã HTML

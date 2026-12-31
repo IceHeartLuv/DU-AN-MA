@@ -137,27 +137,34 @@
     }
 
     // SKU, tên, định lượng, đơn vị, giá bán, số đĩa mỗi khách gọi món, hao hụt, tiền xốt.
-    // Định lượng, hao hụt, xốt món nướng theo Bang_BOM_Chi_Tiet_ALC_BF.xlsx; giá bia, Soju theo Danh_Muc_Do_Uong_Lon_Chai_Tuoi.xlsx.
+    // Tên, định lượng, hao hụt, xốt món nướng theo Bang_BOM_Chi_Tiet_ALC_BF.xlsx; giá bia, Soju theo Danh_Muc_Do_Uong_Lon_Chai_Tuoi.xlsx.
     // Giá bán món ăn và số đĩa mỗi khách vẫn là giả định. Đồ uống lấy theo định mức trong danh mục.
     const DISHES = [
-        ['35001769', 'Dẻ sườn bò Mỹ nướng sốt Galbi Hoàng Gia', 150, 'đĩa (150g)', 169000, 0.35, 0.07, 2275],
-        ['NVL-BO-01', 'Ba chỉ bò Mỹ cuộn nấm kim châm nướng', 150, 'đĩa (150g)', 89000, 0.42, 0.03, 2100],
-        ['35001491', 'Lõi vai bò Mỹ thượng hạng (Chuck Eye Roll)', 150, 'đĩa (150g)', 149000, 0.22, 0.06, 600],
-        ['35002978', 'Gù bò Mỹ hoa tuyết nướng bơ tỏi', 150, 'đĩa (150g)', 129000, 0.25, 0.04, 2100],
-        ['35001994', 'Ba chỉ heo tươi nướng tảng Samgyeopsal', 150, 'đĩa (150g)', 79000, 0.38, 0.03, 300],
-        ['10001139', 'Má heo Iberico nướng muối ớt Hàn Quốc', 150, 'đĩa (150g)', 115000, 0.16, 0.08, 1350],
-        ['10007108', 'Bạch tuộc đại dương nướng sốt cay Gochujang', 150, 'đĩa (150g)', 69000, 0.12, 0.12, 2200],
+        ['35001769', 'Dẻ sườn bò xốt Galbi', 150, 'đĩa (150g)', 169000, 0.35, 0.07, 2275],
+        ['NVL-BO-01', 'Ba chỉ bò bào xốt Bulgogi', 150, 'đĩa (150g)', 89000, 0.42, 0.03, 2100],
+        ['35001491', 'Lõi vai bò nướng tươi', 150, 'đĩa (150g)', 149000, 0.22, 0.06, 600],
+        ['35002978', 'Gù hoa bò mỏng xốt Shio Garlic', 150, 'đĩa (150g)', 129000, 0.25, 0.04, 2100],
+        ['35001994', 'Ba chỉ heo tươi dày bản', 150, 'đĩa (150g)', 79000, 0.38, 0.03, 300],
+        ['10001139', 'Má heo giòn nướng tươi', 150, 'đĩa (150g)', 115000, 0.16, 0.08, 1350],
+        ['10007108', 'Bạch tuộc xốt cay', 150, 'đĩa (150g)', 69000, 0.12, 0.12, 2200],
         ['10011828', 'Khay Phô mai Mozzarella kéo sợi đút lò', 100, 'khay (100g)', 59000, 0.18, 0, 0],
         ['10009804', 'Thố Canh Kim Chi đậu phụ non thịt heo (Jjigae)', 200, 'thố (200g)', 45000, 0.34, 0, 0],
         ['10001236', 'Thố Trứng hấp phồng kiểu Hàn (Gyeran-jjim)', 2, 'thố (2 quả)', 39000, 0.15, 0, 0],
-        ['DU-13', 'Bia Tiger Bạc ướp lạnh (Crystal Cold)', 1, 'lon (330ml)', 35000, null, 0, 0],
-        ['DU-17', 'Rượu Soju HIM vị Đào / Nho xanh', 1, 'chai (360ml)', 99000, null, 0, 0]];
+        ['DU-13', 'Bia Tiger Bạc (Tiger Crystal)', 1, 'lon (330ml)', 35000, null, 0, 0],
+        ['DU-17', 'Rượu Soju HIM các vị trái cây', 1, 'chai (360ml)', 99000, null, 0, 0]];
+    // Nguyên liệu kèm của món nấu (định lượng giả định): đậu hũ, thịt nạc dăm heo, cốt lẩu kim chi.
+    const EXTRAS = { '10009804': [['10001246', 0.5], ['10001197', 0.05], ['35002372', 0.1]] };
     const DISH_SKUS = new Set(DISHES.map(d => d[0])); // Hàng bán cho khách; cồn, xốt, than thì không upsale.
     const QUADS = {
         STAR: ['⭐ STAR (Ngôi sao)', 'Phổ biến và lãi cao: không để đứt hàng.'],
-        PLOWHORSE: ['🐎 PLOWHORSE (Ngựa thồ)', 'Phổ biến nhưng lãi mỏng: giảm hao hụt cắt thái, bán kèm đồ uống.'],
+        PLOWHORSE: ['🐎 PLOWHORSE (Ngựa thồ)', 'Phổ biến nhưng lãi mỏng: giảm giá vốn, bán kèm món lãi cao.'],
         PUZZLE: ['🧩 PUZZLE (Câu đố)', 'Lãi tốt nhưng ít gọi: đưa lên đầu thực đơn, nhân viên tư vấn thêm.'],
-        DOG: ['🐕 DOG (Bán chậm)', 'Ít gọi và lãi thấp: giảm lượng rã đông, xem lại định lượng.']
+        DOG: ['🐕 DOG (Bán chậm)', 'Ít gọi và lãi thấp: chuẩn bị ít lại, xem lại giá bán hoặc định lượng.']
+    };
+    // Lời khuyên riêng theo loại món; nhóm khác dùng câu chung ở trên.
+    const ADVICE = {
+        PLOWHORSE: { drink: 'Phổ biến nhưng lãi mỏng: thương lượng giá nhập, bán theo xô hoặc combo.', grill: 'Phổ biến nhưng lãi mỏng: giảm hao hụt cắt thái, bán kèm đồ uống.', side: 'Phổ biến nhưng lãi mỏng: giữ đúng định lượng, bán kèm đồ uống.' },
+        DOG: { drink: 'Ít gọi và lãi thấp: đặt ít lại, gợi ý khi khách gọi món.', grill: 'Ít gọi và lãi thấp: giảm lượng rã đông, xem lại định lượng.', side: 'Ít gọi và lãi thấp: chuẩn bị ít lại, xem lại giá bán.' }
     };
 
     // Số đĩa là ƯỚC TÍNH từ khách dự báo, không phải số bán. Khách buffet trả tiền vé nên chỉ khách gọi món mới tính theo đĩa;
@@ -169,23 +176,24 @@
         const rows = DISHES.map(([sku, name, portion, unit, price, orderRate, waste, sauce]) => {
             const it = bySku.get(sku), drink = orderRate === null;
             const plates = Math.round(drink ? drinkQty(it) : pax * menu.alcShare * orderRate);
-            const cost = Math.round((it.isInt ? portion : portion / 1000 / (1 - waste)) * it.cost + sauce);
-            return { sku, name, unit, drink, plates, cost, price, margin: price - cost, profit: plates * (price - cost) };
+            const extra = (EXTRAS[sku] || []).reduce((a, [s, q]) => a + q * bySku.get(s).cost, 0);
+            const cost = Math.round((it.isInt ? portion : portion / 1000 / (1 - waste)) * it.cost + sauce + extra);
+            return { sku, name, unit, drink, kind: drink ? 'drink' : waste ? 'grill' : 'side', plates, cost, price, margin: price - cost, profit: plates * (price - cost) };
         });
         return rows.map(x => {
             const peers = rows.filter(y => y.drink === x.drink), sum = peers.reduce((a, y) => a + y.plates, 0);
             const share = sum ? x.plates / sum : 0, avgMargin = sum ? peers.reduce((a, y) => a + y.profit, 0) / sum : 0;
             const popular = share >= 0.7 / peers.length, rich = x.margin >= avgMargin;
             const quad = popular ? (rich ? 'STAR' : 'PLOWHORSE') : (rich ? 'PUZZLE' : 'DOG');
-            return { ...x, share: share * 100, quad, quadLabel: QUADS[quad][0], strategy: QUADS[quad][1] };
+            return { ...x, share: share * 100, quad, quadLabel: QUADS[quad][0], strategy: ADVICE[quad] ? ADVICE[quad][x.kind] : QUADS[quad][1] };
         }).sort((a, b) => b.profit - a.profit);
     }
 
-    // Lãi vé buffet = giá vé - thịt theo gói - món kèm có giá vốn (kim chi, trứng, phô mai, than, cồn).
-    // Rau, cơm, tráng miệng chưa có giá vốn nên chưa trừ.
+    // Lãi vé buffet = giá vé - thịt theo gói - mọi thứ khách dùng kèm theo định mức (kim chi, rau, cơm, món nóng, tráng miệng, than, khăn giấy...).
+    // Đồ uống lon chai bán riêng; xốt ướp đã nằm trong giá đĩa thịt.
     function buffetRows(pax, catalog, menu, params) {
-        const skip = [...params.defrost.meatGroups, ...params.alcohol.skus, 'SỐT TẨM ƯỚP THỊT'];
-        const side = catalog.filter(i => i.isKey && !skip.includes(i.group) && !skip.includes(i.sku)).reduce((a, i) => a + i.rate * i.cost, 0);
+        const skip = [...params.defrost.meatGroups, 'ĐỒ UỐNG LON & CHAI', 'SỐT TẨM ƯỚP THỊT'];
+        const side = catalog.filter(i => !skip.includes(i.group)).reduce((a, i) => a + i.rate * i.cost, 0);
         return menu.tickets.map(t => {
             const guests = Math.round(pax * t.share), cost = Math.round(t.meatGram / 100 * t.plateCost + side);
             return { name: t.name, guests, price: t.price, cost, margin: t.price - cost, profit: guests * (t.price - cost) };

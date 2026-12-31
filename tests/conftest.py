@@ -24,7 +24,7 @@ def db(tmp_path, monkeypatch):
     path = str(tmp_path / 'test.db')
     monkeypatch.setattr(database, 'DB_PATH', path)
     monkeypatch.setattr(auth, 'ITERATIONS', 1000)
-    monkeypatch.setattr(service, 'clock', lambda: datetime(2026, 12, 2, 22, 30))  # hôm nay là 02/12/2026
+    monkeypatch.setattr(service, 'clock', lambda: datetime(2026, 12, 1, 22, 30))  # hôm nay là 01/12/2026
     auth._fails.clear()
     database.init_db()
     conn = database.connect()

@@ -262,7 +262,7 @@
         <p>Đề tài giải quyết bài toán quản trị kho bếp và dự trù nguyên vật liệu ca cho mô hình chuỗi nhà hàng nướng Hàn Quốc gồm <strong>1 Bếp Trung Tâm (Central Commissary - Hub) &amp; 4 Chi Nhánh Nhà Hàng</strong> (mỗi chi nhánh 24 bàn / 118 ghế, phục vụ Buffet Standard 299k, Buffet VIP 399k và Gọi món À la carte). Từ đầu học kỳ đến nay, nhóm đã hoàn thành:</p>
         <ul>
             <li><strong>Chuẩn hóa dữ liệu Master Data ERP:</strong> Bóc tách và làm sạch <strong>167 mã nguyên vật liệu</strong> từ các bộ dữ liệu BOM gốc (<code>Danh_Muc_NVL_Chuan_ERP.xlsx</code>, <code>Bang_BOM_Chi_Tiet_ALC_BF.xlsx</code>, <code>BOM_Do_Uong_Pha_Che_Chuan.xlsx</code>) chia theo 6 khu vực. Mọi số vận hành trong báo cáo là <strong>dữ liệu mô phỏng</strong>.</li>
-            <li><strong>Xây dựng kiến trúc phần mềm 4 tầng hoàn chỉnh:</strong> Kết nối từ tầng Phân tích dữ liệu Python (Pandas/NumPy) ➔ Cơ sở dữ liệu SQLite 19 bảng (<code>data/kbbq_erp.db</code>) ➔ Máy chủ HTTP &amp; REST API đa cổng (<code>server/chain_server.py</code>) ➔ Giao diện Web ERP 5 phân hệ liên thông.</li>
+            <li><strong>Xây dựng kiến trúc phần mềm 4 tầng hoàn chỉnh:</strong> Kết nối từ tầng Phân tích dữ liệu Python (Pandas/NumPy) ➔ Cơ sở dữ liệu SQLite 19 bảng (<code>data/kbbq_erp.db</code>) ➔ Máy chủ HTTP &amp; REST API đa cổng (<code>server/chain_server.py</code>) ➔ Giao diện Web ERP 6 phân hệ liên thông.</li>
             <li><strong>Tự động hóa điều phối mặt bằng 24 bàn (3 Phân khu A, B, C):</strong> Hệ thống tự động đóng <strong>Khu C (6 bàn / 30 ghế)</strong> vào ngày thường vắng khách để tiết kiệm điện điều hòa, hệ thống hút khói âm bàn và nhân sự; chỉ mở Khu A (10 bàn 4 = 40 ghế) và Khu B (8 bàn 6 = 48 ghế).</li>
         </ul>
 
@@ -281,10 +281,10 @@
         </div>
 
         <!-- ========================================================================= -->
-        <!-- TRANG 2: CƠ SỞ DỮ LIỆU QUAN HỆ 17 BẢNG SQLITE & SERVER ĐA CỔNG REST API     -->
+        <!-- TRANG 2: CƠ SỞ DỮ LIỆU QUAN HỆ 19 BẢNG SQLITE & SERVER ĐA CỔNG REST API     -->
         <!-- ========================================================================= -->
         <div class="page-break"></div>
-        <h2>PHẦN 2 (TRANG 2): CƠ SỞ DỮ LIỆU 17 BẢNG SQLITE &amp; MÁY CHỦ NHIỀU MÁY CÙNG MẠNG</h2>
+        <h2>PHẦN 2 (TRANG 2): CƠ SỞ DỮ LIỆU 19 BẢNG SQLITE &amp; MÁY CHỦ NHIỀU MÁY CÙNG MẠNG</h2>
 
         <h3>2.1. Mô Tả Nội Dung Đã Thực Hiện (Content &amp; Implementation Description)</h3>
         <p>Để vận hành cho cả chuỗi nhà hàng nhiều cơ sở, nhóm đã xây dựng tầng Backend hoàn chỉnh trong thư mục <code>server/</code>:</p>
@@ -298,7 +298,7 @@
         <ol>
             <li><strong>Giao dịch và ràng buộc:</strong> mỗi thao tác chạy trong một giao dịch SQLite; khóa ngoại và <code>CHECK</code> chặn số âm, mã lạ. Dữ liệu sai trả mã 400, thiếu quyền 401/403, bản ghi cũ hơn trả 409 để không đè số của người khác.</li>
             <li><strong>Nhật ký thay đổi:</strong> ai sửa, lúc nào, số cũ và số mới đều ghi vào <code>tbl_audit_log</code>. Mở khóa sổ cần quyền quản lý và lý do.</li>
-            <li><strong>Mất mạng:</strong> thao tác nằm trong hàng đợi của trình duyệt, có mã riêng nên gửi lặp không bị ghi hai lần. Có mạng lại thì gửi hết rồi mới tải dữ liệu về. Dữ liệu máy khác được tải mỗi 5 phút hoặc khi bấm nút đồng bộ.</li>
+            <li><strong>Mất mạng:</strong> thao tác nằm trong hàng đợi của trình duyệt, có mã riêng nên gửi lặp không bị ghi hai lần. Có mạng lại thì gửi hết rồi mới tải dữ liệu về. Số của máy khác hiện sau khoảng 5 giây.</li>
         </ol>
 
         <table class="data-table">
@@ -324,7 +324,7 @@
                     <td>Khách đặt, số bếp trưởng sửa, đơn gửi Bếp Trung Tâm, lượng nhận thực tế.</td>
                 </tr>
                 <tr>
-                    <td style="text-align:center;">5</td>
+                    <td style="text-align:center;">7</td>
                     <td><code>tbl_stock_moves</code>, <code>tbl_lot_marks</code>, <code>tbl_consumption</code>, <code>tbl_ist</code>, <code>tbl_receipts</code>, <code>tbl_eod_counts</code>, <code>tbl_eod_locks</code></td>
                     <td>Tab 3, 4</td>
                     <td>Sổ giao dịch, lượng dùng thật, vay mượn, kiểm kê, khóa sổ.</td>
@@ -361,12 +361,12 @@
 
         <h3>3.2. Phân Tích Cơ Sở Lý Thuyết &amp; Các Mô Hình Toán Học Tối Ưu Kho</h3>
         <ol>
-            <li><strong>Lý thuyết Bóc tách Định mức MRP-I theo 2 nhóm Driver (Dual-Driver BOM Explosion):</strong>
+            <li><strong>Lý thuyết Bóc tách Định mức MRP-I (BOM Explosion):</strong>
                 <ul>
-                    <li><em>Nhóm nguyên liệu theo đầu khách (Pax-Driven):</em> Thịt, hải sản, kim chi, panchan, nước sốt. Lượng xuất kho thô (<em>D<sub>gross</sub></em>) được quy đổi từ định lượng tịnh trên đĩa (<em>NetPortion</em>) qua tỷ lệ hao hụt sơ chế <em>w<sub>i</sub></em> (lọc gân, mỡ thừa 5%–12%) và ép kiểu số nguyên đối với đơn vị rời rạc:
+                    <li><em>Theo đầu khách (mọi mã hàng trong app).</em> Lượng xuất kho thô (<em>D<sub>gross</sub></em>) được quy đổi từ định lượng tịnh trên đĩa (<em>NetPortion</em>) qua tỷ lệ hao hụt sơ chế <em>w<sub>i</sub></em> (lọc gân, mỡ thừa 5%–12%) và ép kiểu số nguyên đối với đơn vị rời rạc:
                         <div class="formula-box">D<sub>i, gross</sub> = (P<sub>final</sub> × NetPortion<sub>i</sub>) / (1 − w<sub>i</sub>) = P<sub>final</sub> × rate_per_pax<sub>i</sub> &nbsp;&nbsp;|&nbsp;&nbsp; Nếu UoM ∈ {QUẢ, LON, CHAI, CỐC} ⇒ D<sub>i</sub> = round(D<sub>i, gross</sub>)</div>
                     </li>
-                    <li><em>Nhóm vật tư theo lượt bàn (Table-Turn-Driven):</em> Bàn 2 khách hay 6 khách đều đốt 1 bầu than. Do đó nhiên liệu và công cụ phải tính theo số lượt bàn phục vụ (<em>T<sub>served</sub></em>): Than mùn cưa = <code>0.45 kg/bàn</code>; Cồn thạch = <code>1.5 cốc/bàn</code>; Thay vỉ inox = <code>3.5 lượt/bàn</code>.</li>
+                    <li><em>Than, cồn thạch:</em> định mức gốc theo lượt bàn (0,45 kg; 1,5 cốc) được chia cho 3,6 khách/lượt bàn thành <code>0,125 kg</code> và <code>0,42 cốc</code> mỗi khách. Ngày nhiều bàn 2 người thì cần nhiều hơn; phần dự trữ ở mục 3 bù sai lệch này. Lượt thay vỉ inox tính theo lượt bàn (<code>3,5 lượt/bàn</code>).</li>
                 </ul>
             </li>
             <li><strong>Lý thuyết Lập lịch Rã đông Thịt 2 Pha (Two-Stage Stochastic Defrost Scheduling):</strong>
@@ -385,17 +385,17 @@
         </div>
 
         <!-- ========================================================================= -->
-        <!-- TRANG 4: LIÊN THÔNG 5 TAB ERP, ĐỐI SOÁT EOD, MENU ENGINEERING & HIỆU CHỈNH     -->
+        <!-- TRANG 4: LIÊN THÔNG 6 TAB ERP, ĐỐI SOÁT EOD, MENU ENGINEERING & HIỆU CHỈNH     -->
         <!-- ========================================================================= -->
         <div class="page-break"></div>
-        <h2>PHẦN 4 (TRANG 4): LIÊN THÔNG 5 PHÂN HỆ ERP, ĐỐI SOÁT EOD, MENU ENGINEERING &amp; HIỆU CHỈNH ĐỊNH MỨC</h2>
+        <h2>PHẦN 4 (TRANG 4): LIÊN THÔNG 6 PHÂN HỆ ERP, ĐỐI SOÁT EOD, MENU ENGINEERING &amp; HIỆU CHỈNH ĐỊNH MỨC</h2>
 
         <h3>4.1. Mô Tả Nội Dung Đã Thực Hiện (Content &amp; Implementation Description)</h3>
-        <p>Nhóm đã hoàn thiện ứng dụng Web ERP gồm <strong>5 Tab nghiệp vụ liên thông khép kín</strong> kèm <strong>phân quyền 7 trạm</strong> và <strong>Bộ xuất báo cáo Excel 5 Worksheets thực tế (<code>.xls</code>)</strong>:</p>
+        <p>Nhóm đã hoàn thiện ứng dụng Web ERP gồm <strong>6 Tab nghiệp vụ liên thông</strong> kèm <strong>phân quyền 7 trạm</strong> và <strong>xuất báo cáo Excel (<code>.xls</code>)</strong> (quản lý chi nhánh 6 trang, nhân viên 4 trang không có giá vốn, Bếp Trung Tâm 3 trang):</p>
         <ul>
             <li><strong>Tab 1 ➔ Tab 2:</strong> dự trù theo khách dự báo, sửa được từng pha; từ đó đề xuất số kiện đặt Bếp Trung Tâm. Lượng nhận thực tế ghi riêng với lượng đặt.</li>
-            <li><strong>Tab 3 ➔ Tab 4:</strong> phiếu vay mượn phải được quản lý bên cho mượn duyệt; duyệt xong mới trừ kho bên cho, cộng kho bên mượn khi nhận. Khóa sổ 22h30 chuyển số đếm thành tồn đầu ngày sau, đúng một lần. Chưa có số bán thì để trống, không thay bằng số dự trù.</li>
-            <li><strong>Tab 5:</strong> ma trận thực đơn 12 món (khách gọi món, ước tính từ tỷ lệ gọi giả định), lãi vé buffet và đề xuất hiệu chỉnh định mức từ lượng dùng thật.</li>
+            <li><strong>Tab 3 ➔ Tab 4:</strong> phiếu vay mượn phải được quản lý hai chi nhánh cùng duyệt; đủ hai bên thì hai kho đổi cùng lúc. Khóa sổ 22h30 chuyển số đếm thành tồn đầu ngày sau, đúng một lần. Chưa có số bán thì để trống, không thay bằng số dự trù.</li>
+            <li><strong>Tab 5:</strong> ma trận thực đơn 12 món (khách gọi món, ước tính từ tỷ lệ gọi giả định), lãi vé buffet và đề xuất hiệu chỉnh định mức từ lượng dùng thật. <strong>Tab 6:</strong> nhật ký ai sửa, lúc nào, số cũ và số mới.</li>
         </ul>
 
         <h3>4.2. Phân Tích Cơ Sở Lý Thuyết: Phương Trình Cân Bằng Vật Chất, Ma Trận Kasavana &amp; San Bằng Mũ</h3>

@@ -178,7 +178,7 @@ class Handler(SimpleHTTPRequestHandler):
         user = self._user(conn)
         params = service.visible_params(self.params, user)
         return ({'ok': True, 'user': user, 'params': params, 'catalog': service.catalog(conn, auth.Access(user, self.params).manager),
-                 'stale': code_stamp() != STARTED_WITH},)
+                 'today': service.today(), 'stale': code_stamp() != STARTED_WITH},)
 
     def _calibration(self, conn):
         self._user(conn)

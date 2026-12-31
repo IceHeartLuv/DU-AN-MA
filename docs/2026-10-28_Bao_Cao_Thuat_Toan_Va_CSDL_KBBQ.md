@@ -8,15 +8,14 @@
 ## MỤC LỤC
 1. [CƠ CHẾ LƯU TRỮ & THAY ĐỔI DỮ LIỆU KHI DỰ TRÙ CHƯA ĐÚNG](#1-cơ-chế-lưu-trữ--thay-đổi-dữ-liệu-khi-dự-trù-chưa-đúng)
 2. [THIẾT KẾ CƠ SỞ DỮ LIỆU CHUẨN DOANH NGHIỆP (DATABASE ERD & SCHEMA)](#2-thiết-kế-cơ-sở-dữ-liệu-chuẩn-doanh-nghiệp-database-erd--schema)
-3. [CAM KẾT QUY CHUẨN GIẢI THÍCH MÃ NGUỒN KHI SINH CODE](#3-cam-kết-quy-chuẩn-giải-thích-mã-nguồn-khi-sinh-code)
-4. [THỐNG KÊ CHI TIẾT 9 THUẬT TOÁN ĐANG VẬN HÀNH TRONG HỆ THỐNG](#4-thống-kê-chi-tiết-9-thuật-toán-đang-vận-hành-trong-hệ-thống)
+3. [THỐNG KÊ CHI TIẾT 9 THUẬT TOÁN ĐANG VẬN HÀNH TRONG HỆ THỐNG](#3-thống-kê-chi-tiết-9-thuật-toán-đang-vận-hành-trong-hệ-thống)
 
 ---
 
 ## 1. CƠ CHẾ LƯU TRỮ & THAY ĐỔI DỮ LIỆU KHI DỰ TRÙ CHƯA ĐÚNG
 
 ### 1.1. Dữ liệu nằm ở đâu
-* **Danh mục và định mức:** bảng `tbl_items` trong `data/kbbq_erp.db`, nạp lần đầu từ [Danh_Muc_NVL_Chuan_ERP.xlsx](../data/Danh_Muc_NVL_Chuan_ERP.xlsx) và [key_items.json](../config/key_items.json).
+* **Danh mục và định mức:** bảng `tbl_items` trong `data/kbbq_erp.db`, nạp lần đầu từ [Danh_Muc_NVL_Chuan_ERP.xlsx](../data/Danh_Muc_NVL_Chuan_ERP.xlsx). Giá vốn và quy cách nạp lại mỗi lần chạy máy chủ từ [key_items.json](../config/key_items.json) (15 mã trọng yếu) và [item_costs.json](../config/item_costs.json) (152 mã còn lại). 69 mã có giá lấy từ file Excel của nhóm, 98 mã là giá giả định; nguồn của từng mã ghi trong hai file này.
 * **Tham số tính toán:** [params.json](../config/params.json), dùng chung cho giao diện, máy chủ và phân tích.
 * **Trình duyệt** chỉ giữ hàng đợi các thao tác chưa gửi được khi mất mạng.
 
@@ -30,36 +29,13 @@
 
 ![19 bảng SQLite và sổ giao dịch kho](figures/fig2_erd_database.png)
 
-Nguyên tắc chính: **tồn kho là tổng các dòng trong `tbl_stock_moves`**, không có ô "tồn hiện tại" nào được ghi đè. Mỗi dòng thuộc một loại: `TON_DAU`, `NHAP_CK`, `TIEU_THU`, `IST_XUAT`, `IST_NHAN`, `HUY`, `DIEU_CHINH`, và hai loại của Bếp Trung Tâm: `NHAP_NCC` (nhập), `XUAT_CN` (giao chi nhánh). Lô hàng được tính lại từ sổ này theo nguyên tắc nhập trước dùng trước ([lots.py](../server/lots.py)), nên tổng các lô luôn bằng tồn; cột `lots` giữ ngày nhập gốc của hàng mượn và hàng Bếp Trung Tâm giao. Cặp (ngày, chi nhánh, mã, loại, chứng từ) là duy nhất nên không ghi trùng.
+Nguyên tắc chính: **tồn kho là tổng các dòng trong `tbl_stock_moves`**, không có ô "tồn hiện tại" nào được ghi đè. Mỗi dòng thuộc một loại: `TON_DAU`, `NHAP_CK`, `TIEU_THU`, `IST_XUAT`, `IST_NHAN`, `DIEU_CHINH`, và ba loại của Bếp Trung Tâm: `NHAP_NCC` (nhập), `XUAT_CN` (giao chi nhánh), `HUY` (bỏ hàng quá hạn). Chi nhánh không có phiếu hủy riêng: hàng hỏng nằm trong chênh lệch kiểm kê. Lô hàng được tính lại từ sổ này theo nguyên tắc nhập trước dùng trước ([lots.py](../server/lots.py)), nên tổng các lô luôn bằng tồn; cột `lots` giữ ngày nhập gốc của hàng mượn và hàng Bếp Trung Tâm giao. Cặp (ngày, chi nhánh, mã, loại, chứng từ) là duy nhất nên không ghi trùng.
 
-Chỉ khóa hoặc mở sổ được hôm nay và hôm qua; ngày cũ hơn do quản lý toàn chuỗi khóa bù, có lý do. Khóa sổ 22h30 ghi chênh lệch kiểm kê của 15 mã trọng yếu thành `DIEU_CHINH`; 152 mã còn lại không có số bán nên phần giảm được ghi là lượng đã dùng (`TIEU_THU`). Số đếm trở thành tồn đầu ngày sau. Muốn khóa phải đếm đủ 167 mã, và 15 mã trọng yếu phải có đủ tồn đầu, lượng bán, số nhận của các dòng có đặt hàng. Khóa xong máy chủ sao lưu CSDL, giữ 24 giờ. Ngày đã khóa không sửa được khách đặt, dự trù, đơn hàng và số liệu kho, trừ khi quản lý mở khóa và ghi lý do; riêng khách thực tế vẫn nhập được để hiệu chỉnh định mức. Câu lệnh tạo bảng đầy đủ nằm trong [database.py](../server/database.py).
-
----
-
-## 3. CAM KẾT QUY CHUẨN GIẢI THÍCH MÃ NGUỒN KHI SINH CODE
-
-Từ thời điểm này, mọi đoạn code sinh ra hoặc chỉnh sửa đều tuân thủ cấu trúc 4 phần bắt buộc:
-
-```markdown
-### 1. Mục Đích & Phạm Vi (Scope & Purpose)
-- Phục vụ chức năng gì, màn hình/tab nào, đối tượng người dùng nào thao tác.
-
-### 2. Vị Trí Lưu Trữ (File Path & Location)
-- File cụ thể: [tên_file](file:///đường_dẫn_tuyệt_đối)
-- Dòng bắt đầu - kết thúc hoặc tên hàm/component.
-
-### 3. Cơ Chế Biến Đổi Dữ Liệu (Data Flow & State Lifecycle)
-- Luồng dữ liệu khi User thao tác: Input -> Event Handler -> State Update -> DOM Re-render / API call.
-- Dữ liệu trước và sau khi biến đổi.
-
-### 4. Kiểu & Định Dạng Dữ Liệu Lưu Trữ (Data Types & Storage Format)
-- Kiểu dữ liệu: Float, Integer, JSON Object, Array, SQL schema.
-- Cơ chế lưu: Biến nhớ RAM / LocalStorage / Tệp JSON / Database Table.
-```
+Số liệu thật chỉ ghi cho hôm nay (ngày làm việc kéo tới 4h sáng), khách đặt và dự trù thì ghi trước được. Chi nhánh chỉ khóa hoặc mở sổ hôm nay; ngày cũ do quản lý toàn chuỗi nhập bù và khóa bù, có lý do. Ngày trước chưa khóa thì hôm nay chưa bán, chưa cho mượn được, nhờ vậy khóa bù không làm kho âm. Khóa sổ 22h30 ghi chênh lệch kiểm kê của 15 mã trọng yếu thành `DIEU_CHINH`; 152 mã còn lại không có số bán nên phần giảm được ghi là lượng đã dùng (`TIEU_THU`). Số đếm trở thành tồn đầu ngày sau. Muốn khóa phải đếm đủ 167 mã, và 15 mã trọng yếu phải có đủ tồn đầu, lượng bán, số nhận của các dòng có đặt hàng. Khóa xong máy chủ sao lưu CSDL, giữ 24 giờ. Ngày đã khóa không sửa được khách đặt, dự trù, đơn hàng và số liệu kho, trừ khi quản lý mở khóa và ghi lý do; riêng khách thực tế vẫn nhập được để hiệu chỉnh định mức. Câu lệnh tạo bảng đầy đủ nằm trong [database.py](../server/database.py).
 
 ---
 
-## 4. THỐNG KÊ CHI TIẾT 9 THUẬT TOÁN ĐANG VẬN HÀNH TRONG HỆ THỐNG
+## 3. THỐNG KÊ CHI TIẾT 9 THUẬT TOÁN ĐANG VẬN HÀNH TRONG HỆ THỐNG
 
 ### Thuật toán 1: Dự Báo Khách & Quản Trị Công Suất Phân Khu (Dynamic Zoning & Capacity)
 * **Vị trí code:** [kbbq_forecast_calculator.py](../analytics_engine/kbbq_forecast_calculator.py), [ui.js](../frontend/ui.js).
@@ -75,10 +51,11 @@ Từ thời điểm này, mọi đoạn code sinh ra hoặc chỉnh sửa đều
 ### Thuật toán 2: Bóc Tách Định Mức Nguyên Vật Liệu (BOM Explosion - MRP I)
 * **Vị trí code:** [kbbq_forecast_calculator.py](../analytics_engine/kbbq_forecast_calculator.py), [ui.js](../frontend/ui.js).
 * **Cơ sở kiến thức:**
-  * Áp dụng nguyên lý MRP-I bóc tách theo 2 nhóm Driver:
-    * **Pax-Driven (Theo đầu khách):** $\text{Gross Requirement} = \frac{\text{Pax} \times \text{BOM Net}}{1 - \text{Hao Hụt Sơ Chế \%}}$. (Thịt, panchan, đồ uống, sốt).
-    * **Table-Turn-Driven (Theo lượt bàn):** Than mùn cưa ($0.45\text{ kg/bàn}$), cồn thạch ($1.5\text{ cốc/bàn}$), lượt đổi vỉ ($3.5\text{ lượt/bàn}$).
-* **Vì sao áp dụng:** Bàn ăn 2 người hay 4 người đều đốt 1 bầu than. Nếu gộp chung tính than theo đầu người sẽ sai lệch rất lớn.
+  * Áp dụng nguyên lý MRP-I:
+    * **Theo đầu khách (mọi mã hàng trong app):** $\text{Gross Requirement} = \frac{\text{Pax} \times \text{BOM Net}}{1 - \text{Hao Hụt Sơ Chế \%}}$. (Thịt, panchan, đồ uống, sốt, than, cồn).
+    * **Than và cồn thạch:** định mức gốc là theo lượt bàn ($0.45\text{ kg}$ than, $1.5\text{ cốc}$ cồn). App chia cho $3{,}6$ khách/lượt bàn thành $0.125\text{ kg}$ và $0.42\text{ cốc}$ mỗi khách để dùng chung một công thức và hiệu chỉnh được ở Tab 5.
+    * **Lượt đổi vỉ:** tính theo lượt bàn ($3.5\text{ lượt/bàn}$), chỉ hiện để tham khảo ở đầu trang.
+* **Giới hạn:** quy đổi này đúng khi bàn trung bình có 3,6 khách. Ngày có nhiều bàn 2 người thì than, cồn cần nhiều hơn dự trù; phần dự trữ 100% nhu cầu một ngày bù cho sai lệch này.
 
 ---
 
@@ -139,10 +116,10 @@ Từ thời điểm này, mọi đoạn code sinh ra hoặc chỉnh sửa đều
 * **Vị trí code:** [multi_branch_kbbq_system.py](../analytics_engine/multi_branch_kbbq_system.py), [ui.js](../frontend/ui.js).
 * **Cơ sở kiến thức:**
   * Phương trình cân bằng vật chất:
-    $$\text{Tồn Lý Thuyết} = \text{Tồn Đầu} + \text{Nhập Bếp TT} + \text{Mượn Vào} - \text{Cho Mượn} - \text{Bán POS} - \text{Hủy Món}$$
-  * Độ lệch kiểm kê: $\Delta = \text{Tồn Thực Tế Đếm Kho} - \text{Tồn Lý Thuyết}$.
+    $$\text{Tồn Lý Thuyết} = \text{Tồn Đầu} + \text{Nhập Bếp TT} + \text{Mượn Vào} - \text{Cho Mượn} - \text{Lượng Dùng Thật}$$
+  * Độ lệch kiểm kê: $\Delta = \text{Tồn Thực Tế Đếm Kho} - \text{Tồn Lý Thuyết}$. Hàng hỏng, hàng hủy tính là thất thoát nên nằm trong độ lệch này, không trừ riêng.
   * Chưa nhập lượng bán hoặc chưa đếm thì để trống, không suy ra chênh lệch.
-* **Vì sao áp dụng:** Giúp phát hiện gian lận và sai lệch định lượng ngay tại ca làm việc lúc 22h30 mỗi ngày.
+* **Vì sao áp dụng:** Giúp thấy dấu hiệu thất thoát và sai lệch định lượng ngay tại ca làm việc lúc 22h30 mỗi ngày.
 
 ---
 

@@ -19,6 +19,7 @@ MAX_QTY = 100_000
 EPS = 1e-6
 DUMP_AFTER_LOCK = True  # tắt khi dựng bản demo
 VN = timezone(timedelta(hours=7))
+DAY_ENDS = 4  # ngày làm việc kéo tới 4h sáng, để quán đếm hàng quá nửa đêm vẫn khóa sổ được
 
 
 # ---------- Giờ ----------
@@ -26,7 +27,7 @@ def clock():
     """Giờ Việt Nam. KBBQ_TODAY cố định ngày, chỉ dùng cho bản demo."""
     t = datetime.now(VN).replace(tzinfo=None)
     fixed = os.environ.get('KBBQ_TODAY')
-    return datetime.combine(date.fromisoformat(fixed), t.time()) if fixed else t
+    return datetime.combine(date.fromisoformat(fixed) + timedelta(days=t.hour < DAY_ENDS), t.time()) if fixed else t
 
 
 def now():
@@ -38,7 +39,8 @@ def stamp():
 
 
 def today():
-    return clock().date().isoformat()
+    """Ngày làm việc: trước 4h sáng vẫn tính là ngày hôm trước."""
+    return (clock() - timedelta(hours=DAY_ENDS)).date().isoformat()
 
 
 # ---------- Kiểm tra dữ liệu vào ----------
@@ -137,6 +139,19 @@ def require_previous_closed(conn, outlet, day):
         raise ApiError(409, f'Ngày {pending} của {outlet} chưa khóa sổ nên tồn đầu còn là tạm tính. Hãy khóa ngày đó trước.')
 
 
+def require_not_past(c, day):
+    """Ngày cũ chỉ để xem. Chi nhánh quên khóa sổ thì quản lý toàn chuỗi nhập bù, rồi khóa bù có lý do."""
+    if day < today() and not (c.access.chain and c.access.manager):
+        raise ApiError(409, f'Chỉ nhập được số liệu của hôm nay ({today()}). Ngày {day} cần quản lý toàn chuỗi nhập bù.')
+
+
+def require_today(c, day):
+    """Số liệu thật (nhận, bán, đếm, khách thực tế) chỉ ghi cho hôm nay."""
+    if day > today():
+        raise ApiError(409, f'Ngày {day} chưa tới, chỉ nhập được số liệu của hôm nay ({today()}).')
+    require_not_past(c, day)
+
+
 def has_opening(conn, outlet, sku, day):
     return conn.execute("SELECT 1 FROM tbl_stock_moves WHERE outlet_id = ? AND item_sku = ? AND (plan_date < ? OR "
                         "(plan_date = ? AND kind = 'TON_DAU')) LIMIT 1", (outlet, sku, day, day)).fetchone() is not None
@@ -190,6 +205,10 @@ def op_forecast_set(c):
     c.check_version(old and old['version'], old and dict(old))
     if fc.is_closed(day, c.params) and any(new.values()):
         raise ApiError(409, f'Ngày {day} nhà hàng nghỉ, không nhận khách.')
+    if new['actual_pax'] != (old['actual_pax'] if old else None):
+        require_today(c, day)
+    else:
+        require_not_past(c, day)
     # Khách thực tế thường nhập sau khi khóa sổ (dùng cho hiệu chỉnh định mức), nên chỉ chặn sửa số khách đặt.
     if any(new[k] != (old[k] if old else 0 if k == 'group_pax' else None) for k in new if k != 'actual_pax'):
         require_open(c.conn, outlet, day)
@@ -203,6 +222,7 @@ def op_forecast_set(c):
 
 def op_override_set(c):
     day, outlet, it = c.day(), c.branch(), c.item(key_only=False)
+    require_not_past(c, day)
     require_open(c.conn, outlet, day)
     p1 = clean_number(c.op.get('p1'), 'Ca 1', integer=bool(it['is_int']))
     p2 = clean_number(c.op.get('p2'), 'Ca 2', integer=bool(it['is_int']))
@@ -219,6 +239,7 @@ def op_override_set(c):
 
 def op_override_delete(c):
     day, outlet, it = c.day(), c.branch(), c.item(key_only=False)
+    require_not_past(c, day)
     require_open(c.conn, outlet, day)
     key = (day, outlet, it['item_sku'])
     old = c.conn.execute('SELECT * FROM tbl_forecast_details WHERE plan_date = ? AND outlet_id = ? AND item_sku = ?', key).fetchone()
@@ -231,6 +252,7 @@ def op_override_delete(c):
 def op_override_reset(c):
     day, outlet = c.day(), c.branch()
     c.access.need_manager()
+    require_not_past(c, day)
     require_open(c.conn, outlet, day)
     rows = c.conn.execute('SELECT item_sku, phase1_qty, phase2_qty FROM tbl_forecast_details WHERE plan_date = ? AND outlet_id = ?',
                           (day, outlet)).fetchall()
@@ -284,7 +306,6 @@ def require_lender_keeps(c, lender, it, day, qty):
     """Chi nhánh cho mượn phải giữ đủ than, cồn thạch cho mình tới lần giao sau, cộng dự trữ."""
     if it['item_sku'] not in c.params['stockPolicy']['mustStock']:
         return
-    require_previous_closed(c.conn, lender, day)
     plan, reserve, have = must_stock(c, lender, it, day)
     order = c.conn.execute('SELECT o.status, l.packages, l.pkg_size, l.received_qty FROM tbl_ck_orders o JOIN tbl_ck_order_lines l '
                            'USING (plan_date, outlet_id) WHERE plan_date = ? AND outlet_id = ? AND item_sku = ?',
@@ -322,6 +343,7 @@ def op_order_line(c):
     """packages = null: bỏ số sửa tay, quay về số máy đề xuất."""
     day, outlet, it = c.day(), c.branch(), c.item()
     c.access.need_manager()
+    require_not_past(c, day)
     require_open(c.conn, outlet, day)
     if _order(c, day, outlet)['status'] == 'SENT':
         raise ApiError(409, 'Đơn đã gửi. Cần mở lại đơn trước khi sửa.')
@@ -341,6 +363,7 @@ def op_order_line(c):
 def op_order_send(c):
     day, outlet = c.day(), c.branch()
     c.access.need_manager()
+    require_not_past(c, day)
     require_open(c.conn, outlet, day)
     if _order(c, day, outlet)['status'] == 'SENT':
         raise ApiError(409, 'Đơn này đã được gửi trước đó.')
@@ -373,6 +396,7 @@ def op_order_send(c):
 def op_order_reopen(c):
     day, outlet = c.day(), c.branch()
     c.access.need_manager()
+    require_not_past(c, day)
     reason = clean_text(c.op.get('reason'), 'Lý do mở lại đơn', minimum=5)
     require_open(c.conn, outlet, day)
     if _order(c, day, outlet)['status'] != 'SENT':
@@ -386,25 +410,36 @@ def op_order_reopen(c):
 
 
 def op_receipt_set(c):
-    """Lượng thực nhận; chỉ lượng này mới vào kho. Mã không đặt qua Tab 2 thì nhập thẳng, không cần đơn."""
+    """Lượng thực nhận; chỉ lượng này mới vào kho. qty = null: xóa số nhập nhầm. Mã không đặt qua Tab 2 thì nhập thẳng, không cần đơn."""
     day, outlet, it = c.day(), c.branch(), c.item(key_only=False)
+    require_today(c, day)
     if not it['is_key']:
         *_, qty, version = _set_daily(c, 'tbl_receipts', 'qty', 'received_by', 'Số nhận', key_only=False)
-        put_move(c.conn, day, outlet, it['item_sku'], 'NHAP_CK', qty or 0, 'TRUC_TIEP', c.who, _central_out(c, day, outlet, it, qty or 0))
-        require_no_negative(c.conn, outlet, it, day)
+        _put_receipt(c, day, outlet, it, qty, 'TRUC_TIEP')
         return {'version': version}
     require_open(c.conn, outlet, day)
     line = _line(c, day, outlet, it['item_sku'])
     if _order(c, day, outlet)['status'] != 'SENT' or not line:
         raise ApiError(409, 'Chưa có đơn đã gửi cho mặt hàng này.')
     c.check_version(line['received_version'], dict(line))
-    qty = clean_number(c.op.get('qty'), 'Số nhận', integer=bool(it['is_int']))
+    qty = c.op.get('qty')
+    if qty is not None:
+        qty = clean_number(qty, 'Số nhận', integer=bool(it['is_int']))
     c.conn.execute('UPDATE tbl_ck_order_lines SET received_qty = ?, received_by = ?, received_version = received_version + 1 '
                    'WHERE plan_date = ? AND outlet_id = ? AND item_sku = ?', (qty, c.who, day, outlet, it['item_sku']))
-    put_move(c.conn, day, outlet, it['item_sku'], 'NHAP_CK', qty, 'CK', c.who, _central_out(c, day, outlet, it, qty))
-    require_no_negative(c.conn, outlet, it, day)
+    _put_receipt(c, day, outlet, it, qty, 'CK')
     c.audit(day, outlet, it['item_sku'], old=line['received_qty'], new=qty)
     return {'version': line['received_version'] + 1}
+
+
+def _put_receipt(c, day, outlet, it, qty, ref):
+    """Ghi hàng nhận vào kho chi nhánh và trừ kho Bếp Trung Tâm; qty = None thì gỡ cả hai."""
+    sku = it['item_sku']
+    put_move(c.conn, day, outlet, sku, 'NHAP_CK', qty or 0, ref, c.who, _central_out(c, day, outlet, it, qty or 0))
+    if qty is None:
+        c.conn.execute("DELETE FROM tbl_stock_moves WHERE plan_date = ? AND item_sku = ? AND ((outlet_id = ? AND kind = 'NHAP_CK' AND ref = ?) "
+                       "OR (outlet_id = 'CK' AND kind = 'XUAT_CN' AND ref = ?))", (day, sku, outlet, ref, outlet))
+    require_no_negative(c.conn, outlet, it, day)
 
 
 # ---------- Kho Bếp Trung Tâm ----------
@@ -467,7 +502,7 @@ def central_targets(conn, day, params):
     for it in conn.execute('SELECT * FROM tbl_items ORDER BY item_group, is_key DESC, sort_order').fetchall():
         if in_central(it, params):
             kind = 'chilled' if lot.is_fresh_meat(it, params) else 'frozen'
-            size = it['pkg_size'] or 1  # làm tròn lên theo kiện, mã chưa có quy cách thì tròn kg
+            size = it['pkg_size'] or 1  # làm tròn lên theo kiện
             out[it['item_sku']] = it, kind, math.ceil(pax[kind] * it['rate_per_pax'] * cfg[kind]['ratio'] / size - 1e-9) * size
     return out
 
@@ -476,10 +511,8 @@ def _central_day(c):
     c.access.need_manager()
     c.access.outlet('CK')
     day = c.day()
-    if day > today():
-        raise ApiError(409, f'Ngày {day} chưa tới.')
-    if day < shift_day(today(), -1) and not c.access.chain:
-        raise ApiError(409, 'Chỉ sửa được kho Bếp Trung Tâm của hôm nay và hôm qua. Ngày cũ hơn cần quản lý toàn chuỗi.')
+    if day != today():
+        raise ApiError(409, f'Kho Bếp Trung Tâm chỉ sửa được số liệu của hôm nay ({today()}).')
     return day
 
 
@@ -556,13 +589,16 @@ def central_state(conn, day, params):
     moved = {}
     for r in conn.execute("SELECT item_sku, kind, SUM(qty) q FROM tbl_stock_moves WHERE outlet_id = 'CK' AND plan_date = ? GROUP BY item_sku, kind", (day,)):
         moved.setdefault(r['item_sku'], {})[r['kind']] = r['q']
+    sent = {}
+    for r in conn.execute("SELECT item_sku, ref, SUM(qty) q FROM tbl_stock_moves WHERE outlet_id = 'CK' AND plan_date = ? AND kind = 'XUAT_CN' GROUP BY item_sku, ref", (day,)):
+        sent.setdefault(r['item_sku'], {})[r['ref']] = round(-r['q'], 3) + 0
     received = {r['item_sku']: r for r in conn.execute("SELECT * FROM tbl_receipts WHERE outlet_id = 'CK' AND plan_date = ?", (day,))}
     reserved, out = central_reserved(conn, day), {}
     for sku, (it, kind, target) in central_targets(conn, day, params).items():
         m, r, shelf, have = moved.get(sku, {}), received.get(sku), lot.shelf_days(it, params), now_lots.get(sku, {})
         stock = round(before.get(sku, 0) + sum(m.values()), 3)
         out[sku] = {'tracked': sku in before or sku in moved, 'chilled': kind == 'chilled', 'opening': round(before.get(sku, 0), 3),
-                    'received': r and r['qty'], 'receivedVersion': r['version'] if r else 0, 'delivered': round(-m.get('XUAT_CN', 0), 3) + 0,
+                    'received': r and r['qty'], 'receivedVersion': r['version'] if r else 0, 'delivered': round(-m.get('XUAT_CN', 0), 3) + 0, 'deliveredTo': sent.get(sku, {}),
                     'discarded': round(-m.get('HUY', 0), 3) + 0, 'reserved': reserved.get(sku, 0), 'stock': stock, 'target': target,
                     'free': round(max(0, stock - lot.expired_qty(have, shelf, day) - reserved.get(sku, 0)), 3), 'lots': lot.describe(have, shelf, day, params)}
     return out
@@ -572,6 +608,7 @@ def central_state(conn, day, params):
 def op_opening_set(c):
     day, outlet, it = c.day(), c.branch(), c.item(key_only=False)
     c.access.need_manager()
+    require_today(c, day)
     require_open(c.conn, outlet, day)
     if c.conn.execute('SELECT 1 FROM tbl_stock_moves WHERE outlet_id = ? AND item_sku = ? AND plan_date < ? LIMIT 1',
                       (outlet, it['item_sku'], day)).fetchone():
@@ -587,6 +624,7 @@ def op_opening_set(c):
 
 def _set_daily(c, table, column, by, label, key_only=True, outlet=None):
     day, outlet, it = c.day(), outlet or c.branch(), c.item(key_only)
+    require_today(c, day)
     require_open(c.conn, outlet, day)
     key = (day, outlet, it['item_sku'])
     old = c.conn.execute(f'SELECT * FROM {table} WHERE plan_date = ? AND outlet_id = ? AND item_sku = ?', key).fetchone()
@@ -610,6 +648,7 @@ def op_consumption_set(c):
         c.conn.execute("DELETE FROM tbl_stock_moves WHERE plan_date = ? AND outlet_id = ? AND item_sku = ? AND kind = 'TIEU_THU'",
                        (day, outlet, it['item_sku']))
     else:
+        require_previous_closed(c.conn, outlet, day)  # tồn đầu chưa chốt mà đã trừ kho thì khóa sổ ngày trước có thể làm kho âm
         put_move(c.conn, day, outlet, it['item_sku'], 'TIEU_THU', -qty, '', c.who)
         require_no_negative(c.conn, outlet, it, day)
     return {'version': version}
@@ -620,23 +659,19 @@ def op_count_set(c):
 
 
 def lock_reason(c, day):
-    """Khóa sổ chỉ trong hôm nay và hôm qua. Ngày cũ hơn: quản lý toàn chuỗi khóa bù, có lý do (không thì chi nhánh quên khóa sẽ bị kẹt)."""
-    this_day = today()
-    if day > this_day:
-        raise ApiError(409, f'Ngày {day} chưa tới nên chưa khóa sổ được.')
-    if day >= shift_day(this_day, -1):
-        return None
-    require_chain_for_old(c, day)
-    return clean_text(c.op.get('reason'), 'Lý do khóa bù', minimum=5)
+    """Chi nhánh chỉ khóa sổ hôm nay. Ngày cũ: quản lý toàn chuỗi khóa bù, có lý do (không thì chi nhánh quên khóa sẽ bị kẹt)."""
+    require_today(c, day)
+    return clean_text(c.op.get('reason'), 'Lý do khóa bù', minimum=5) if day < today() else None
 
 
 def shift_day(day, n):
     return (date.fromisoformat(day) + timedelta(days=n)).isoformat()
 
 
-def require_chain_for_old(c, day):
-    if day < shift_day(today(), -1) and not c.access.chain:
-        raise ApiError(409, f'Chỉ khóa hoặc mở sổ được hôm nay và hôm qua. Ngày {day} cần quản lý toàn chuỗi xử lý.')
+def require_later_ok(c, outlet, day):
+    """Đổi số chốt của ngày cũ không được làm kho các ngày sau bị âm."""
+    for r in c.conn.execute('SELECT DISTINCT item_sku FROM tbl_stock_moves WHERE outlet_id = ? AND plan_date > ?', (outlet, day)).fetchall():
+        require_no_negative(c.conn, outlet, get_item(c.conn, r['item_sku']), day)
 
 
 def op_eod_lock(c):
@@ -649,7 +684,8 @@ def op_eod_lock(c):
     require_open(c.conn, outlet, day)
     reason = lock_reason(c, day)
     require_previous_closed(c.conn, outlet, day)
-    if c.conn.execute("SELECT 1 FROM tbl_ist WHERE plan_date = ? AND ? IN (lender_id, borrower_id) AND status = 'PENDING' LIMIT 1",
+    # Phiếu của ngày cũ đã hết hiệu lực nên không chặn khóa bù.
+    if day == today() and c.conn.execute("SELECT 1 FROM tbl_ist WHERE plan_date = ? AND ? IN (lender_id, borrower_id) AND status = 'PENDING' LIMIT 1",
                       (day, outlet)).fetchone():
         raise ApiError(409, 'Còn phiếu vay mượn chờ duyệt. Hãy duyệt, từ chối hoặc hủy phiếu trước.')
     sent = _order(c, day, outlet)['status'] == 'SENT'
@@ -688,6 +724,8 @@ def op_eod_lock(c):
         put_move(c.conn, day, outlet, sku, 'DIEU_CHINH', diff, 'KIEM_KE', c.who)
     for sku, kind, diff, _ in used:
         put_move(c.conn, day, outlet, sku, kind, diff, 'KIEM_KE', c.who)
+    # Mở khóa ngày cũ rồi đếm ít đi: ngày sau có thể đã bán hoặc cho mượn nhiều hơn số còn lại.
+    require_later_ok(c, outlet, day)
     c.conn.execute('INSERT INTO tbl_eod_locks VALUES (?, ?, ?, ?)', (day, outlet, c.who, now()))
     lot.mark(c.conn, outlet, day)
     c.audit(day, outlet, new={**{s: d for s, d in diffs if d}, **{s: d for s, _, d, over in used if over}}, reason=reason)
@@ -698,13 +736,14 @@ def op_eod_unlock(c):
     day, outlet = c.day(), c.branch()
     c.access.need_manager()
     reason = clean_text(c.op.get('reason'), 'Lý do mở khóa', minimum=5)
-    require_chain_for_old(c, day)
+    require_not_past(c, day)
     if not c.conn.execute('SELECT 1 FROM tbl_eod_locks WHERE plan_date = ? AND outlet_id = ?', (day, outlet)).fetchone():
         raise ApiError(409, 'Ngày này chưa khóa sổ.')
     later = c.conn.execute('SELECT MAX(plan_date) d FROM tbl_eod_locks WHERE outlet_id = ? AND plan_date > ?', (outlet, day)).fetchone()['d']
     if later:
         raise ApiError(409, f'Phải mở khóa ngày {later} trước, vì tồn đầu của ngày đó lấy từ ngày này.')
     c.conn.execute("DELETE FROM tbl_stock_moves WHERE plan_date = ? AND outlet_id = ? AND (kind = 'DIEU_CHINH' OR ref = 'KIEM_KE')", (day, outlet))
+    require_later_ok(c, outlet, day)  # phần đếm dư của ngày này có thể đã bán ở ngày sau; khi đó xóa số bán ngày sau trước
     lot.forget(c.conn, outlet, day)
     c.conn.execute('DELETE FROM tbl_eod_locks WHERE plan_date = ? AND outlet_id = ?', (day, outlet))
     c.audit(day, outlet, old='LOCKED', new='OPEN', reason=reason)
@@ -718,6 +757,7 @@ def _either_side(c, lender, borrower):
 
 
 def _require_can_lend(c, lender, it, day, qty):
+    require_previous_closed(c.conn, lender, day)
     have = stock_until(c.conn, lender, it['item_sku'], day)
     if have + EPS < qty:
         raise ApiError(409, f"{lender} chỉ còn {max(0, round(have, 1)):g} {it['uom']} {it['item_name']}, không đủ để cho mượn {qty:g}.")
@@ -730,6 +770,8 @@ def _require_can_lend(c, lender, it, day, qty):
 def op_ist_create(c):
     """Phiếu mới chỉ là đề nghị; hai kho chỉ đổi khi quản lý cả hai bên đã duyệt. Quản lý chi nhánh tự lập thì coi như bên mình đã duyệt."""
     day = c.day()
+    if day != today():
+        raise ApiError(409, f'Phiếu vay mượn chỉ lập được cho hôm nay ({today()}).')
     lender, borrower = clean_branch(c.op.get('lender')), clean_branch(c.op.get('borrower'))
     if lender == borrower:
         raise ApiError(400, 'Hai chi nhánh phải khác nhau.')
@@ -774,8 +816,20 @@ def _sign(c, ist_id, side):
     c.conn.execute(f'UPDATE tbl_ist SET {by} = ?, {at} = ? WHERE ist_id = ?', (c.who, now(), ist_id))
 
 
-def _pending(c):
+def ist_expired(r):
+    """Chưa đủ hai bên duyệt trong ngày thì phiếu hết hiệu lực."""
+    return r['status'] == 'PENDING' and r['plan_date'] < today()
+
+
+def _ist_live(c):
     r = _ist(c)
+    if ist_expired(r):
+        raise ApiError(409, f"Phiếu ngày {r['plan_date']} đã hết hiệu lực. Nếu vẫn cần hàng thì lập phiếu mới.")
+    return r
+
+
+def _pending(c):
+    r = _ist_live(c)
     c.access.need_manager()
     _either_side(c, r['lender_id'], r['borrower_id'])
     if r['status'] != 'PENDING':
@@ -819,7 +873,7 @@ def op_ist_reject(c):
 
 def op_ist_cancel(c):
     """Rút phiếu chưa duyệt đủ. Phiếu đã duyệt đủ thì hàng đã đi, không hủy được."""
-    r = _ist(c)
+    r = _ist_live(c)
     _either_side(c, r['lender_id'], r['borrower_id'])
     reason = clean_text(c.op.get('reason'), 'Lý do hủy phiếu', minimum=5)
     if r['status'] == 'COMPLETED':
@@ -931,8 +985,8 @@ def catalog(conn, with_cost=True):
     rows = [{'sku': r['item_sku'], 'name': r['item_name'], 'group': r['item_group'], 'type': r['item_type'], 'uom': r['uom'],
              'rate': r['rate_per_pax'], 'baseRate': r['base_rate'], 'substitute': r['substitute'] or '', 'note': r['note'] or '',
              'isInt': bool(r['is_int']), 'isKey': bool(r['is_key']), 'cost': r['cost'], 'pkg': r['pkg'], 'pkgSize': r['pkg_size'],
-             'pkgUnit': r['pkg_unit']} for r in conn.execute('SELECT * FROM tbl_items ORDER BY item_group, sort_order')]
-    return rows if with_cost else [{k: v for k, v in r.items() if k != 'cost'} for r in rows]
+             'pkgUnit': r['pkg_unit'], 'costSrc': r['cost_src']} for r in conn.execute('SELECT * FROM tbl_items ORDER BY item_group, sort_order')]
+    return rows if with_cost else [{k: v for k, v in r.items() if k not in ('cost', 'costSrc')} for r in rows]
 
 
 def outlet_state(conn, outlet, day, params):
@@ -1001,10 +1055,10 @@ def revision(conn):
 
 
 def ist_waiting(conn, access):
-    """Phiếu mọi ngày đang chờ người này duyệt."""
+    """Phiếu còn hiệu lực đang chờ người này duyệt."""
     if not access.manager:
         return []
-    rows = conn.execute("SELECT ist_id, plan_date, lender_id, borrower_id, approved_by, borrower_approved_by FROM tbl_ist WHERE status = 'PENDING' ORDER BY ist_id")
+    rows = conn.execute("SELECT ist_id, plan_date, lender_id, borrower_id, approved_by, borrower_approved_by FROM tbl_ist WHERE status = 'PENDING' AND plan_date >= ? ORDER BY ist_id", (today(),))
     return [{'id': r['ist_id'], 'date': r['plan_date']} for r in rows
             if access.chain or (r['lender_id'] == access.user['outlet'] and not r['approved_by'])
             or (r['borrower_id'] == access.user['outlet'] and not r['borrower_approved_by'])]
@@ -1016,7 +1070,7 @@ def get_state(conn, user, params, day):
     rev = revision(conn)  # đọc trước số liệu: có ghi chen giữa thì trình duyệt chỉ tải lại thêm một lần
     visible = [b for b in BRANCHES if access.can_read(b)]
     ist = [{'id': r['ist_id'], 'lender': r['lender_id'], 'borrower': r['borrower_id'], 'sku': r['item_sku'], 'item': r['item_name'],
-            'qty': r['qty'], 'uom': r['uom'], 'urgency': r['urgency'], 'reason': r['reason'], 'status': r['status'], 'by': r['created_by'],
+            'qty': r['qty'], 'uom': r['uom'], 'urgency': r['urgency'], 'reason': r['reason'], 'status': 'EXPIRED' if ist_expired(r) else r['status'], 'by': r['created_by'],
             'at': r['created_at'], 'closedBy': r['closed_by'], 'closedAt': r['closed_at'],
             'approvedBy': r['approved_by'], 'approvedAt': r['approved_at'],
             'borrowerApprovedBy': r['borrower_approved_by'], 'borrowerApprovedAt': r['borrower_approved_at']}

@@ -14,7 +14,7 @@
 | $t \in \mathcal{T}$ | $\{1, 2, \dots, T\}$ | Tập các ngày vận hành (mỗi ngày gồm 2 pha: Ca 1 Sáng $p=1$, Ca 2 Tối $p=2$). |
 | $i \in \mathcal{I}$ | $|\mathcal{I}| = 167$ | Tập toàn bộ 167 mã nguyên vật liệu & vật tư phi thực phẩm chuẩn ERP. |
 | $\mathcal{I}_a$ | $a \in \{1,\dots,6\}$ | Phân hoạch không giao nhau theo **6 khu vực nhà hàng**: Bếp Thịt ($\mathcal{I}_1$, 40 mã), Bếp Nóng ($\mathcal{I}_2$, 33 mã), Bếp Lạnh ($\mathcal{I}_3$, 36 mã), Quầy Bar ($\mathcal{I}_4$, 32 mã), Khu Than & Sảnh ($\mathcal{I}_5$, 20 mã), Khu Rửa Bát & Vệ Sinh ($\mathcal{I}_6$, 6 mã). |
-| $\mathcal{I}_{\text{pax}}, \mathcal{I}_{\text{table}}$ | $\mathcal{I}_{\text{pax}} \sqcup \mathcal{I}_{\text{table}} = \mathcal{I}$ | Phân nhóm theo biến dẫn nhu cầu (Driver): nhóm tiêu hao theo **đầu khách** và nhóm tiêu hao theo **lượt bàn** (than, cồn, thay vỉ). |
+| $\mathcal{I}_{\text{pax}}, \mathcal{I}_{\text{table}}$ | $\mathcal{I}_{\text{pax}} \sqcup \mathcal{I}_{\text{table}} = \mathcal{I}$ | Phân nhóm theo biến dẫn nhu cầu (Driver): nhóm tiêu hao theo **đầu khách** và nhóm gắn với **lượt bàn** (than, cồn). App quy đổi nhóm thứ hai về đầu khách. |
 | $\mathcal{I}_{\text{int}}$ | $\mathcal{I}_{\text{int}} \subset \mathcal{I}$ | Tập các mặt hàng đơn vị tính rời rạc nguyên chiếc (`QUẢ`, `LON`, `CHAI`, `CỐC`, `BÌNH`, `CHIẾC`, `BỘ`, `GÓI`, `TỜ`...). |
 | $m \in \mathcal{M}$ | $|\mathcal{M}| = 12$ | Tập các món ăn/đồ uống chủ lực đánh giá trong Ma trận Thực đơn. |
 
@@ -78,8 +78,9 @@ $$\max \Pi = \sum_{m \in \mathcal{M}} CM_m \cdot Q_m = \sum_{m \in \mathcal{M}} 
    Khi $B$ nhỏ hơn vùng đã học, phần vãng lai chuyển dần về mức trung bình của loại ngày. Khi chưa có số đặt, dùng trung bình khách lẻ: $81{,}2$ (ngày thường), $152{,}9$ (T7/CN), $210{,}3$ (lễ). Ngày 01/01 dùng hệ số ngày thường nhân 2; ngày nghỉ Tết Nguyên Đán có $P = 0$. Số đặt ghi lúc sáng và 15h được chia cho tiến độ đặt bàn đã học ($0{,}35$ và $0{,}952$).
 
 ### Mô hình con 2: Bóc Tách Nhu Cầu MRP-I, Rã Đông 2 Pha & Ràng Buộc Số Nguyên
-1. **Tính nhu cầu thô theo 2 nhóm Driver:**
-   $$D_{k,i,t} = \begin{cases} P_{k,t}^{\text{final}} \cdot r_{i,t}, & i \in \mathcal{I}_{\text{pax}} \\ T_{k,t}^{\text{served}} \cdot d_i^{\text{table}}, & i \in \mathcal{I}_{\text{table}} \;\; (\text{Than } 0.45\text{ kg/bàn, Cồn } 1.5\text{ cốc/bàn, Vỉ } 3.5\text{ lượt/bàn}) \end{cases}$$
+1. **Tính nhu cầu thô:**
+   $$D_{k,i,t} = \begin{cases} P_{k,t}^{\text{final}} \cdot r_{i,t}, & i \in \mathcal{I}_{\text{pax}} \\ P_{k,t}^{\text{final}} \cdot d_i^{\text{table}} / 3{,}6, & i \in \mathcal{I}_{\text{table}} \;\; (\text{Than } 0.45/3{,}6 = 0.125\text{ kg, Cồn } 1.5/3{,}6 \approx 0.42\text{ cốc mỗi khách}) \end{cases}$$
+   Số lượt bàn $T_{k,t}^{\text{served}}$ chỉ dùng để tính lượt thay vỉ ($3.5\text{ lượt/bàn}$).
 2. **Ràng buộc phân bổ 2 pha & tính rời rạc nguyên chiếc:**
    $$x_{k,i,t}^{(1)} = 0{,}75\,(1+\delta_i)\,D_{k,i,t}^{\text{sáng}}, \qquad x_{k,i,t}^{(2)} = \max\big(0,\; (1+\delta_i)\,D_{k,i,t}^{15h} - x_{k,i,t}^{(1)}\big)$$
    với mức đệm $\delta_i = 10\%$ cho thịt và hải sản tính theo kg, $0$ cho hàng khác.
@@ -90,7 +91,7 @@ Ca trưa 11h–14h, ca tối 18h–22h, hàng về trong khoảng nghỉ 14h–1
 $$H_{k,i,t} = \sum_{d=t}^{\tau_i(t)-1} \widehat{D}_{k,i,d} + \lambda\,\widehat{D}_{k,i,\tau_i(t)}$$
 App giữ dự trữ cho hàng mà thiếu là phải ngừng bán, $\mathcal{I}_{\text{must}} = \{\text{than}, \text{cồn thạch}\}$:
 $$SS_{k,i,t} = s_i \cdot \max_{t \le d < \tau_i(t)} \widehat{D}_{k,i,d}, \qquad s_i = \begin{cases} 1 & i \in \mathcal{I}_{\text{must}} \\ 0 & i \notin \mathcal{I}_{\text{must}} \end{cases}$$
-Riêng bia Tiger Bạc và Soju: $SS_{k,i,t} = 0{,}2\,H_{k,i,t}$ vào ngày giao hàng tuần. Hàng còn lại có thể hết khi nhu cầu thật vượt dự báo. Giữa kỳ giao, hàng khô không đặt; than và cồn thạch được đặt khẩn khi $I^{\text{beg}} < H$. App báo *thiếu ca trưa* khi tồn đầu ngày nhỏ hơn $\lambda\widehat{D}_{k,i,t}$. Với lượng có để bán $A_{k,i}$ (tồn đầu + hàng nhập + mượn − cho mượn), app xếp hàng ngoài $\mathcal{I}_{\text{must}}$ là *dễ hết* khi $A_{k,i} < 1{,}2\,H_{k,i,t}$ và món bán cho khách là *cần upsale* khi $A_{k,i} \ge 2\,H_{k,i,t}$. Lịch giao và các mức $1$; $1{,}2$; $2$ là giả định vận hành; $\lambda$ tính từ dữ liệu mô phỏng.
+Riêng bia Tiger Bạc và Soju: $SS_{k,i,t} = 0{,}2\,H_{k,i,t}$ vào ngày giao hàng tuần. Hàng còn lại có thể hết khi nhu cầu thật vượt dự báo. Giữa kỳ giao, hàng khô không đặt; than và cồn thạch được đặt khẩn khi $I^{\text{beg}} < H$. App báo *thiếu ca trưa* khi tồn đầu ngày nhỏ hơn $\lambda\widehat{D}_{k,i,t}$. Với lượng có để bán $A_{k,i}$ (tồn đầu + hàng nhập + mượn − cho mượn), app xếp hàng ngoài $\mathcal{I}_{\text{must}}$ là *dễ hết* khi $A_{k,i} < H_{k,i,t}$ và món bán cho khách là *cần upsale* khi $A_{k,i} \ge 2\,H_{k,i,t}$. Lịch giao, mức dự trữ $s_i$ và hai ngưỡng $1$; $2$ là giả định vận hành; $\lambda$ tính từ dữ liệu mô phỏng.
 
 *Tham khảo, không dùng trong app:* với nhu cầu $D_i \sim \mathcal{N}(\mu_i, \sigma_i^2)$, $SS_i = Z\sqrt{L_i}\,\sigma_i$, $ROP_i = \mu_i L_i + SS_i$, $EOQ_i = \sqrt{2 (365\mu_i) S_i / h_i}$. Mức phục vụ một phía: $Z = 1{,}65 \approx 95\%$; $1{,}96 \approx 97{,}5\%$; $2{,}33 \approx 99\%$.
 
