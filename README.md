@@ -12,7 +12,15 @@ Cần Python 3 (đã thử trên 3.14). Mở PowerShell tại thư mục này:
 python -m pip install -r requirements.txt
 ```
 
-CSDL đi kèm (`data/kbbq_erp.db`) có sẵn tài khoản `admin` để thử. Trước khi dùng thật, đặt lại mật khẩu; chương trình sẽ hỏi mật khẩu mới:
+CSDL đi kèm (`data/kbbq_erp.db`) có sẵn các tài khoản để thử:
+
+| Tài khoản | Quyền |
+| :--- | :--- |
+| `admin` | Quản lý toàn chuỗi |
+| `cn1_quanly` … `cn4_quanly` | Quản lý một chi nhánh |
+| `cn1_thit`, `cn1_nong`, `cn1_lanh`, `cn1_bar`, `cn1_sanh`, `cn1_ruabat` (tương tự `cn2`–`cn4`) | Nhân viên một quầy của một chi nhánh |
+
+Trước khi dùng thật, đặt lại mật khẩu từng tài khoản; chương trình sẽ hỏi mật khẩu mới:
 
 ```powershell
 python server/manage_users.py add admin --name "Admin" --station STATION_CHEF --outlet ALL
