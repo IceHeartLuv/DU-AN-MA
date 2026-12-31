@@ -262,7 +262,7 @@
         <p>Đề tài giải quyết bài toán quản trị kho bếp và dự trù nguyên vật liệu ca cho mô hình chuỗi nhà hàng nướng Hàn Quốc gồm <strong>1 Bếp Trung Tâm (Central Commissary - Hub) &amp; 4 Chi Nhánh Nhà Hàng</strong> (mỗi chi nhánh 24 bàn / 118 ghế, phục vụ Buffet Standard 299k, Buffet VIP 399k và Gọi món À la carte). Từ đầu học kỳ đến nay, nhóm đã hoàn thành:</p>
         <ul>
             <li><strong>Chuẩn hóa dữ liệu Master Data ERP:</strong> Bóc tách và làm sạch <strong>167 mã nguyên vật liệu</strong> từ các bộ dữ liệu BOM gốc (<code>Danh_Muc_NVL_Chuan_ERP.xlsx</code>, <code>Bang_BOM_Chi_Tiet_ALC_BF.xlsx</code>, <code>BOM_Do_Uong_Pha_Che_Chuan.xlsx</code>) chia theo 6 khu vực. Mọi số vận hành trong báo cáo là <strong>dữ liệu mô phỏng</strong>.</li>
-            <li><strong>Xây dựng kiến trúc phần mềm 4 tầng hoàn chỉnh:</strong> Kết nối từ tầng Phân tích dữ liệu Python (Pandas/NumPy) ➔ Cơ sở dữ liệu SQLite 17 bảng (<code>data/kbbq_erp.db</code>) ➔ Máy chủ HTTP &amp; REST API đa cổng (<code>server/chain_server.py</code>) ➔ Giao diện Web ERP 5 phân hệ liên thông.</li>
+            <li><strong>Xây dựng kiến trúc phần mềm 4 tầng hoàn chỉnh:</strong> Kết nối từ tầng Phân tích dữ liệu Python (Pandas/NumPy) ➔ Cơ sở dữ liệu SQLite 18 bảng (<code>data/kbbq_erp.db</code>) ➔ Máy chủ HTTP &amp; REST API đa cổng (<code>server/chain_server.py</code>) ➔ Giao diện Web ERP 5 phân hệ liên thông.</li>
             <li><strong>Tự động hóa điều phối mặt bằng 24 bàn (3 Phân khu A, B, C):</strong> Hệ thống tự động đóng <strong>Khu C (6 bàn / 30 ghế)</strong> vào ngày thường vắng khách để tiết kiệm điện điều hòa, hệ thống hút khói âm bàn và nhân sự; chỉ mở Khu A (10 bàn 4 = 40 ghế) và Khu B (8 bàn 6 = 48 ghế).</li>
         </ul>
 
@@ -289,7 +289,7 @@
         <h3>2.1. Mô Tả Nội Dung Đã Thực Hiện (Content &amp; Implementation Description)</h3>
         <p>Để vận hành cho cả chuỗi nhà hàng nhiều cơ sở, nhóm đã xây dựng tầng Backend hoàn chỉnh trong thư mục <code>server/</code>:</p>
         <ul>
-            <li><strong>Cơ sở dữ liệu SQLite 17 bảng (<code>server/database.py</code>):</strong> trung tâm là sổ giao dịch kho <code>tbl_stock_moves</code>. Tồn kho bằng tổng giao dịch: tồn đầu, nhập, tiêu thụ, vay mượn, chênh lệch kiểm kê.</li>
+            <li><strong>Cơ sở dữ liệu SQLite 18 bảng (<code>server/database.py</code>):</strong> trung tâm là sổ giao dịch kho <code>tbl_stock_moves</code>. Tồn kho bằng tổng giao dịch: tồn đầu, nhập, tiêu thụ, vay mượn, chênh lệch kiểm kê.</li>
             <li><strong>Máy chủ HTTP (<code>server/chain_server.py</code>):</strong> 6 cổng: <code>:8080</code> (toàn chuỗi), <code>:8000</code> (Bếp Trung Tâm), <code>:8001</code>–<code>:8004</code> (CN1–CN4). Máy khác cùng mạng vào bằng địa chỉ IP của máy chủ.</li>
             <li><strong>Đăng nhập ở máy chủ (<code>server/auth.py</code>):</strong> mật khẩu băm PBKDF2; mỗi thao tác kiểm tra trạm và chi nhánh của tài khoản.</li>
         </ul>
@@ -325,7 +325,7 @@
                 </tr>
                 <tr>
                     <td style="text-align:center;">5</td>
-                    <td><code>tbl_stock_moves</code>, <code>tbl_consumption</code>, <code>tbl_ist</code>, <code>tbl_eod_counts</code>, <code>tbl_eod_locks</code></td>
+                    <td><code>tbl_stock_moves</code>, <code>tbl_consumption</code>, <code>tbl_ist</code>, <code>tbl_receipts</code>, <code>tbl_eod_counts</code>, <code>tbl_eod_locks</code></td>
                     <td>Tab 3, 4</td>
                     <td>Sổ giao dịch, lượng dùng thật, vay mượn, kiểm kê, khóa sổ.</td>
                 </tr>
@@ -344,10 +344,10 @@
             </tbody>
         </table>
 
-        <h3>2.3. Hình Ảnh Minh Họa Phần 2 (17 Bảng SQLite &amp; Sổ Giao Dịch Kho)</h3>
+        <h3>2.3. Hình Ảnh Minh Họa Phần 2 (18 Bảng SQLite &amp; Sổ Giao Dịch Kho)</h3>
         <div class="figure-box">
-            <img src="figures/fig2_erd_database.png" alt="Hình 2: 17 bảng SQLite và sổ giao dịch kho">
-            <div class="figure-caption">Hình 2.1: 17 bảng của CSDL. Mọi chứng từ kho đều ghi vào sổ giao dịch tbl_stock_moves.</div>
+            <img src="figures/fig2_erd_database.png" alt="Hình 2: 18 bảng SQLite và sổ giao dịch kho">
+            <div class="figure-caption">Hình 2.1: 18 bảng của CSDL. Mọi chứng từ kho đều ghi vào sổ giao dịch tbl_stock_moves.</div>
         </div>
 
         <!-- ========================================================================= -->

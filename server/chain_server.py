@@ -163,8 +163,9 @@ class Handler(SimpleHTTPRequestHandler):
         if path == '/api/version':
             return self._api(lambda c: ({'ok': bool(self._user(c)), 'rev': service.revision(c)},))
         if path == '/api/audit':
-            day = parse_qs(url.query).get('date', [None])[0]
-            return self._api(lambda c: (service.audit_rows(c, self._user(c), self.params, day),))
+            q = parse_qs(url.query)
+            day, outlet = q.get('date', [None])[0], q.get('outlet', [None])[0]
+            return self._api(lambda c: (service.audit_rows(c, self._user(c), self.params, day, outlet),))
         if path == '/api/calibration':
             return self._api(self._calibration)
         if path.startswith('/api/'):
@@ -238,6 +239,7 @@ def main():
         s.reconfigure(encoding='utf-8')
     disable_windows_quickedit()
     database.init_db()
+    database.prune_dumps(database.DB_PATH)
     Handler.params = forecast_core.load_params()
     conn = database.connect()
     if not conn.execute('SELECT 1 FROM tbl_users WHERE active = 1').fetchone():

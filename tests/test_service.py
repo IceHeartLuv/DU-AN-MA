@@ -3,6 +3,7 @@ import json
 import os
 import shutil
 import sqlite3
+import time
 import uuid
 from datetime import datetime, timedelta, timezone
 
@@ -18,6 +19,7 @@ D1, D2 = '2026-12-01', '2026-12-02'
 MON = '2026-12-07'
 FUEL = [{'sku': 'NL-01', 'packages': 50}, {'sku': 'NL-02', 'packages': 50}]
 BO = 'NVL-BO-01'
+RAU = '10000737'  # Bắp cải >= 400gram/cây, mã chỉ đếm
 PARAMS = service.fc.load_params()
 
 
@@ -50,7 +52,14 @@ def keys(conn):
     return [r['item_sku'] for r in conn.execute('SELECT item_sku FROM tbl_items WHERE is_key = 1')]
 
 
+def count_others(api, day=D1, outlet='CN1', qty=5):
+    """Đếm mọi mã ngoài 15 mã trọng yếu."""
+    for r in api.conn.execute('SELECT item_sku FROM tbl_items WHERE is_key = 0').fetchall():
+        api('chef', 'count.set', date=day, outletId=outlet, sku=r[0], qty=qty)
+
+
 def full_day(api, day=D1, outlet='CN1', opening=20, sold=8, count=11, first=True):
+    count_others(api, day, outlet)
     for sku in keys(api.conn):
         if first:
             api('chef', 'opening.set', date=day, outletId=outlet, sku=sku, qty=opening)
@@ -101,7 +110,73 @@ def test_csdl_ban_truoc_them_cot_khach_doan_chieu(tmp_path):
 
 
 def test_khoa_so_can_du_so_lieu(api):
-    assert 'còn thiếu 15 mã' in api.fails(409, 'chef', 'eod.lock')['error']
+    assert 'Số đếm còn thiếu 167 mã' in api.fails(409, 'chef', 'eod.lock')['error']
+    full_day(api)
+    api('chef', 'count.set', sku=RAU, qty=None)
+    assert 'Số đếm còn thiếu 1 mã' in api.fails(409, 'chef', 'eod.lock')['error']
+
+
+def test_ma_chi_dem_suy_ra_luong_dung(api):
+    s = lambda day=D1: api.stock(day, sku=RAU)
+    moves = lambda day=D1: [tuple(m) for m in api.conn.execute("SELECT kind, qty FROM tbl_stock_moves WHERE item_sku = ? AND plan_date = ? AND ref = 'KIEM_KE'", (RAU, day))]
+    api.fails(400, 'chef', 'consumption.set', sku=RAU, qty=1)  # mã chỉ đếm thì không nhập số bán
+    api.fails(403, 'thit1', 'count.set', sku=RAU, qty=1)
+    # Lần đếm đầu chưa có tồn đầu: chỉ làm tồn đầu ngày sau, dù trong ngày có nhận hàng.
+    api('ql1', 'receipt.set', sku=RAU, qty=3)
+    full_day(api)
+    api('chef', 'eod.lock')
+    assert moves() == [('DIEU_CHINH', 2)] and s(D2)['opening'] == 5
+    # Ngày sau: 5 + 4 nhận - 2.5 đếm = 6.5 đã dùng.
+    api('ql1', 'receipt.set', date=D2, sku=RAU, qty=9)
+    api('ql1', 'receipt.set', date=D2, sku=RAU, qty=4, baseVersion=1)
+    api.fails(409, 'ql1', 'receipt.set', date=D2, sku=RAU, qty=7, baseVersion=1)
+    assert (s(D2)['received'], s(D2)['receivedVersion']) == (4, 2)
+    full_day(api, day=D2, sold=2, count=9, first=False)
+    api('ql1', 'count.set', date=D2, sku=RAU, qty=2.5)
+    api('ql1', 'eod.lock', date=D2)
+    assert moves(D2) == [('TIEU_THU', -6.5)] and s('2026-12-03')['opening'] == 2.5
+    # Mở khóa bỏ phần suy ra; đếm nhiều hơn lượng có thì ghi dư, lượng dùng không âm.
+    api('ql1', 'eod.unlock', date=D2, reason='đếm nhầm rau')
+    assert moves(D2) == [] and service.stock_until(api.conn, 'CN1', RAU, D2) == 9
+    api('ql1', 'count.set', date=D2, sku=RAU, qty=10)
+    api('ql1', 'eod.lock', date=D2)
+    assert moves(D2) == [('DIEU_CHINH', 1)] and s('2026-12-03')['opening'] == 10
+    log = api.conn.execute("SELECT new_value FROM tbl_audit_log WHERE action = 'eod.lock' ORDER BY log_id DESC").fetchone()[0]
+    assert json.loads(log)[RAU] == 1
+
+
+def test_khoa_so_tao_ban_sao_luu_khoi_phuc_duoc(api, tmp_path):
+    folder = tmp_path / 'backups'
+    folder.mkdir(exist_ok=True)
+    old, upgrade = folder / 'test_kiem_ke_CN9_x.db', folder / 'test_v3_20250101_000000.db'
+    for f in (old, upgrade):
+        f.write_bytes(b'x')
+        os.utime(f, (time.time() - 25 * 3600,) * 2)
+    full_day(api)
+    name = api('ql1', 'eod.lock')['backup']
+    assert name.startswith('test_kiem_ke_CN1_2026-12-01_')
+    assert sorted(os.listdir(folder)) == sorted([name, upgrade.name])  # bản quá 24 giờ bị xóa, bản lúc nâng cấp thì giữ
+    # Khôi phục: chép đè file là chạy được, số liệu y như lúc khóa.
+    restored = tmp_path / 'khoi_phuc.db'
+    shutil.copy2(folder / name, restored)
+    database.init_db(str(restored))
+    c = database.connect(str(restored))
+    for t in ('tbl_stock_moves', 'tbl_eod_counts', 'tbl_eod_locks', 'tbl_users', 'tbl_audit_log'):
+        assert [tuple(r) for r in c.execute(f'SELECT * FROM {t}')] == [tuple(r) for r in api.conn.execute(f'SELECT * FROM {t}')], t
+    c.close()
+    # Bản mới nhất được giữ dù đã quá 24 giờ.
+    os.utime(folder / name, (time.time() - 90 * 3600,) * 2)
+    database.prune_dumps(database.DB_PATH)
+    assert (folder / name).exists()
+
+
+def test_sao_luu_loi_khong_lam_hong_viec_khoa_so(api, monkeypatch):
+    def broken(*_):
+        raise OSError('hết chỗ')
+    monkeypatch.setattr(service, 'dump', broken)
+    full_day(api)
+    assert api('ql1', 'eod.lock')['backup'] is None
+    assert api.conn.execute('SELECT COUNT(*) FROM tbl_eod_locks').fetchone()[0] == 1
 
 
 def test_ngay_da_khoa_khong_sua_duoc_va_mo_khoa_co_ly_do(api):

@@ -67,7 +67,7 @@ def fig1(params):
     ax.set_title('A. Kiến trúc hệ thống')
     layers = [('Giao diện web 5 tab', 'forecast.js · inventory.js · sync.js (hàng đợi khi mất mạng) · ui.js'),
               ('Máy chủ HTTP (Python)', 'Đăng nhập, phân quyền theo trạm và chi nhánh, kiểm tra dữ liệu từng thao tác'),
-              ('SQLite: sổ giao dịch kho', '17 bảng · tồn kho = tổng giao dịch · nhật ký thay đổi'),
+              ('SQLite: sổ giao dịch kho', '18 bảng · tồn kho = tổng giao dịch · nhật ký thay đổi'),
               ('Phân tích (Python)', 'Học hệ số dự báo, backtest rã đông, vẽ hình từ data/')]
     for i, (t, d) in enumerate(layers):
         y = .77 - i * .25
@@ -97,7 +97,7 @@ def fig1(params):
 def fig2():
     fig, ax = plt.subplots(figsize=(12.5, 6.4), layout='constrained')
     blank(ax)
-    ax.set_title('Cơ sở dữ liệu 17 bảng (server/database.py)')
+    ax.set_title('Cơ sở dữ liệu 18 bảng (server/database.py)')
     cols = [('Danh mục', [('tbl_outlets', ['4 chi nhánh và Bếp Trung Tâm']),
                                ('tbl_items', ['167 mã, định mức, giá vốn, quy cách']),
                                ('tbl_calibrations', ['định mức cũ → mới, số mẫu']),
@@ -107,7 +107,7 @@ def fig2():
                                             ('tbl_ck_orders', ['trạng thái đơn theo ngày, chi nhánh']),
                                             ('tbl_ck_order_lines', ['số kiện đặt; lượng nhận ghi riêng'])]),
             ('Kho', [('tbl_stock_moves', ['SỔ GIAO DỊCH: tồn = tổng qty']),
-                             ('tbl_consumption', ['lượng dùng thật, nhập tay hoặc CSV']),
+                             ('tbl_consumption · tbl_receipts', ['lượng dùng thật; nhận hàng ngoài 15 mã']),
                              ('tbl_ist', ['phiếu vay mượn, trạng thái']),
                              ('tbl_eod_counts · tbl_eod_locks', ['số đếm 22h30; khóa sổ từng chi nhánh'])]),
             ('Tài khoản và kiểm soát', [('tbl_users', ['mật khẩu băm PBKDF2, trạm, chi nhánh']),

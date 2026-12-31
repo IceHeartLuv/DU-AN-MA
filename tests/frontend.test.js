@@ -74,8 +74,8 @@ const beef = { sku: 'NVL-BO-01', group: 'THỊT BÒ SƠ CHẾ', rate: 0.05, isIn
 const s = { opening: 10, hasOpening: true, received: null, istIn: 0, istOut: 0, sold: null, count: null };
 
 test('thiếu số bán hoặc số đếm thì không có chênh lệch', () => {
-    assert.deepEqual(Inventory.eodRow(beef, s), { book: null, diff: null, value: null });
-    assert.deepEqual(Inventory.eodRow(beef, { ...s, received: 5, istOut: 2, sold: 6, count: 6.5 }), { book: 7, diff: -0.5, value: -500 });
+    assert.deepEqual(Inventory.eodRow({ ...beef, isKey: true }, s), { book: null, diff: null, value: null, used: null, over: 0 });
+    assert.deepEqual(Inventory.eodRow({ ...beef, isKey: true }, { ...s, received: 5, istOut: 2, sold: 6, count: 6.5 }), { book: 7, diff: -0.5, value: -500, used: 6, over: 0 });
 });
 
 const daily = { weekly: false, delivers: true, next: '2026-12-02', today: 6, peak: 6, lunch: 2, horizon: 8 };
@@ -241,7 +241,7 @@ test('thực đơn: khách buffet tính theo giá vé, ngưỡng phổ biến 70
 test('nhân viên không có giá vốn thì cột tiền để trống, không ra NaN', () => {
     const { cost, ...noCost } = beef;
     assert.equal(Inventory.orderRow(noCost, daily, { ...s, opening: 3 }, null, false, params).value, null);
-    assert.deepEqual(Inventory.eodRow(noCost, { ...s, received: 5, istOut: 2, sold: 6, count: 6.5 }), { book: 7, diff: -0.5, value: null });
+    assert.deepEqual(Inventory.eodRow({ ...noCost, isKey: true }, { ...s, received: 5, istOut: 2, sold: 6, count: 6.5 }), { book: 7, diff: -0.5, value: null, used: 6, over: 0 });
 });
 
 test('ngày lễ: số bia ở thực đơn bằng dự trù ở Tab 1', () => {
@@ -279,4 +279,21 @@ test('đợt 9h không vượt lượng đang có; tổng, nhu cầu và số s�
     const chilled = { ...it, sku: params.defrost.chilledSkus[0] };
     assert.deepEqual(row(st({}), null, chilled), { ...row(undefined, null, chilled), limit: null });
     assert.equal(row(st({}), null, { ...it, sku: 'NL-01', group: 'NHIÊN LIỆU & CHẤT ĐỐT' }).limit, null);
+});
+
+test('mã chỉ đếm: suy ra lượng dùng, báo khi đếm nhiều hơn lượng có', () => {
+    const it = { sku: 'RAU', isKey: false }, st = x => ({ hasOpening: true, opening: 5, received: 4, istIn: 0, istOut: 0, sold: null, count: null, ...x });
+    const f = x => { const r = Inventory.eodRow(it, st(x)); return [r.used, r.over, r.diff, r.value]; };
+    assert.deepEqual(f({ count: 2.5 }), [6.5, 0, null, null]);
+    assert.deepEqual(f({ count: 10 }), [0, 1, null, null]);
+    assert.deepEqual(f({ count: 9 }), [0, 0, null, null]);
+    assert.deepEqual(f({}), [null, 0, null, null]);
+    assert.deepEqual(f({ count: 3, hasOpening: false }), [null, 0, null, null]);
+});
+
+test('thất thoát chỉ cộng phần thiếu, không bù bằng phần dư, bỏ qua mã chưa đếm', () => {
+    const day = count => ({ hasOpening: true, opening: 10, received: null, istIn: 0, istOut: 0, sold: 4, count });
+    const items = [['A', 100000, true], ['B', 50000, true], ['C', 20000, true], ['D', undefined, false]].map(([sku, cost, isKey]) => ({ sku, cost, isKey }));
+    // A thiếu 0.5 = 50,000 đ; B dư 1; C chưa đếm; D chỉ đếm.
+    assert.deepEqual(Inventory.shrinkage(items, { A: day(5.5), B: day(7), C: day(null), D: day(1) }), { value: 50000, counted: 2, all: 3 });
 });

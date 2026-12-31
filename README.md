@@ -52,7 +52,7 @@ Sau khi cập nhật code hoặc sửa `config/`, phải tắt máy chủ (Ctrl+
 
 CSDL đi kèm chưa có tồn kho hay số bán. Để xem app khi đã có số liệu, nhấp đúp `CHAY_BAN_DEMO.bat` (cổng 8090) và chọn ngày 31/12/2026. Bản demo nằm ở `data/kbbq_demo.db`, dùng cùng tài khoản và mật khẩu, không đụng tới CSDL thật:
 
-- 01–30/12 đã khóa sổ, đủ 15 mã đặt hàng.
+- 01–30/12 đã khóa sổ, đếm đủ 167 mã. Tồn, nhận và đếm của 152 mã ngoài 15 mã trọng yếu là số mô phỏng.
 - 31/12 mới có số khách lúc 9h, để làm thử trọn một ngày. Số bán để nhập ở Tab 4 nằm trong `data/bo_sung/so_ban_mau/`.
 - 01–07/01/2027 có sẵn khách đặt trước.
 
@@ -105,6 +105,9 @@ Không chạy `generate_december_2026_dataset.py --ghi-de`: lệnh này ghi đè
 - Số viết theo quy ước quốc tế: `1.5` là một rưỡi, `2,000` là hai nghìn. Gõ `1,5` hoặc `2.000` lon thì bị từ chối, không tự đoán.
 - Lượng bán nhập tay hoặc bằng CSV; chưa nối máy POS.
 - Phiếu vay mượn phải được quản lý cả hai chi nhánh duyệt (tổng bếp trưởng duyệt thay được từng bên). Quản lý chi nhánh tự lập phiếu thì bên mình coi như đã duyệt. Duyệt đủ thì không hủy được, muốn trả hàng thì lập phiếu ngược lại. Còn phiếu chờ duyệt thì hai chi nhánh chưa khóa sổ được.
+- Kiểm kê cuối ngày phải đếm đủ 167 mã mới khóa sổ được. 15 mã trọng yếu so số đếm với số bán nên ra được thất thoát. 152 mã còn lại chưa có số bán: máy lấy tồn đầu + nhận − số đếm làm lượng đã dùng, nên hàng hỏng của các mã này nằm lẫn trong lượng dùng.
+- Tab 5 trừ thất thoát (phần đếm thiếu × giá vốn, chỉ 15 mã trọng yếu) vào lãi gộp ước tính. Phần đếm dư không bù trừ.
+- Mỗi lần khóa sổ, máy chủ sao lưu cả CSDL vào thư mục `backups` cạnh file CSDL, tên có `_kiem_ke_`. Bản quá 24 giờ bị xóa, bản mới nhất luôn được giữ. Khôi phục: tắt máy chủ, chép bản sao lưu đè lên `data/kbbq_erp.db`, chạy lại. Bản sao lưu nằm cùng ổ đĩa nên không cứu được khi hỏng ổ.
 - Nhân viên quầy không thấy giá vốn, giá trị đơn, giá trị lệch và lãi; máy chủ không gửi các số này cho họ.
 - Danh sách thịt gọi món (7 mã) lấy theo tên trong danh mục ("thịt lạnh", "ALC"), chỉnh ở `defrost.chilledSkus` trong `config/params.json`.
 - Tỷ lệ khách đã đặt vào buổi sáng (35%) học từ số liệu lúc 10h của dữ liệu mô phỏng; chưa có số liệu lúc 9h.

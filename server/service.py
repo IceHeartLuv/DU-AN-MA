@@ -5,16 +5,18 @@ import math
 import os
 import re
 import time
+import traceback
 from datetime import date, datetime, timedelta, timezone
 
 import forecast_core as fc
 from auth import Access
-from database import transaction
+from database import dump, transaction
 from errors import ApiError
 
 BRANCHES = ('CN1', 'CN2', 'CN3', 'CN4')
 MAX_QTY = 100_000
 EPS = 1e-6
+DUMP_AFTER_LOCK = True  # tắt khi dựng bản demo
 VN = timezone(timedelta(hours=7))
 
 
@@ -380,8 +382,13 @@ def op_order_reopen(c):
 
 
 def op_receipt_set(c):
-    """Lượng thực nhận từ Bếp Trung Tâm; chỉ lượng này mới vào kho."""
-    day, outlet, it = c.day(), c.branch(), c.item()
+    """Lượng thực nhận; chỉ lượng này mới vào kho. Mã không đặt qua Tab 2 thì nhập thẳng, không cần đơn."""
+    day, outlet, it = c.day(), c.branch(), c.item(key_only=False)
+    if not it['is_key']:
+        *_, qty, version = _set_daily(c, 'tbl_receipts', 'qty', 'received_by', 'Số nhận', key_only=False)
+        put_move(c.conn, day, outlet, it['item_sku'], 'NHAP_CK', qty or 0, 'TRUC_TIEP', c.who)
+        require_no_negative(c.conn, outlet, it, day)
+        return {'version': version}
     require_open(c.conn, outlet, day)
     line = _line(c, day, outlet, it['item_sku'])
     if _order(c, day, outlet)['status'] != 'SENT' or not line:
@@ -398,7 +405,7 @@ def op_receipt_set(c):
 
 # ---------- Tồn đầu, tiêu thụ, kiểm kê ----------
 def op_opening_set(c):
-    day, outlet, it = c.day(), c.branch(), c.item()
+    day, outlet, it = c.day(), c.branch(), c.item(key_only=False)
     c.access.need_manager()
     require_open(c.conn, outlet, day)
     if c.conn.execute('SELECT 1 FROM tbl_stock_moves WHERE outlet_id = ? AND item_sku = ? AND plan_date < ? LIMIT 1',
@@ -413,8 +420,8 @@ def op_opening_set(c):
     return {}
 
 
-def _set_daily(c, table, column, by, label):
-    day, outlet, it = c.day(), c.branch(), c.item()
+def _set_daily(c, table, column, by, label, key_only=True):
+    day, outlet, it = c.day(), c.branch(), c.item(key_only)
     require_open(c.conn, outlet, day)
     key = (day, outlet, it['item_sku'])
     old = c.conn.execute(f'SELECT * FROM {table} WHERE plan_date = ? AND outlet_id = ? AND item_sku = ?', key).fetchone()
@@ -444,7 +451,7 @@ def op_consumption_set(c):
 
 
 def op_count_set(c):
-    return {'version': _set_daily(c, 'tbl_eod_counts', 'actual_qty', 'counted_by', 'Số đếm')[4]}
+    return {'version': _set_daily(c, 'tbl_eod_counts', 'actual_qty', 'counted_by', 'Số đếm', key_only=False)[4]}
 
 
 def lock_reason(c, day):
@@ -468,7 +475,10 @@ def require_chain_for_old(c, day):
 
 
 def op_eod_lock(c):
-    """Khóa sổ: ghi chênh lệch kiểm kê để tồn sổ = số đếm; số này thành tồn đầu ngày sau."""
+    """Khóa sổ: ghi phần lệch để tồn sổ = số đếm; số này thành tồn đầu ngày sau.
+
+    Mã trọng yếu có số bán nên phần lệch là thất thoát hoặc dư. Mã còn lại chỉ đếm: phần giảm là lượng đã dùng.
+    """
     day, outlet = c.day(), c.branch()
     c.access.need_manager()
     require_open(c.conn, outlet, day)
@@ -479,9 +489,19 @@ def op_eod_lock(c):
         raise ApiError(409, 'Còn phiếu vay mượn chờ duyệt. Hãy duyệt, từ chối hoặc hủy phiếu trước.')
     sent = _order(c, day, outlet)['status'] == 'SENT'
     missing = {'Tồn đầu': [], 'Số nhận': [], 'Lượng bán': [], 'Số đếm': []}
-    diffs = []
-    for it in c.conn.execute('SELECT * FROM tbl_items WHERE is_key = 1 ORDER BY sort_order').fetchall():
+    diffs, used = [], []
+    for it in c.conn.execute('SELECT * FROM tbl_items ORDER BY is_key DESC, sort_order').fetchall():
         key = (day, outlet, it['item_sku'])
+        if not it['is_key']:
+            count = c.conn.execute('SELECT actual_qty FROM tbl_eod_counts WHERE plan_date = ? AND outlet_id = ? AND item_sku = ?', key).fetchone()
+            if not count:
+                missing['Số đếm'].append(it['item_name'])
+                continue
+            diff = round(count['actual_qty'] - stock_until(c.conn, outlet, it['item_sku'], day), 3)
+            # Lần đếm đầu tiên chưa có tồn đầu: số đếm chỉ để làm tồn đầu ngày sau, chưa suy ra được lượng dùng.
+            first = not has_opening(c.conn, outlet, it['item_sku'], day)
+            used.append((it['item_sku'], 'DIEU_CHINH' if first or diff > 0 else 'TIEU_THU', diff, diff > 0 and not first))
+            continue
         sold = c.conn.execute('SELECT 1 FROM tbl_consumption WHERE plan_date = ? AND outlet_id = ? AND item_sku = ?', key).fetchone()
         count = c.conn.execute('SELECT actual_qty FROM tbl_eod_counts WHERE plan_date = ? AND outlet_id = ? AND item_sku = ?', key).fetchone()
         if not has_opening(c.conn, outlet, it['item_sku'], day):
@@ -501,8 +521,10 @@ def op_eod_lock(c):
                                                               for k, v in missing.items()) + '.')
     for sku, diff in diffs:
         put_move(c.conn, day, outlet, sku, 'DIEU_CHINH', diff, 'KIEM_KE', c.who)
+    for sku, kind, diff, _ in used:
+        put_move(c.conn, day, outlet, sku, kind, diff, 'KIEM_KE', c.who)
     c.conn.execute('INSERT INTO tbl_eod_locks VALUES (?, ?, ?, ?)', (day, outlet, c.who, now()))
-    c.audit(day, outlet, new={s: d for s, d in diffs if d}, reason=reason)
+    c.audit(day, outlet, new={**{s: d for s, d in diffs if d}, **{s: d for s, _, d, over in used if over}}, reason=reason)
     return {}
 
 
@@ -516,7 +538,7 @@ def op_eod_unlock(c):
     later = c.conn.execute('SELECT MAX(plan_date) d FROM tbl_eod_locks WHERE outlet_id = ? AND plan_date > ?', (outlet, day)).fetchone()['d']
     if later:
         raise ApiError(409, f'Phải mở khóa ngày {later} trước, vì tồn đầu của ngày đó lấy từ ngày này.')
-    c.conn.execute("DELETE FROM tbl_stock_moves WHERE plan_date = ? AND outlet_id = ? AND kind = 'DIEU_CHINH'", (day, outlet))
+    c.conn.execute("DELETE FROM tbl_stock_moves WHERE plan_date = ? AND outlet_id = ? AND (kind = 'DIEU_CHINH' OR ref = 'KIEM_KE')", (day, outlet))
     c.conn.execute('DELETE FROM tbl_eod_locks WHERE plan_date = ? AND outlet_id = ?', (day, outlet))
     c.audit(day, outlet, old='LOCKED', new='OPEN', reason=reason)
     return {}
@@ -716,7 +738,14 @@ def run_op(conn, user, params, op):
         res = {'ok': True, **OPS[op['type']](Context(conn, user, params, op))}
         conn.execute('DELETE FROM tbl_ops WHERE created_at < ?', (time.time() - 30 * 86400,))
         conn.execute('INSERT INTO tbl_ops VALUES (?, ?, ?, ?)', (op_id, user['username'], json.dumps(res, ensure_ascii=False), time.time()))
-        return res
+    if op['type'] == 'eod.lock' and DUMP_AFTER_LOCK:
+        # Sổ đã khóa xong; sao lưu lỗi thì báo cho người dùng chứ không hoàn tác việc khóa.
+        try:
+            res['backup'] = dump(conn, f"{op['outletId']}_{op['date']}")
+        except Exception:
+            traceback.print_exc()
+            res['backup'] = None
+    return res
 
 
 # ---------- Đọc ----------
@@ -741,7 +770,7 @@ def outlet_state(conn, outlet, day, params):
     last_lock = conn.execute('SELECT MAX(plan_date) d FROM tbl_eod_locks WHERE outlet_id = ?', (outlet,)).fetchone()['d']
     stock = {r['item_sku']: {'opening': 0.0, 'hasOpening': False, 'carried': False, 'received': None, 'receivedVersion': 0,
                              'istIn': 0.0, 'istOut': 0.0, 'sold': None, 'soldVersion': 0, 'soldSource': None, 'count': None, 'countVersion': 0}
-             for r in conn.execute('SELECT item_sku FROM tbl_items WHERE is_key = 1')}
+             for r in conn.execute('SELECT item_sku FROM tbl_items')}
     for r in conn.execute('SELECT item_sku, SUM(qty) q FROM tbl_stock_moves WHERE outlet_id = ? AND plan_date < ? GROUP BY item_sku', (outlet, day)):
         if r['item_sku'] in stock:
             stock[r['item_sku']].update(opening=round(r['q'], 3), hasOpening=True, carried=True)
@@ -764,6 +793,8 @@ def outlet_state(conn, outlet, day, params):
         lines[r['item_sku']] = {'packages': r['packages'], 'custom': bool(r['is_custom']), 'by': r['updated_by'], 'version': r['version']}
         if r['item_sku'] in stock:
             stock[r['item_sku']].update(received=r['received_qty'], receivedVersion=r['received_version'])
+    for r in conn.execute('SELECT * FROM tbl_receipts WHERE plan_date = ? AND outlet_id = ?', key):
+        stock[r['item_sku']].update(received=r['qty'], receivedVersion=r['version'])
     for r in conn.execute('SELECT * FROM tbl_consumption WHERE plan_date = ? AND outlet_id = ?', key):
         stock[r['item_sku']].update(sold=r['qty'], soldVersion=r['version'], soldSource=r['source'])
     for r in conn.execute('SELECT * FROM tbl_eod_counts WHERE plan_date = ? AND outlet_id = ?', key):
@@ -817,21 +848,25 @@ def get_state(conn, user, params, day):
             'outlets': {b: outlet_state(conn, b, day, params) for b in visible}, 'ist': ist}
 
 
-AUDIT_LIMIT = 500
+AUDIT_LIMIT = 1000
 
 
-def audit_rows(conn, user, params, day):
+def audit_rows(conn, user, params, day, outlet=None):
     """Thao tác ghi trong ngày `day` hoặc cho số liệu của ngày đó. Quản lý chi nhánh chỉ thấy chi nhánh mình và thay đổi chung."""
     day, access = clean_date(day), Access(user, params)
     access.need_manager()
+    if not (access.chain or user['outlet'] == 'CK'):
+        outlet = user['outlet']
+    elif outlet is not None:
+        clean_branch(outlet)
 
     def value(text):
         try:
             return json.loads(text)
         except (TypeError, ValueError):
             return text
-    rows = [r for r in conn.execute('SELECT * FROM tbl_audit_log WHERE (plan_date = ? OR at LIKE ?) AND (outlet_id IS NULL OR ? OR outlet_id = ?) '
-                                    'ORDER BY log_id DESC LIMIT ?', (day, day + '%', access.chain or user['outlet'] == 'CK', user['outlet'], AUDIT_LIMIT + 1))]
+    rows = [r for r in conn.execute('SELECT * FROM tbl_audit_log WHERE (plan_date = ? OR (at >= ? AND at < ?)) AND (outlet_id IS NULL OR ? OR outlet_id = ?) '
+                                    'ORDER BY log_id DESC LIMIT ?', (day, day, shift_day(day, 1), outlet is None, outlet, AUDIT_LIMIT + 1))]
     return {'ok': True, 'more': len(rows) > AUDIT_LIMIT,
             'rows': [{'at': r['at'], 'user': r['username'], 'action': r['action'], 'date': r['plan_date'], 'outlet': r['outlet_id'], 'sku': r['item_sku'],
                       'old': value(r['old_value']), 'new': value(r['new_value']), 'reason': r['reason']} for r in rows[:AUDIT_LIMIT]]}

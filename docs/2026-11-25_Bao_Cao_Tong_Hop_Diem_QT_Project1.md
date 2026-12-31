@@ -38,7 +38,7 @@ $$P = \min\Big(\text{round}\big(B(1-\alpha) + a + b\,B + 0{,}98\,G\big),\; P_{\m
 ## TRANG 2 — PHẦN 2: CƠ SỞ DỮ LIỆU 17 BẢNG SQLITE & MÁY CHỦ NHIỀU MÁY CÙNG MẠNG
 
 ### 2.1. Mô Tả Nội Dung Đã Thực Hiện (Content & Implementation Description)
-1. **Cơ sở dữ liệu SQLite 17 bảng** ([database.py](../server/database.py)): trung tâm là sổ giao dịch kho `tbl_stock_moves`. Tồn kho không được gõ trực tiếp mà bằng tổng các giao dịch: tồn đầu, nhập, tiêu thụ, vay mượn, chênh lệch kiểm kê.
+1. **Cơ sở dữ liệu SQLite 18 bảng** ([database.py](../server/database.py)): trung tâm là sổ giao dịch kho `tbl_stock_moves`. Tồn kho không được gõ trực tiếp mà bằng tổng các giao dịch: tồn đầu, nhập, tiêu thụ, vay mượn, chênh lệch kiểm kê.
 2. **Máy chủ HTTP và API** ([chain_server.py](../server/chain_server.py)): mở 6 cổng, `8080` (toàn chuỗi), `8000` (Bếp Trung Tâm), `8001`–`8004` (4 chi nhánh). Các máy trong cùng mạng truy cập bằng địa chỉ IP của máy chủ.
 3. **Đăng nhập và phân quyền ở máy chủ** ([auth.py](../server/auth.py)): mật khẩu băm PBKDF2, phiên lưu bằng cookie `HttpOnly`. Mỗi thao tác đều kiểm tra trạm và chi nhánh của tài khoản.
 
@@ -51,12 +51,12 @@ $$P = \min\Big(\text{round}\big(B(1-\alpha) + a + b\,B + 0{,}98\,G\big),\; P_{\m
 | :--- | :--- | :--- |
 | Danh mục | `tbl_outlets`, `tbl_items` | 5 điểm vận hành, 167 mã hàng, định mức, giá vốn, quy cách |
 | Kế hoạch, đặt hàng (Tab 1, 2) | `tbl_daily_forecast`, `tbl_forecast_details`, `tbl_ck_orders`, `tbl_ck_order_lines` | Khách đặt, số bếp trưởng sửa, đơn gửi Bếp Trung Tâm, lượng nhận thực tế |
-| Kho (Tab 3, 4) | `tbl_stock_moves`, `tbl_consumption`, `tbl_ist`, `tbl_eod_counts`, `tbl_eod_locks` | Sổ giao dịch, lượng dùng thật, vay mượn, kiểm kê, khóa sổ |
+| Kho (Tab 3, 4) | `tbl_stock_moves`, `tbl_consumption`, `tbl_ist`, `tbl_receipts`, `tbl_eod_counts`, `tbl_eod_locks` | Sổ giao dịch, lượng dùng thật, vay mượn, kiểm kê, khóa sổ |
 | Hiệu chỉnh (Tab 5) | `tbl_calibrations`, `tbl_calibration_samples` | Định mức cũ và mới, mẫu đã dùng |
 | Tài khoản, kiểm soát | `tbl_users`, `tbl_sessions`, `tbl_ops`, `tbl_audit_log` | Đăng nhập, chống gửi lặp, nhật ký thay đổi |
 
 ### 2.3. Hình Ảnh Minh Họa Phần 2
-![Hình 2: 17 bảng SQLite và sổ giao dịch kho](figures/fig2_erd_database.png)
+![Hình 2: 18 bảng SQLite và sổ giao dịch kho](figures/fig2_erd_database.png)
 
 ---
 

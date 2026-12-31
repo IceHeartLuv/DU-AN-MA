@@ -330,7 +330,7 @@
                         <h3>⚖️ BẢNG ĐỐI SOÁT & KIỂM KÊ TỒN KHO CUỐI NGÀY (CHỐT CA 22H30)</h3>
                         <span id="eodStatusBadge" class="erp-badge badge-prep" style="font-size: 11px; padding: 3px 10px;">📝 Đang mở kiểm kê</span>
                     </div>
-                    <p><code>Tồn sổ = Tồn đầu + Nhập CK + Mượn − Cho mượn − Đã bán</code>. Chưa có số bán hoặc số đếm thì để trống, không ước tính. Khóa sổ xong, số đếm thành tồn đầu ngày sau.</p>
+                    <p><code>Tồn sổ = Tồn đầu + Nhập CK + Mượn − Cho mượn − Đã bán</code>. Các mã còn lại chỉ cần nhập số nhận và số đếm, máy tự suy ra lượng đã dùng. Hàng hỏng nằm trong phần đếm thiếu. Thiếu số thì để trống, không ước tính. Khóa sổ xong, số đếm thành tồn đầu ngày sau.</p>
                 </div>
                 <div class="ck-summary-box" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                     <select id="eodOutletFilter" class="form-input" >
@@ -339,6 +339,9 @@
                     </select>
                     <label style="font-size: 12px; color: #475569; display: flex; align-items: center; gap: 4px; cursor: pointer;">
                         <input type="checkbox" id="chkOnlyVarianceEOD"> Chỉ hiện dòng lệch
+                    </label>
+                    <label style="font-size: 12px; color: #475569; display: flex; align-items: center; gap: 4px; cursor: pointer;">
+                        <input type="checkbox" id="chkUncountedEOD"> Chỉ hiện dòng chưa đếm
                     </label>
                     <span class="cost-col">Chênh lệch ròng: <strong id="eodTotalVarianceValue">—</strong></span>
                     <label class="btn-secondary" title="File CSV có cột SKU và Qty, cho chi nhánh và ngày đang chọn">📄 Nhập số bán (CSV)<input type="file" id="fileSales" accept=".csv,text/csv" hidden></label>
@@ -418,7 +421,9 @@
                     <p id="menuNote"></p>
                 </div>
                 <div class="ck-summary-box" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                    <span>Lãi gộp ước tính: <strong id="menuTotalProfitValue" style="color: #15803d;">0 VNĐ</strong></span>
+                    <span>Lãi gộp ước tính: <strong id="menuTotalProfitValue">0 VNĐ</strong></span>
+                    <span title="Phần đếm thiếu so với sổ, gồm cả hàng hỏng, tính theo giá vốn">Thất thoát: <strong id="menuLossValue" style="color: #b91c1c;">—</strong></span>
+                    <span>Còn lại: <strong id="menuNetProfitValue" style="color: #15803d;">—</strong></span>
                     <div class="filter-pills-wrap" id="menuQuadrantFilters" style="margin: 0;">
                         <button class="filter-pill menu-q-pill active" data-quad="ALL">Tất Cả (12)</button>
                         <button class="filter-pill menu-q-pill" data-quad="STAR">⭐ STAR (Ngôi sao)</button>

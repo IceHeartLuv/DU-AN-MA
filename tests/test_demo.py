@@ -29,6 +29,9 @@ def test_csdl_demo_chay_het_thang(db, params):
             "SELECT c.item_sku, c.outlet_id, c.actual_qty, (SELECT SUM(qty) FROM tbl_stock_moves m WHERE m.outlet_id = c.outlet_id "
             "AND m.item_sku = c.item_sku AND m.plan_date <= c.plan_date) FROM tbl_eod_counts c").fetchall():
         assert count >= 0 and abs(count - stock) < 1e-6, (sku, outlet)
+    # Đủ 167 mã được đếm mỗi ngày; mã chỉ đếm có lượng dùng suy ra và không bao giờ âm.
+    assert db.execute('SELECT COUNT(*) FROM tbl_eod_counts').fetchone()[0] == 30 * 4 * 167
+    assert db.execute("SELECT COUNT(*) FROM tbl_stock_moves WHERE kind = 'TIEU_THU' AND qty > 0").fetchone()[0] == 0
     # 31/12 còn mở để làm thử; đủ mẫu để hiệu chỉnh mọi mã.
     assert not db.execute("SELECT 1 FROM tbl_eod_locks WHERE plan_date >= ?", (demo.TODAY,)).fetchone()
     assert all(p['suggestedRate'] for p in demo.service.calibration_proposals(db, params))

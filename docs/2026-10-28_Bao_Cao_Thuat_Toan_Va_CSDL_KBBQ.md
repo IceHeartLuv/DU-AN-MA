@@ -28,11 +28,11 @@
 
 ## 2. THIẾT KẾ CƠ SỞ DỮ LIỆU CHUẨN DOANH NGHIỆP (DATABASE ERD & SCHEMA)
 
-![17 bảng SQLite và sổ giao dịch kho](figures/fig2_erd_database.png)
+![18 bảng SQLite và sổ giao dịch kho](figures/fig2_erd_database.png)
 
 Nguyên tắc chính: **tồn kho là tổng các dòng trong `tbl_stock_moves`**, không có ô "tồn hiện tại" nào được ghi đè. Mỗi dòng thuộc một loại: `TON_DAU`, `NHAP_CK`, `TIEU_THU`, `IST_XUAT`, `IST_NHAN`, `HUY`, `DIEU_CHINH`. Cặp (ngày, chi nhánh, mã, loại, chứng từ) là duy nhất nên không ghi trùng.
 
-Chỉ khóa hoặc mở sổ được hôm nay và hôm qua; ngày cũ hơn do quản lý toàn chuỗi khóa bù, có lý do. Khóa sổ 22h30 ghi chênh lệch kiểm kê thành `DIEU_CHINH`; số đếm trở thành tồn đầu ngày sau. Muốn khóa phải có đủ tồn đầu, lượng bán, số đếm và số nhận của các dòng có đặt hàng. Ngày đã khóa không sửa được khách đặt, dự trù, đơn hàng và số liệu kho, trừ khi quản lý mở khóa và ghi lý do; riêng khách thực tế vẫn nhập được để hiệu chỉnh định mức. Câu lệnh tạo bảng đầy đủ nằm trong [database.py](../server/database.py).
+Chỉ khóa hoặc mở sổ được hôm nay và hôm qua; ngày cũ hơn do quản lý toàn chuỗi khóa bù, có lý do. Khóa sổ 22h30 ghi chênh lệch kiểm kê của 15 mã trọng yếu thành `DIEU_CHINH`; 152 mã còn lại không có số bán nên phần giảm được ghi là lượng đã dùng (`TIEU_THU`). Số đếm trở thành tồn đầu ngày sau. Muốn khóa phải đếm đủ 167 mã, và 15 mã trọng yếu phải có đủ tồn đầu, lượng bán, số nhận của các dòng có đặt hàng. Khóa xong máy chủ sao lưu CSDL, giữ 24 giờ. Ngày đã khóa không sửa được khách đặt, dự trù, đơn hàng và số liệu kho, trừ khi quản lý mở khóa và ghi lý do; riêng khách thực tế vẫn nhập được để hiệu chỉnh định mức. Câu lệnh tạo bảng đầy đủ nằm trong [database.py](../server/database.py).
 
 ---
 

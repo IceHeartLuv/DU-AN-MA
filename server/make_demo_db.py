@@ -53,11 +53,11 @@ def suggested_packages(conn, it, outlet, day, params):
 
 
 def build(conn, params):
-    real = service.clock
+    real, service.DUMP_AFTER_LOCK = service.clock, False
     try:
         return _build(conn, params)
     finally:
-        service.clock = real
+        service.clock, service.DUMP_AFTER_LOCK = real, True
 
 
 def set_clock(day, hour):
@@ -65,7 +65,7 @@ def set_clock(day, hour):
 
 
 def _build(conn, params):
-    rng = random.Random(202612)
+    rng, rng2 = random.Random(202612), random.Random(152)  # rng2 riêng, để số liệu 15 mã trọng yếu không đổi
     stats, seq = Counter(), iter(range(1, 10 ** 9))
     short = defaultdict(float)
 
@@ -99,7 +99,46 @@ def _build(conn, params):
             row['actualPax'] = int(t['Actual_Total_Pax'])
         op('forecast.set', day, o, **row)
 
+    # Mã chỉ đếm: nhập đủ dùng, lượng dùng = định mức x khách thực tế, dao động 10%.
+    others = conn.execute('SELECT * FROM tbl_items WHERE is_key = 0 ORDER BY sort_order').fetchall()
+    guests = {k: int(t['Actual_Total_Pax']) for k, t in traffic.items()}
+    left = {}
+
+    def round_other(it, v, up=False):
+        if it['is_int']:
+            return math.ceil(v - 1e-9) if up else math.floor(v + rng2.random())
+        return round(v, 2)
+
+    def enough(it, day, o):
+        """Lượng cần có tới lần giao sau: hàng tuần 8 ngày, hàng ngày tới hết trưa mai."""
+        weekly = it['item_group'] in params['schedule']['weeklyGroups']
+        ahead = [guests.get((service.shift_day(day, n), o), 100) for n in range(8 if weekly else 2)]
+        return it['rate_per_pax'] * (sum(ahead) if weekly else ahead[0] + 0.5 * ahead[1]) * 1.2
+
+    def receive_others(day, o):
+        for it in others:
+            weekly = it['item_group'] in params['schedule']['weeklyGroups']
+            if weekly and service.date.fromisoformat(day).weekday() != 0:
+                continue
+            more = round_other(it, max(0, enough(it, day, o) - left[o, it['item_sku']]), up=True)
+            if more:
+                op('receipt.set', day, o, sku=it['item_sku'], qty=more)
+                left[o, it['item_sku']] += more
+
+    def count_others(day, o):
+        for it in others:
+            k = o, it['item_sku']
+            use = round_other(it, it['rate_per_pax'] * guests[day, o] * rng2.uniform(0.9, 1.1))
+            left[k] = round(max(0, left[k] - use), 2)
+            if rng2.random() < 0.002:
+                left[k] += 1  # quên ghi một lần nhận hàng
+            op('count.set', day, o, sku=it['item_sku'], qty=left[k])
+
     set_clock('2026-12-01', '08:00')
+    for o in outlets:
+        for it in others:
+            left[o, it['item_sku']] = round_other(it, enough(it, '2026-12-01', o) or 5, up=True)
+            op('opening.set', '2026-12-01', o, sku=it['item_sku'], qty=left[o, it['item_sku']])
     for r in extra('ton_dau_01_12_2026.csv'):
         op('opening.set', r['Date'], r['Outlet_ID'], sku=r['SKU'], qty=float(r['Opening_Qty']))
 
@@ -116,6 +155,7 @@ def _build(conn, params):
                     n -= 1  # Bếp Trung Tâm giao thiếu một kiện
                     stats['dong_giao_thieu'] += 1
                 op('receipt.set', day, o, sku=ln['sku'], qty=n * it['pkg_size'])
+            receive_others(day, o)
             pax(day, o, 'afternoon')
         for t in transfers[day]:
             set_clock(day, t['Time'])
@@ -147,6 +187,7 @@ def _build(conn, params):
                 elif roll > 0.72:
                     gap = -1 if it['is_int'] else rng.uniform(-0.3, 0.1)
                 op('count.set', day, o, sku=it['item_sku'], qty=qty(it, max(0, have - real + gap)))
+            count_others(day, o)
             op('eod.lock', day, o)
             pax(day, o, 'closed')
             stats['ngay_khoa_so'] += 1
@@ -187,11 +228,14 @@ def main():
     if os.path.exists(tmp):
         os.remove(tmp)
     database.init_db(tmp)
-    conn = database.connect(tmp)
-    conn.execute('PRAGMA synchronous = OFF')
+    # Hàng chục nghìn thao tác, mỗi thao tác một giao dịch: dựng trong bộ nhớ rồi mới chép ra file.
+    disk, conn = database.connect(tmp), database.connect(':memory:')
+    disk.backup(conn)
     stats, short = build(conn, fc.load_params())
     users = copy_users(conn, os.path.join(database.DATA_DIR, 'kbbq_erp.db'))
+    conn.backup(disk)
     conn.close()
+    disk.close()
     try:
         os.replace(tmp, DEMO_DB)
     except PermissionError:

@@ -101,6 +101,8 @@
         badge('🔄 Đang đồng bộ…');
         const r = await queue.flush();
         for (const x of r.rejected) toast(describeRejected(x), true);
+        const locked = r.done.find(x => x.op.type === 'eod.lock');
+        if (locked) toast(locked.body.backup ? 'Đã khóa sổ và sao lưu số liệu.' : '⚠️ Đã khóa sổ nhưng CHƯA sao lưu được. Kiểm tra ổ đĩa của máy chủ.', !locked.body.backup);
         if (r.needLogin) return showLogin();
         if (r.done.some(d => d.op.type.startsWith('calibration.'))) {
             const b = await request('/api/bootstrap').catch(() => null);
@@ -331,7 +333,7 @@
                 <td class="text-center">${i + 1}</td><td class="item-sub-sku">${esc(it.sku)}</td>
                 <td><div class="item-cell"><span class="item-name-text">${esc(it.name)}</span><div class="item-sub-sku">${esc(it.note)}</div></div></td>
                 <td class="text-center"><span class="erp-badge ${type[0]}">${type[1]}</span></td><td class="unit-cell">${esc(it.uom)}</td>
-                <td class="num-right">${!st ? '<span title="Chỉ 15 mặt hàng đặt Bếp Trung Tâm được theo dõi tồn">—</span>' : st.hasOpening ? num(st.opening) : 'Chưa nhập'}</td>
+                <td class="num-right">${st.hasOpening ? num(st.opening) : 'Chưa nhập'}</td>
                 ${r.chilled ? '<td colspan="2" class="text-center"><span class="item-sub-sku" title="Giữ −2 đến 2°C, chỉ lấy ra khi khách gọi">❄️ Gọi món, giữ lạnh</span></td>' : `${td('p1', r.p1)}</div>${p1Note}</td>${td('p2', r.p2)}</div></td>`}
                 ${td('total', r.total)}${r.edited && can ? `<button class="btn-revert-override" data-do="revert" data-sku="${esc(it.sku)}" title="Quay về số máy tính">↺</button>` : ''}</div>
                     ${r.edited ? `<div class="override-tag">Sửa bởi ${esc(ov.by)} · máy tính: ${num(r.formulaTotal)}</div>` : ''}</td>
@@ -430,6 +432,8 @@
 
     const eodCodes = code => ($('eodOutletFilter').value === 'ALL' || code === 'CK' ? Object.keys(view.outlets) : [code]);
     function judge(r, item, s) {
+        if (!item.isKey) return s.count === null ? ['', 'Chưa đếm'] : r.over ? ['eod-val-gain', `⚠️ Đếm nhiều hơn lượng có ${num(r.over, 2)}: kiểm tra số nhận`]
+            : r.used === null ? ['', 'Lần đếm đầu, làm tồn đầu ngày sau'] : ['eod-val-ok', '✅ Đã đếm'];
         if (r.diff === null) return ['', 'Chưa đủ số liệu'];
         if (r.diff === 0) return ['eod-val-ok', '✅ Khớp'];
         const small = r.value === null ? s.varianceOk : !item.isInt && Math.abs(r.value) <= params.stockPolicy.varianceOkVnd;
@@ -452,23 +456,32 @@
         $('btnLockEOD').title = why;
         $('btnNextDay').disabled = !(e && e.locked);
         $('fileSales').disabled = !e || e.closed || !canEditOutlet(code);
+        // Mã so số bán lên đầu, rồi tới các mã chỉ đếm theo nhóm.
+        const items = allowedItems().sort((a, b) => b.isKey - a.isKey);
         let total = 0, known = 0, all = 0, html = '';
         for (const c of eodCodes(code)) {
             const o = view.outlets[c], open = !o.eod.closed && canEditOutlet(c);
-            for (const it of keyItems.filter(canItem)) {
+            let section = '';
+            for (const it of items) {
                 const s = o.stock[it.sku], r = Inventory.eodRow(it, s), [cls, text] = judge(r, it, s);
                 all++;
-                if (r.diff !== null) { total += r.value || 0; known++; }
-                if ($('chkOnlyVarianceEOD').checked && !r.diff) continue;
+                if (it.isKey ? r.diff !== null : s.count !== null) { total += r.value || 0; known++; }
+                if ($('chkOnlyVarianceEOD').checked && !r.diff && !r.over) continue;
+                if ($('chkUncountedEOD').checked && s.count !== null) continue;
+                const title = it.isKey ? 'So số bán với số đếm' : `Chỉ cần đếm: ${it.group}`;
+                if (title !== section) {
+                    section = title;
+                    html += `<tr class="erp-category-row"><td colspan="13"><strong>${esc(title)}</strong></td></tr>`;
+                }
                 const ordered = o.order.status === 'SENT' && o.order.lines[it.sku] ? o.order.lines[it.sku].packages * it.pkgSize : null;
                 const edit = (act, v, on, title) => `<td class="col-peach col-editable"><div class="edit-cell-wrap">${cell(act, c, it, v, on, title)}</div>`;
                 html += `<tr class="${cls === 'eod-val-loss' ? 'eod-row-loss' : cls === 'eod-val-gain' ? 'eod-row-surplus' : ''}">
                     <td><strong>${esc(label(c))}</strong></td><td class="item-sub-sku">${esc(it.sku)}</td><td><strong>${esc(it.name)}</strong></td><td class="text-center">${esc(it.uom)}</td>
                     ${s.carried ? `<td class="text-right">${num(s.opening)}${o.eod.previousOpen ? '<div class="override-tag" title="Ngày trước chưa khóa sổ">tạm tính</div>' : ''}</td>`
                         : `${edit('opening', s.hasOpening ? s.opening : null, open && isManager(), 'Lần đầu dùng: nhập tồn đầu')}</td>`}
-                    ${edit('received', s.received, open && ordered !== null, ordered === null ? 'Chưa có đơn đã gửi' : 'Số thực nhận; không giao thì nhập 0')}${ordered !== null ? `<div class="ck-unit-sub">đặt ${num(ordered)}${ordered && s.received === null ? ' · chưa nhập' : ''}</div>` : ''}</td>
+                    ${edit('received', s.received, open && (ordered !== null || !it.isKey), it.isKey && ordered === null ? 'Chưa có đơn đã gửi' : 'Số thực nhận; không giao thì nhập 0')}${ordered !== null ? `<div class="ck-unit-sub">đặt ${num(ordered)}${ordered && s.received === null ? ' · chưa nhập' : ''}</div>` : ''}</td>
                     <td class="text-right">${s.istIn ? `+${num(s.istIn)}` : '—'}</td><td class="text-right">${s.istOut ? `−${num(s.istOut)}` : '—'}</td>
-                    ${edit('sold', s.sold, open, 'Số bán/tiêu thụ thật trong ngày')}${s.sold === null ? '<div class="ck-unit-sub">Chưa có số bán</div>' : s.soldSource === 'mo_phong' ? '<div class="ck-unit-sub">mô phỏng</div>' : ''}</td>
+                    ${!it.isKey ? `<td class="text-right" title="Máy suy ra: có trong ngày trừ số đếm">${r.used === null ? '—' : `${num(r.used, 2)}<div class="ck-unit-sub">đã dùng</div>`}</td>` : `${edit('sold', s.sold, open, 'Số bán/tiêu thụ thật trong ngày')}${s.sold === null ? '<div class="ck-unit-sub">Chưa có số bán</div>' : s.soldSource === 'mo_phong' ? '<div class="ck-unit-sub">mô phỏng</div>' : ''}</td>`}
                     <td class="text-right"><strong>${num(r.book)}</strong></td>
                     ${edit('count', s.count, open, 'Số đếm thực tế')}${s.count === null ? '<div class="ck-unit-sub">Chưa kiểm</div>' : ''}</td>
                     <td class="text-right"><strong>${r.diff === null ? '—' : signed(r.diff)}</strong></td>
@@ -515,11 +528,11 @@
         if (!view || !isManager() || !$('tab-audit').classList.contains('active')) return;
         const seq = ++auditSeq, code = outlet(), day = view.date;
         let res = null;
-        try { res = await request(`/api/audit?date=${encodeURIComponent(day)}`); } catch { /* mất mạng */ }
+        try { res = await request(`/api/audit?date=${encodeURIComponent(day)}${code === 'CK' ? '' : `&outlet=${code}`}`); } catch { /* mất mạng */ }
         if (seq !== auditSeq) return;
         const body = $('auditTableBody');
         if (!res || res.status !== 200) { body.innerHTML = empty(8, 'Chưa tải được nhật ký.'); return; }
-        const rows = res.body.rows.filter(r => code === 'CK' || !r.outlet || r.outlet === code);
+        const rows = res.body.rows;
         $('auditNote').textContent = `Thao tác ghi trong ngày ${dayMonth(day)} hoặc cho số liệu ngày ${dayMonth(day)}, mới nhất ở trên.`
             + (res.body.more ? ` Chỉ hiện ${res.body.rows.length} dòng mới nhất.` : '');
         body.innerHTML = rows.map(r => `<tr><td>${esc(r.at || '')}</td><td>${esc(r.user)}</td><td>${esc(ACTIONS[r.action] || r.action)}</td><td>${esc(r.outlet || '—')}</td>
@@ -534,7 +547,10 @@
         const rows = d ? menu(d) : [];
         const total = rows.reduce((a, m) => a + m.profit, 0);
         const tickets = d ? buffet(d) : [];
-        $('menuTotalProfitValue').textContent = d ? vnd(total + tickets.reduce((a, t) => a + t.profit, 0)) : '—';
+        const gross = total + tickets.reduce((a, t) => a + t.profit, 0), loss = d ? Inventory.shrinkage(catalog, d.state.stock) : null;
+        $('menuTotalProfitValue').textContent = d ? vnd(gross) : '—';
+        $('menuLossValue').textContent = !d ? '—' : loss.counted ? `−${vnd(loss.value)} (${loss.counted}/${loss.all} mã đã đếm)` : 'chưa có số đếm';
+        $('menuNetProfitValue').textContent = d && loss.counted ? vnd(gross - loss.value) : '—';
         $('menuNote').textContent = `Khách buffet (${num(params.menu.tickets.reduce((a, t) => a + t.share, 0) * 100)}%) tính lãi theo giá vé; khách gọi món (${num(params.menu.alcShare * 100)}%) và đồ uống tính theo giá bán. `
             + 'Giá vốn vé gồm thịt, xốt, kim chi, trứng, phô mai, than, cồn; chưa có rau, cơm, tráng miệng vì chưa có giá vốn. Tỷ lệ chọn gói và số món gọi là giả định.';
         $('buffetTableBody').innerHTML = tickets.map(t => `<tr><td><strong>${esc(t.name)}</strong></td><td class="text-right">${num(t.guests, 0)}</td><td class="text-right">${vnd(t.price)}</td>
@@ -680,11 +696,11 @@
                 orderRows(d).map(r => [r.it.sku, r.it.name, r.it.uom, r.plan.weekly ? 'Hàng tuần' : 'Hàng ngày', r.st.hasOpening ? r.st.opening : null, r.demand, r.plan.horizon, r.reserve, r.needed, r.it.pkg, r.packages, r.qty, r.value, r.st.received, sellText(r)])],
             ['3_Vay_Muon', 'PHIẾU VAY MƯỢN NỘI BỘ', `Ngày ${view.date}`, ['Mã phiếu', 'Lập lúc', 'Cho mượn', 'Mượn', 'SKU', 'Tên', 'Số lượng', 'ĐVT', 'Lý do', 'Trạng thái', 'Người lập'],
                 view.ist.map(i => [i.id, i.at, i.lender, i.borrower, i.sku, i.item, i.qty, i.uom, i.reason, IST_STATUS[i.status], i.by])],
-            ['4_Kiem_Ke', 'KIỂM KÊ CUỐI NGÀY', `Ngày ${view.date} | Ô trống = chưa có số liệu`, ['Chi nhánh', 'SKU', 'Tên', 'ĐVT', 'Tồn đầu', 'Nhập CK', 'Mượn', 'Cho mượn', 'Đã bán', 'Tồn sổ', 'Đếm thực tế', 'Chênh lệch', 'Giá trị lệch'],
-                Object.keys(view.outlets).flatMap(c => keyItems.map(it => { const s = view.outlets[c].stock[it.sku], r = Inventory.eodRow(it, s);
-                    return [c, it.sku, it.name, it.uom, s.hasOpening ? s.opening : null, s.received, s.istIn, s.istOut, s.sold, r.book, s.count, r.diff, r.value]; }))],
+            ['4_Kiem_Ke', 'KIỂM KÊ CUỐI NGÀY', `Ngày ${view.date} | Ô trống = chưa có số liệu`, ['Chi nhánh', 'SKU', 'Tên', 'ĐVT', 'Tồn đầu', 'Nhập CK', 'Mượn', 'Cho mượn', 'Đã bán', 'Đã dùng (suy ra)', 'Tồn sổ', 'Đếm thực tế', 'Chênh lệch', 'Giá trị lệch'],
+                Object.keys(view.outlets).flatMap(c => allowedItems().sort((a, b) => b.isKey - a.isKey).map(it => { const s = view.outlets[c].stock[it.sku], r = Inventory.eodRow(it, s);
+                    return [c, it.sku, it.name, it.uom, s.hasOpening ? s.opening : null, s.received, s.istIn, s.istOut, s.sold, it.isKey ? null : r.used, r.book, s.count, r.diff, r.value]; }))],
             ...(!isManager() ? [] : [['5_Ve_Buffet', 'LÃI GỘP VÉ BUFFET (ƯỚC TÍNH)', where, ['Vé', 'Khách', 'Giá vé', 'Giá vốn/khách', 'Lãi/khách', 'Tổng lãi'],
-                buffet(d).map(t => [t.name, t.guests, t.price, t.cost, t.margin, t.profit])],
+                [...buffet(d).map(t => [t.name, t.guests, t.price, t.cost, t.margin, t.profit]), ['Trừ thất thoát kiểm kê', null, null, null, null, -Inventory.shrinkage(catalog, d.state.stock).value]]],
             ['6_Thuc_Don', 'PHÂN TÍCH THỰC ĐƠN (ƯỚC TÍNH, KHÔNG PHẢI SỐ BÁN)', where, ['SKU', 'Món', 'Định lượng', 'Số đĩa ước tính', 'Giá vốn', 'Giá bán', 'Lãi/đĩa', 'Tổng lãi', 'Nhóm'],
                 menu(d).map(m => [m.sku, m.name, m.unit, m.plates, m.cost, m.price, m.margin, m.profit, m.quadLabel])]])
         ];
@@ -740,7 +756,7 @@ ${sheets.map(([name, title, sub, head, rows]) => `<Worksheet ss:Name="${name}"><
         PAX_FIELDS.forEach(id => $(id).addEventListener('change', onForecast));
         document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
         $('searchInput').addEventListener('input', render);
-        ['chkOnlyPrep', 'chkFilterISTByOutlet', 'eodOutletFilter', 'chkOnlyVarianceEOD'].forEach(id => $(id).addEventListener('change', render));
+        ['chkOnlyPrep', 'chkFilterISTByOutlet', 'eodOutletFilter', 'chkOnlyVarianceEOD', 'chkUncountedEOD'].forEach(id => $(id).addEventListener('change', render));
         $('categoryFilters').addEventListener('click', e => { if (e.target.dataset.cat) { group = e.target.dataset.cat; render(); } });
         $('menuQuadrantFilters').addEventListener('click', e => { if (e.target.dataset.quad) { quad = e.target.dataset.quad; render(); } });
         $('btnResetAllOverrides').addEventListener('click', () => { if (confirm('Bỏ mọi số sửa tay của chi nhánh trong ngày này?')) send({ type: 'override.reset' }); });
@@ -753,7 +769,12 @@ ${sheets.map(([name, title, sub, head, rows]) => `<Worksheet ss:Name="${name}"><
 
         const main = document.querySelector('main');
         main.addEventListener('change', e => { if (e.target.matches('.erp-cell-input')) onCell(e.target); });
-        main.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.erp-cell-input')) e.target.blur(); });
+        main.addEventListener('keydown', e => { if (e.key !== 'Enter' || !e.target.matches('.erp-cell-input')) return;
+            // Enter ở cột đếm, cột nhận: sang ô cùng cột ở dòng dưới, để nhập liền một mạch.
+            const cells = ['count', 'received'].includes(e.target.dataset.act) ? [...main.querySelectorAll(`[data-act="${e.target.dataset.act}"]:enabled`)] : [];
+            const next = cells[cells.indexOf(e.target) + 1];
+            if (next) next.focus(); else e.target.blur();
+        });
         main.addEventListener('focusout', () => { if (deferred) setTimeout(render); });
         main.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) actions[b.dataset.do](b); });
 

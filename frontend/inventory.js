@@ -108,11 +108,22 @@
     }
 
     // Thiếu dữ liệu thì để null, không thay bằng số ước tính.
+    // Mã trọng yếu: so số đếm với tồn sổ. Mã chỉ đếm: lượng dùng = có trong ngày - số đếm; over = đếm nhiều hơn lượng có.
     function eodRow(item, s) {
+        if (!item.isKey) {
+            const left = !s.hasOpening || s.count === null ? null : Forecast.round(s.opening + (s.received || 0) + s.istIn - s.istOut - s.count, 3);
+            return { book: null, diff: null, value: null, used: left === null ? null : Math.max(0, left), over: left !== null && left < 0 ? -left : 0 };
+        }
         const book = !s.hasOpening || s.sold === null ? null
             : Forecast.round(s.opening + (s.received || 0) + s.istIn - s.istOut - s.sold, 3);
         const diff = book === null || s.count === null ? null : Forecast.round(s.count - book, 3);
-        return { book, diff, value: diff === null || item.cost === undefined ? null : Math.round(diff * item.cost) };
+        return { book, diff, value: diff === null || item.cost === undefined ? null : Math.round(diff * item.cost), used: s.sold, over: 0 };
+    }
+
+    // Thất thoát trong ngày = phần đếm thiếu so với sổ (gồm hàng hỏng, hủy) x giá vốn. Phần dư không bù trừ.
+    function shrinkage(items, stock) {
+        const rows = items.filter(i => i.isKey).map(i => eodRow(i, stock[i.sku]).value);
+        return { value: rows.reduce((a, v) => a + (v < 0 ? -v : 0), 0), counted: rows.filter(v => v !== null).length, all: rows.length };
     }
 
     // SKU, tên, định lượng, đơn vị, giá bán, số đĩa mỗi khách gọi món, hao hụt, tiền xốt.
@@ -171,5 +182,5 @@
         });
     }
 
-    return { outletForecast, aheadForecast, kitchenRow, orderDemand, addDays, supplyPlan, orderRow, sellStatus, eodRow, menuRows, buffetRows, QUADS };
+    return { outletForecast, aheadForecast, kitchenRow, orderDemand, addDays, supplyPlan, orderRow, sellStatus, eodRow, shrinkage, menuRows, buffetRows, QUADS };
 });

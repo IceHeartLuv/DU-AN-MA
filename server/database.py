@@ -3,6 +3,7 @@
 
 Tồn kho không được lưu thành một con số: tồn = tổng so_luong trong tbl_stock_moves.
 """
+import glob
 import json
 import os
 import sqlite3
@@ -14,7 +15,7 @@ ROOT_DIR = os.path.abspath(os.path.join(SERVER_DIR, '..'))
 DATA_DIR = os.path.join(ROOT_DIR, 'data')
 CONFIG_DIR = os.path.join(ROOT_DIR, 'config')
 DB_PATH = os.environ.get('KBBQ_DB') or os.path.join(DATA_DIR, 'kbbq_erp.db')
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 # Giờ Việt Nam; CURRENT_TIMESTAMP của SQLite là giờ UTC.
 NOW_SQL = "(datetime('now', '+7 hours'))"
 UTC_COLUMNS = {'tbl_daily_forecast': 'updated_at', 'tbl_forecast_details': 'updated_at', 'tbl_ck_order_lines': 'updated_at',
@@ -68,6 +69,11 @@ CREATE TABLE IF NOT EXISTS tbl_consumption (
     item_sku TEXT NOT NULL REFERENCES tbl_items(item_sku), qty REAL NOT NULL CHECK (qty >= 0),
     source TEXT NOT NULL DEFAULT 'nhap_tay', updated_by TEXT, updated_at TEXT DEFAULT {now},
     version INTEGER NOT NULL DEFAULT 1, PRIMARY KEY (plan_date, outlet_id, item_sku));
+CREATE TABLE IF NOT EXISTS tbl_receipts (
+    plan_date TEXT NOT NULL, outlet_id TEXT NOT NULL REFERENCES tbl_outlets(outlet_id),
+    item_sku TEXT NOT NULL REFERENCES tbl_items(item_sku), qty REAL NOT NULL CHECK (qty >= 0),
+    received_by TEXT, updated_at TEXT DEFAULT {now}, version INTEGER NOT NULL DEFAULT 1,
+    PRIMARY KEY (plan_date, outlet_id, item_sku));
 CREATE TABLE IF NOT EXISTS tbl_eod_counts (
     plan_date TEXT NOT NULL, outlet_id TEXT NOT NULL REFERENCES tbl_outlets(outlet_id),
     item_sku TEXT NOT NULL REFERENCES tbl_items(item_sku), actual_qty REAL NOT NULL CHECK (actual_qty >= 0),
@@ -99,9 +105,12 @@ CREATE TABLE IF NOT EXISTS tbl_sessions (
     expires_at REAL NOT NULL);
 CREATE TABLE IF NOT EXISTS tbl_ops (
     op_id TEXT PRIMARY KEY, username TEXT NOT NULL, response TEXT NOT NULL, created_at REAL NOT NULL);
+CREATE INDEX IF NOT EXISTS ix_ops_time ON tbl_ops (created_at);
 CREATE TABLE IF NOT EXISTS tbl_audit_log (
     log_id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT DEFAULT {now}, username TEXT NOT NULL,
     action TEXT NOT NULL, plan_date TEXT, outlet_id TEXT, item_sku TEXT, old_value TEXT, new_value TEXT, reason TEXT);
+CREATE INDEX IF NOT EXISTS ix_audit_day ON tbl_audit_log (plan_date);
+CREATE INDEX IF NOT EXISTS ix_audit_at ON tbl_audit_log (at);
 """.replace('{now}', NOW_SQL)
 
 ITEM_COLUMNS = {'base_rate': 'REAL', 'cost': 'REAL', 'pkg': 'TEXT', 'pkg_size': 'REAL', 'pkg_unit': 'TEXT',
@@ -126,6 +135,49 @@ def transaction(conn):
         conn.execute('ROLLBACK')
         raise
     conn.execute('COMMIT')
+
+
+DUMP_HOURS = 24
+
+
+def _dumps(path):
+    stem = os.path.splitext(os.path.basename(path))[0]
+    return sorted(glob.glob(os.path.join(glob.escape(os.path.dirname(path)), 'backups', glob.escape(stem) + '_kiem_ke_*.db')), key=os.path.getmtime)
+
+
+def prune_dumps(path):
+    """Xóa bản sao lưu kiểm kê quá 24 giờ, luôn giữ bản mới nhất. Không đụng tới bản sao lưu lúc nâng cấp."""
+    for f in _dumps(path)[:-1]:
+        if time.time() - os.path.getmtime(f) > DUMP_HOURS * 3600:
+            try:
+                os.remove(f)
+            except OSError:
+                pass  # đang có chương trình mở, lần sau xóa
+
+
+def dump(conn, label):
+    """Sao lưu toàn bộ CSDL sau khi khóa sổ. Trả về tên file; CSDL trong bộ nhớ thì không có gì để lưu."""
+    path = conn.execute('PRAGMA database_list').fetchone()['file']
+    if not path:
+        return None
+    folder = os.path.join(os.path.dirname(path), 'backups')
+    os.makedirs(folder, exist_ok=True)
+    target = os.path.join(folder, f"{os.path.splitext(os.path.basename(path))[0]}_kiem_ke_{label}_{time.strftime('%Y%m%d_%H%M%S')}.db")
+    tmp = target + '.tmp'
+    try:
+        copy = sqlite3.connect(tmp)
+        try:
+            conn.backup(copy)
+            if copy.execute('PRAGMA quick_check').fetchone()[0] != 'ok':
+                raise sqlite3.DatabaseError('Bản sao lưu bị hỏng')
+        finally:
+            copy.close()
+        os.replace(tmp, target)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+    prune_dumps(path)
+    return os.path.basename(target)
 
 
 def _read_json(*parts):
