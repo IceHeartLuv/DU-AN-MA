@@ -12,7 +12,13 @@ Cần Python 3 (đã thử trên 3.14). Mở PowerShell tại thư mục này:
 python -m pip install -r requirements.txt
 ```
 
-Tạo tài khoản quản lý đầu tiên. Chương trình sẽ hỏi mật khẩu:
+CSDL đi kèm (`data/kbbq_erp.db`) có sẵn tài khoản `admin` để thử. Trước khi dùng thật, đặt lại mật khẩu; chương trình sẽ hỏi mật khẩu mới:
+
+```powershell
+python server/manage_users.py add admin --name "Admin" --station STATION_CHEF --outlet ALL
+```
+
+Tạo tài khoản khác:
 
 ```powershell
 python server/manage_users.py add beptruong --name "Bep truong" --station STATION_CHEF --outlet ALL
