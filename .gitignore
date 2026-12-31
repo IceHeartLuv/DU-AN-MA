@@ -12,3 +12,6 @@ Thumbs.db
 *.db-wal
 *.db-shm
 docs/results/*.xlsx
+
+# Bản sao lưu CSDL có tài khoản và mật khẩu băm
+data/backups/
