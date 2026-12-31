@@ -67,6 +67,21 @@ def test_nhan_vien_quay_khong_nhan_gia_von(server, login):
     assert any(i['cost'] for i in manager['catalog']) and manager['params']['menu']['tickets']
 
 
+def test_nhat_ky_chi_cho_quan_ly_dung_chi_nhanh(server, login):
+    chef = login('chef')
+    for o in ('CN1', 'CN2'):
+        assert call(server, 'POST', '/api/op', op(outletId=o), chef)[0] == 200
+    get = lambda who, day='2026-12-01': call(server, 'GET', f'/api/audit?date={day}', cookie=login(who))
+    assert get('thit1')[0] == 403
+    assert call(server, 'GET', '/api/audit?date=2026-12-01')[0] == 401
+    assert get('chef', 'x')[0] == 400
+    assert [r['outlet'] for r in get('chef')[1]['rows']] == ['CN2', 'CN1']
+    rows = get('ql1')[1]['rows']
+    assert [(r['outlet'], r['user'], r['action'], r['new']) for r in rows] == [('CN1', 'chef', 'count.set', 3)]
+    assert len(get('ql1', '2026-12-02')[1]['rows']) == 1  # ghi trong ngày 02/12 cũng hiện ở ngày 02/12
+    assert get('ql1', '2026-12-03')[1]['rows'] == []
+
+
 def test_bao_khi_may_chu_chay_ban_cu(server, login, monkeypatch):
     k = login('chef')
     assert call(server, 'GET', '/api/bootstrap', cookie=k)[1]['stale'] is False

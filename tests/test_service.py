@@ -4,6 +4,7 @@ import os
 import shutil
 import sqlite3
 import uuid
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -225,6 +226,78 @@ def test_ngay_nghi_tet_khong_dat_hang_khong_nhan_khach(api):
     assert 'nghỉ' in api.fails(409, 'ql1', 'order.send', date='2027-02-06', lines=FUEL)['error']
     kw = dict(date='2027-02-06', bookedMorning=5, bookedAfternoon=None, groupPax=0, actualPax=None)
     assert 'nghỉ' in api.fails(409, 'ql1', 'forecast.set', **kw)['error']
+
+
+def test_chi_khoa_so_hom_nay_va_hom_qua(api, monkeypatch):
+    def at(*when):
+        monkeypatch.setattr(service, 'clock', lambda: datetime(2026, 12, *when))
+    full_day(api)
+    at(1, 0, 0)
+    full_day(api, day=D2, sold=2, count=9, first=False)
+    assert 'chưa tới' in api.fails(409, 'chef', 'eod.lock', date=D2)['error']
+    at(3, 0, 0)  # qua nửa đêm 02/12: ngày 01/12 đã là hôm kia
+    assert 'quản lý toàn chuỗi' in api.fails(409, 'ql1', 'eod.lock')['error']
+    at(2, 23, 59)
+    api('ql1', 'eod.lock')
+    at(3, 0, 5)
+    api('ql1', 'eod.lock', date=D2)
+
+
+def test_quan_ly_chuoi_khoa_bu_phai_ghi_ly_do(api, monkeypatch):
+    full_day(api)
+    monkeypatch.setattr(service, 'clock', lambda: datetime(2026, 12, 5, 9))
+    api.fails(409, 'ql1', 'eod.lock', reason='quên khóa sổ')
+    api.fails(400, 'chef', 'eod.lock')
+    api('chef', 'eod.lock', reason='CN1 quên khóa sổ')
+    log = api.conn.execute("SELECT * FROM tbl_audit_log WHERE action = 'eod.lock'").fetchone()
+    assert log['reason'] == 'CN1 quên khóa sổ'
+    # Chi nhánh mở ra thì không tự khóa lại được, nên mở khóa ngày cũ cũng chỉ dành cho quản lý chuỗi.
+    assert 'quản lý toàn chuỗi' in api.fails(409, 'ql1', 'eod.unlock', reason='đếm nhầm rồi')['error']
+    api('chef', 'eod.unlock', reason='đếm nhầm rồi')
+
+
+TIMES = (('tbl_audit_log', 'at'), ('tbl_stock_moves', 'created_at'), ('tbl_daily_forecast', 'updated_at'), ('tbl_forecast_details', 'updated_at'),
+         ('tbl_ck_order_lines', 'updated_at'), ('tbl_consumption', 'updated_at'), ('tbl_eod_counts', 'updated_at'))
+
+
+def test_moi_gio_ghi_la_gio_viet_nam(tmp_path, params, monkeypatch):
+    """CSDL cũ có giờ mặc định UTC trong cấu trúc bảng; mọi thao tác vẫn phải ghi giờ Việt Nam."""
+    path = str(tmp_path / 'v3.db')
+    monkeypatch.setattr(database, 'SCHEMA', database.SCHEMA.replace(database.NOW_SQL, 'CURRENT_TIMESTAMP'))
+    database.init_db(path)
+    c = database.connect(path)
+    monkeypatch.setattr(service, 'clock', lambda: datetime(2026, 12, 1, 22, 30))
+    a = Api(c, params)
+    a('chef', 'forecast.set', bookedMorning=20)
+    a('chef', 'override.set', sku=BO, p1=1, p2=1, formulaTotal=3)
+    a('chef', 'order.line', sku=BO, packages=2)
+    a('chef', 'order.line', sku=BO, packages=3)
+    full_day(a)
+    a('chef', 'consumption.set', sku=BO, qty=7)
+    for table, col in TIMES:
+        assert {r[0] for r in c.execute(f'SELECT {col} FROM {table}')} == {'2026-12-01 22:30:00'}, table
+    c.close()
+
+
+def test_dong_ho_theo_gio_viet_nam(monkeypatch):
+    real = datetime.now(timezone(timedelta(hours=7))).replace(tzinfo=None)
+    assert abs(service.clock() - real) < timedelta(seconds=5)
+    monkeypatch.setenv('KBBQ_TODAY', '2026-12-31')
+    assert service.clock().date().isoformat() == '2026-12-31'
+
+
+def test_nang_cap_v3_doi_gio_cu_dung_mot_lan(tmp_path):
+    path = str(tmp_path / 'v3.db')
+    database.init_db(path)
+    c = database.connect(path)
+    c.execute("INSERT INTO tbl_audit_log (at, username, action) VALUES ('2026-12-31 20:15:09', 'a', 'x'), (NULL, 'a', 'y')")
+    c.execute('PRAGMA user_version = 3')
+    c.close()
+    for _ in range(3):
+        database.init_db(path)
+    c = database.connect(path)
+    assert [r[0] for r in c.execute('SELECT at FROM tbl_audit_log ORDER BY log_id')] == ['2027-01-01 03:15:09', None]
+    c.close()
 
 
 def test_may_chu_danh_gia_chenh_lech(api):

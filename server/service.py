@@ -2,9 +2,10 @@
 """Nghiệp vụ: mỗi thao tác ghi là một 'op' có mã duy nhất, chạy trọn trong một giao dịch CSDL."""
 import json
 import math
+import os
 import re
 import time
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 import forecast_core as fc
 from auth import Access
@@ -14,6 +15,27 @@ from errors import ApiError
 BRANCHES = ('CN1', 'CN2', 'CN3', 'CN4')
 MAX_QTY = 100_000
 EPS = 1e-6
+VN = timezone(timedelta(hours=7))
+
+
+# ---------- Giờ ----------
+def clock():
+    """Giờ Việt Nam. KBBQ_TODAY cố định ngày, chỉ dùng cho bản demo."""
+    t = datetime.now(VN).replace(tzinfo=None)
+    fixed = os.environ.get('KBBQ_TODAY')
+    return datetime.combine(date.fromisoformat(fixed), t.time()) if fixed else t
+
+
+def now():
+    return clock().strftime('%Y-%m-%d %H:%M')
+
+
+def stamp():
+    return clock().strftime('%Y-%m-%d %H:%M:%S')
+
+
+def today():
+    return clock().date().isoformat()
 
 
 # ---------- Kiểm tra dữ liệu vào ----------
@@ -73,10 +95,10 @@ def stock_until(conn, outlet, sku, day, inclusive=True):
 
 
 def put_move(conn, day, outlet, sku, kind, qty, ref, who):
-    conn.execute('INSERT INTO tbl_stock_moves (plan_date, outlet_id, item_sku, kind, qty, ref, created_by) '
-                 'VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (plan_date, outlet_id, item_sku, kind, ref) '
-                 'DO UPDATE SET qty = excluded.qty, created_by = excluded.created_by, created_at = CURRENT_TIMESTAMP',
-                 (day, outlet, sku, kind, qty, ref, who))
+    conn.execute('INSERT INTO tbl_stock_moves (plan_date, outlet_id, item_sku, kind, qty, ref, created_by, created_at) '
+                 'VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (plan_date, outlet_id, item_sku, kind, ref) '
+                 'DO UPDATE SET qty = excluded.qty, created_by = excluded.created_by, created_at = excluded.created_at',
+                 (day, outlet, sku, kind, qty, ref, who, stamp()))
 
 
 def require_no_negative(conn, outlet, item, day):
@@ -137,9 +159,9 @@ class Context:
     def audit(self, day=None, outlet=None, sku=None, old=None, new=None, reason=None):
         def text(v):
             return None if v is None else v if isinstance(v, str) else json.dumps(v, ensure_ascii=False)
-        self.conn.execute('INSERT INTO tbl_audit_log (username, action, plan_date, outlet_id, item_sku, old_value, new_value, reason) '
-                          'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-                          (self.user['username'], self.op['type'], day, outlet, sku, text(old), text(new), reason))
+        self.conn.execute('INSERT INTO tbl_audit_log (at, username, action, plan_date, outlet_id, item_sku, old_value, new_value, reason) '
+                          'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                          (stamp(), self.user['username'], self.op['type'], day, outlet, sku, text(old), text(new), reason))
 
     def check_version(self, current, shown):
         """baseVersion là phiên bản người dùng nhìn thấy khi sửa; khác hiện tại nghĩa là người khác đã sửa trước."""
@@ -168,7 +190,8 @@ def op_forecast_set(c):
         require_open(c.conn, outlet, day)
     version = (old['version'] if old else 0) + 1
     c.conn.execute('INSERT OR REPLACE INTO tbl_daily_forecast (plan_date, outlet_id, booked_morning, booked_afternoon, group_pax, '
-                   'group_afternoon, actual_pax, updated_by, version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', (day, outlet, *new.values(), c.who, version))
+                   'group_afternoon, actual_pax, updated_by, updated_at, version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                   (day, outlet, *new.values(), c.who, stamp(), version))
     c.audit(day, outlet, old={k: old[k] for k in new} if old else None, new=new)
     return {'version': version}
 
@@ -184,7 +207,7 @@ def op_override_set(c):
     c.check_version(old and old['version'], old and dict(old))
     version = (old['version'] if old else 0) + 1
     c.conn.execute('INSERT OR REPLACE INTO tbl_forecast_details (plan_date, outlet_id, item_sku, system_qty, phase1_qty, phase2_qty, '
-                   'adjusted_by, version) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', (*key, system, p1, p2, c.who, version))
+                   'adjusted_by, updated_at, version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', (*key, system, p1, p2, c.who, stamp(), version))
     c.audit(*key, old=[old['phase1_qty'], old['phase2_qty']] if old else system, new=[p1, p2])
     return {'version': version}
 
@@ -283,11 +306,11 @@ def _line(c, day, outlet, sku):
 
 
 def _put_line(c, day, outlet, it, packages, custom):
-    c.conn.execute('INSERT INTO tbl_ck_order_lines (plan_date, outlet_id, item_sku, packages, pkg_size, is_custom, updated_by) '
-                   'VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (plan_date, outlet_id, item_sku) DO UPDATE SET '
+    c.conn.execute('INSERT INTO tbl_ck_order_lines (plan_date, outlet_id, item_sku, packages, pkg_size, is_custom, updated_by, updated_at) '
+                   'VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (plan_date, outlet_id, item_sku) DO UPDATE SET '
                    'packages = excluded.packages, pkg_size = excluded.pkg_size, is_custom = excluded.is_custom, '
-                   'updated_by = excluded.updated_by, updated_at = CURRENT_TIMESTAMP, version = version + 1',
-                   (day, outlet, it['item_sku'], packages, it['pkg_size'], int(custom), c.who))
+                   'updated_by = excluded.updated_by, updated_at = excluded.updated_at, version = version + 1',
+                   (day, outlet, it['item_sku'], packages, it['pkg_size'], int(custom), c.who, stamp()))
 
 
 def op_order_line(c):
@@ -403,8 +426,8 @@ def _set_daily(c, table, column, by, label):
     else:
         qty = clean_number(raw, label, integer=bool(it['is_int']))
         version = (old['version'] if old else 0) + 1
-        c.conn.execute(f'INSERT OR REPLACE INTO {table} (plan_date, outlet_id, item_sku, {column}, {by}, version) '
-                       'VALUES (?, ?, ?, ?, ?, ?)', (*key, qty, c.who, version))
+        c.conn.execute(f'INSERT OR REPLACE INTO {table} (plan_date, outlet_id, item_sku, {column}, {by}, updated_at, version) '
+                       'VALUES (?, ?, ?, ?, ?, ?, ?)', (*key, qty, c.who, stamp(), version))
     c.audit(*key, old=old and old[column], new=qty)
     return day, outlet, it, qty, version
 
@@ -424,11 +447,32 @@ def op_count_set(c):
     return {'version': _set_daily(c, 'tbl_eod_counts', 'actual_qty', 'counted_by', 'Số đếm')[4]}
 
 
+def lock_reason(c, day):
+    """Khóa sổ chỉ trong hôm nay và hôm qua. Ngày cũ hơn: quản lý toàn chuỗi khóa bù, có lý do (không thì chi nhánh quên khóa sẽ bị kẹt)."""
+    this_day = today()
+    if day > this_day:
+        raise ApiError(409, f'Ngày {day} chưa tới nên chưa khóa sổ được.')
+    if day >= shift_day(this_day, -1):
+        return None
+    require_chain_for_old(c, day)
+    return clean_text(c.op.get('reason'), 'Lý do khóa bù', minimum=5)
+
+
+def shift_day(day, n):
+    return (date.fromisoformat(day) + timedelta(days=n)).isoformat()
+
+
+def require_chain_for_old(c, day):
+    if day < shift_day(today(), -1) and not c.access.chain:
+        raise ApiError(409, f'Chỉ khóa hoặc mở sổ được hôm nay và hôm qua. Ngày {day} cần quản lý toàn chuỗi xử lý.')
+
+
 def op_eod_lock(c):
     """Khóa sổ: ghi chênh lệch kiểm kê để tồn sổ = số đếm; số này thành tồn đầu ngày sau."""
     day, outlet = c.day(), c.branch()
     c.access.need_manager()
     require_open(c.conn, outlet, day)
+    reason = lock_reason(c, day)
     require_previous_closed(c.conn, outlet, day)
     if c.conn.execute("SELECT 1 FROM tbl_ist WHERE plan_date = ? AND borrower_id = ? AND status = 'IN_TRANSIT' LIMIT 1",
                       (day, outlet)).fetchone():
@@ -461,7 +505,7 @@ def op_eod_lock(c):
     for sku, diff in diffs:
         put_move(c.conn, day, outlet, sku, 'DIEU_CHINH', diff, 'KIEM_KE', c.who)
     c.conn.execute('INSERT INTO tbl_eod_locks VALUES (?, ?, ?, ?)', (day, outlet, c.who, now()))
-    c.audit(day, outlet, new={s: d for s, d in diffs if d})
+    c.audit(day, outlet, new={s: d for s, d in diffs if d}, reason=reason)
     return {}
 
 
@@ -469,6 +513,7 @@ def op_eod_unlock(c):
     day, outlet = c.day(), c.branch()
     c.access.need_manager()
     reason = clean_text(c.op.get('reason'), 'Lý do mở khóa', minimum=5)
+    require_chain_for_old(c, day)
     if not c.conn.execute('SELECT 1 FROM tbl_eod_locks WHERE plan_date = ? AND outlet_id = ?', (day, outlet)).fetchone():
         raise ApiError(409, 'Ngày này chưa khóa sổ.')
     later = c.conn.execute('SELECT MAX(plan_date) d FROM tbl_eod_locks WHERE outlet_id = ? AND plan_date > ?', (outlet, day)).fetchone()['d']
@@ -634,8 +679,8 @@ def op_calibration_apply(c):
     p = next(x for x in calibration_proposals(c.conn, c.params) if x['sku'] == it['item_sku'])
     if p['suggestedRate'] is None:
         raise ApiError(409, f"Mới có {p['samples']}/{p['minSamples']} mẫu tiêu thụ chưa dùng, chưa đủ để hiệu chỉnh.")
-    cid = c.conn.execute('INSERT INTO tbl_calibrations (item_sku, old_rate, observed_rate, new_rate, sample_count, created_by) '
-                         'VALUES (?, ?, ?, ?, ?, ?)', (p['sku'], p['currentRate'], p['observedRate'], p['suggestedRate'], p['samples'], c.who)).lastrowid
+    cid = c.conn.execute('INSERT INTO tbl_calibrations (item_sku, old_rate, observed_rate, new_rate, sample_count, created_by, created_at) '
+                         'VALUES (?, ?, ?, ?, ?, ?, ?)', (p['sku'], p['currentRate'], p['observedRate'], p['suggestedRate'], p['samples'], c.who, stamp())).lastrowid
     c.conn.executemany('INSERT INTO tbl_calibration_samples VALUES (?, ?, ?, ?)', [(*s, cid) for s in p['_samples']])
     c.conn.execute('UPDATE tbl_items SET rate_per_pax = ? WHERE item_sku = ?', (p['suggestedRate'], p['sku']))
     c.audit(sku=p['sku'], old=p['currentRate'], new=p['suggestedRate'], reason=f"{p['samples']} mẫu tiêu thụ")
@@ -655,10 +700,6 @@ OPS = {'forecast.set': op_forecast_set, 'override.set': op_override_set, 'overri
        'receipt.set': op_receipt_set, 'opening.set': op_opening_set, 'consumption.set': op_consumption_set, 'count.set': op_count_set,
        'eod.lock': op_eod_lock, 'eod.unlock': op_eod_unlock, 'ist.create': op_ist_create, 'ist.approve': op_ist_approve, 'ist.reject': op_ist_reject, 'ist.receive': op_ist_receive,
        'ist.cancel': op_ist_cancel, 'calibration.apply': op_calibration_apply, 'calibration.revert': op_calibration_revert}
-
-
-def now():
-    return datetime.now().strftime('%Y-%m-%d %H:%M')
 
 
 def run_op(conn, user, params, op):
@@ -717,7 +758,7 @@ def outlet_state(conn, outlet, day, params):
         elif r['kind'] == 'IST_XUAT':
             s['istOut'] = round(-r['q'], 3)
     # Số khách đặt đã nhập cho 7 ngày tới, để đặt hàng tới lần giao sau.
-    until = (date.fromisoformat(day) + timedelta(days=7)).isoformat()
+    until = shift_day(day, 7)
     ahead = {r['plan_date']: booking_of(r)
              for r in conn.execute('SELECT * FROM tbl_daily_forecast WHERE outlet_id = ? AND plan_date > ? AND plan_date <= ?', (outlet, day, until))}
     lines = {}
@@ -757,5 +798,25 @@ def get_state(conn, user, params, day):
             'approvedBy': r['approved_by'], 'approvedAt': r['approved_at']}
            for r in conn.execute('SELECT t.*, i.item_name, i.uom FROM tbl_ist t JOIN tbl_items i USING (item_sku) WHERE plan_date = ? '
                                  'ORDER BY ist_id DESC', (day,)) if r['lender_id'] in visible or r['borrower_id'] in visible]
-    return {'ok': True, 'date': day, 'serverTime': datetime.now().strftime('%H:%M:%S'),
+    return {'ok': True, 'date': day, 'today': today(), 'serverTime': clock().strftime('%H:%M:%S'),
             'outlets': {b: outlet_state(conn, b, day, params) for b in visible}, 'ist': ist}
+
+
+AUDIT_LIMIT = 500
+
+
+def audit_rows(conn, user, params, day):
+    """Thao tác ghi trong ngày `day` hoặc cho số liệu của ngày đó. Quản lý chi nhánh chỉ thấy chi nhánh mình và thay đổi chung."""
+    day, access = clean_date(day), Access(user, params)
+    access.need_manager()
+
+    def value(text):
+        try:
+            return json.loads(text)
+        except (TypeError, ValueError):
+            return text
+    rows = [r for r in conn.execute('SELECT * FROM tbl_audit_log WHERE (plan_date = ? OR at LIKE ?) AND (outlet_id IS NULL OR ? OR outlet_id = ?) '
+                                    'ORDER BY log_id DESC LIMIT ?', (day, day + '%', access.chain or user['outlet'] == 'CK', user['outlet'], AUDIT_LIMIT + 1))]
+    return {'ok': True, 'more': len(rows) > AUDIT_LIMIT,
+            'rows': [{'at': r['at'], 'user': r['username'], 'action': r['action'], 'date': r['plan_date'], 'outlet': r['outlet_id'], 'sku': r['item_sku'],
+                      'old': value(r['old_value']), 'new': value(r['new_value']), 'reason': r['reason']} for r in rows[:AUDIT_LIMIT]]}

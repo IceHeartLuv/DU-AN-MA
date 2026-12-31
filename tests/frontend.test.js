@@ -145,7 +145,7 @@ test('than có dự trữ theo ngày đông nhất, giữa tuần thiếu thì �
 test('phân loại thiếu ca trưa, dễ hết, đủ bán, cần upsale', () => {
     const plan = { ...daily, lunch: 3, horizon: 10 };
     const kind = (item, stock, row) => { const x = Inventory.sellStatus(item, { qty: 0, reserve: 0, mustStock: false, ...row }, plan, { ...s, ...stock }, params); return x && x.kind; };
-    assert.deepEqual([2, 11, 15, 20].map(opening => kind(beef, { opening })), ['LUNCH', 'LOW', 'OK', 'UPSELL']);
+    assert.deepEqual([2, 9.9, 10, 20].map(opening => kind(beef, { opening })), ['LUNCH', 'LOW', 'OK', 'UPSELL']);
     assert.equal(kind(beef, { opening: 2, received: 50 }), 'LUNCH');
     assert.equal(kind({ ...beef, sku: '35002968' }, { opening: 50 }), 'OK');
     assert.equal(kind(beef, { hasOpening: false }), null);
@@ -258,4 +258,25 @@ test('số chưa gửi thì bỏ đánh giá cũ của máy chủ', () => {
     const state = { date: '2026-12-01', outlets: { CN1: { stock: { A: { count: 1, varianceOk: true }, B: { varianceOk: true } } } } };
     const s = overlay(state, [count(5)]).outlets.CN1.stock;
     assert.deepEqual([s.A.count, s.A.varianceOk, s.B.varianceOk], [5, undefined, true]);
+});
+
+test('đợt 9h không vượt lượng đang có; tổng, nhu cầu và số sửa tay giữ nguyên', () => {
+    const it = { sku: 'NVL-BO-01', group: params.defrost.meatGroups[0], rate: 0.07, isInt: false };
+    const fc = Inventory.outletForecast('2026-12-02', { bookedMorning: 40, bookedAfternoon: null, groupPax: 0 }, params);
+    const st = x => ({ hasOpening: true, opening: 0, istIn: 0, istOut: 0, ...x });
+    const row = (stock, ov = null, item = it) => Inventory.kitchenRow(item, fc, ov, params, stock);
+    const free = row(undefined);
+    assert.ok(free.p1 > 3);
+    for (const [stock, p1, moved] of [[st({ opening: 100 }), free.p1, 0], [st({ hasOpening: false }), free.p1, 0], [st({ opening: 2 }), 2, 1],
+        [st({ opening: 2, istIn: 9, istOut: 10 }), 2, 1], [st({ opening: 1.999 }), 1.9, 1], [st({}), 0, 1]]) {
+        const r = row(stock);
+        assert.deepEqual([r.p1, r.total, r.demand, r.formulaTotal, r.edited, r.moved > 0], [p1, free.total, free.demand, free.formulaTotal, false, moved > 0]);
+        assert.equal(Forecast.round(r.p1 + r.p2, 1), r.total);
+        assert.equal(Forecast.round(r.p1 + r.moved, 1), free.p1);
+    }
+    const own = row(st({ opening: 2 }), { p1: 5, p2: 1 });
+    assert.deepEqual([own.p1, own.p2, own.limit], [5, 1, 2]);
+    const chilled = { ...it, sku: params.defrost.chilledSkus[0] };
+    assert.deepEqual(row(st({}), null, chilled), { ...row(undefined, null, chilled), limit: null });
+    assert.equal(row(st({}), null, { ...it, sku: 'NL-01', group: 'NHIÊN LIỆU & CHẤT ĐỐT' }).limit, null);
 });

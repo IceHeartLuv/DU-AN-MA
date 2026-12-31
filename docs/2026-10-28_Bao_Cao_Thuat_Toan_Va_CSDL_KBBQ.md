@@ -32,7 +32,7 @@
 
 Nguyên tắc chính: **tồn kho là tổng các dòng trong `tbl_stock_moves`**, không có ô "tồn hiện tại" nào được ghi đè. Mỗi dòng thuộc một loại: `TON_DAU`, `NHAP_CK`, `TIEU_THU`, `IST_XUAT`, `IST_NHAN`, `HUY`, `DIEU_CHINH`. Cặp (ngày, chi nhánh, mã, loại, chứng từ) là duy nhất nên không ghi trùng.
 
-Khóa sổ 22h30 ghi chênh lệch kiểm kê thành `DIEU_CHINH`; số đếm trở thành tồn đầu ngày sau. Muốn khóa phải có đủ tồn đầu, lượng bán, số đếm và số nhận của các dòng có đặt hàng. Ngày đã khóa không sửa được khách đặt, dự trù, đơn hàng và số liệu kho, trừ khi quản lý mở khóa và ghi lý do; riêng khách thực tế vẫn nhập được để hiệu chỉnh định mức. Câu lệnh tạo bảng đầy đủ nằm trong [database.py](../server/database.py).
+Chỉ khóa hoặc mở sổ được hôm nay và hôm qua; ngày cũ hơn do quản lý toàn chuỗi khóa bù, có lý do. Khóa sổ 22h30 ghi chênh lệch kiểm kê thành `DIEU_CHINH`; số đếm trở thành tồn đầu ngày sau. Muốn khóa phải có đủ tồn đầu, lượng bán, số đếm và số nhận của các dòng có đặt hàng. Ngày đã khóa không sửa được khách đặt, dự trù, đơn hàng và số liệu kho, trừ khi quản lý mở khóa và ghi lý do; riêng khách thực tế vẫn nhập được để hiệu chỉnh định mức. Câu lệnh tạo bảng đầy đủ nằm trong [database.py](../server/database.py).
 
 ---
 
@@ -87,7 +87,7 @@ Từ thời điểm này, mọi đoạn code sinh ra hoặc chỉnh sửa đều
 * **Cơ sở kiến thức:**
   * Thịt đã rã đông chỉ giữ được khoảng 24h ở $0 - 4^\circ\text{C}$, nên rã dư là mất.
   * **Hai phân khúc:** thịt buffet rã đông theo hai pha dưới đây. Thịt gọi món (7 mã "thịt lạnh" và "ALC" trong danh mục) giữ ở −2 đến 2°C, chỉ lấy ra khi khách gọi, nên không rã trước và không cộng đệm; danh sách nằm ở `defrost.chilledSkus`.
-  * **Pha 1 (09:00):** 75% nhu cầu theo dự báo sáng. **Pha 2 (15:00):** phần còn lại, tính lại theo khách đặt lẻ và khách đoàn lúc 15h, không làm đổi pha 1. Nhu cầu được cộng đệm 10%; đệm này không tính vào đơn hàng, kể cả khi bếp sửa tay.
+  * **Pha 1 (09:00):** 75% nhu cầu theo dự báo sáng. **Pha 2 (15:00):** phần còn lại, tính lại theo khách đặt lẻ và khách đoàn lúc 15h, không làm đổi pha 1. Pha 1 không vượt tồn đầu ngày; phần thiếu chuyển sang pha 2, sau giờ nhập hàng, tổng cả ngày không đổi. Nhu cầu được cộng đệm 10%; đệm này không tính vào đơn hàng, kể cả khi bếp sửa tay.
 * **Kết quả** (tính trên toàn bộ thịt, vì dữ liệu mô phỏng không tách buffet và gọi món)**:** **Backtest trên dữ liệu mô phỏng 17–31/12/2026** (48 ngày-chi nhánh, không tính lễ, mỗi dự báo chỉ học từ các ngày trước): so với rã đông cố định mức cao (P95), lượng thịt dư giảm từ **1.009,4 kg xuống 250,5 kg (−75,2%)**, lượng thiếu giảm từ 25,4 kg xuống 0. Phần lớn lợi ích đến từ việc dự báo theo số khách đặt: cùng dự báo đó mà chỉ rã đông 1 pha cũng cho 242,6 kg dư và 0,5 kg thiếu. Xem [backtest_defrost.json](results/backtest_defrost.json).
 
 ---
@@ -153,7 +153,7 @@ Từ thời điểm này, mọi đoạn code sinh ra hoặc chỉnh sửa đều
   * $\text{Cần Bổ Sung} = \max(0,\; \text{Nhu Cầu Tới Lần Giao Sau} + \text{Dự Trữ} - \text{Tồn Đầu Ngày})$, trong đó tồn đầu ngày cộng phần đã mượn và trừ phần đã cho mượn. Nhu cầu tới lần giao sau gồm cả ngày hôm nay, các ngày ở giữa và ca trưa của ngày giao kế tiếp (ca trưa chiếm 32% khách, tính từ dữ liệu mô phỏng). Với ngày chưa tới, dự báo không thấp hơn trung bình cùng loại ngày, vì số đặt mới có một phần. Chỉ gửi được đơn khi ngày trước đã khóa sổ.
   * Giữa kỳ, hàng khô không được đề xuất đặt; riêng than và cồn thạch được đề xuất đặt khẩn nếu không đủ tới lần giao sau.
   * Dự trữ bằng 100% nhu cầu ngày đông nhất trong kỳ với than và cồn thạch, vì thiếu một trong hai là phải ngừng bán; với bia Tiger Bạc và Soju là 20% nhu cầu cả kỳ, cộng vào đơn Thứ Hai; bằng 0 với hàng còn lại, nên hàng đó có thể hết khi khách đông hơn dự báo. Cả giao diện và máy chủ đều chặn đơn có than hoặc cồn thạch dưới mức cần bổ sung. Sửa giảm than hoặc cồn ở Tab 1 không làm giảm mức này. Máy chủ cũng không cho chi nhánh cho mượn phần than, cồn mà mình cần giữ tới lần giao sau; vào ngày giao mà chưa gửi đơn thì chỉ cần giữ đủ ca trưa, vì đơn gửi sau phải bù phần đã cho mượn.
-  * Tab 2 báo *thiếu ca trưa* khi tồn đầu ngày không đủ bán trưa, vì hàng trong ngày chưa về. Sau đó so lượng có để bán với nhu cầu tới lần giao sau: dưới 1,2 lần là *dễ hết*, từ 2 lần trở lên là *cần upsale* (chỉ với món bán cho khách). Ngày nghỉ Tết không giao; ngày giao hàng khô trúng ngày nghỉ thì dời sang ngày mở cửa đầu tiên sau đó. Lịch giao và các ngưỡng là giả định, nằm ở `schedule` và `stockPolicy` trong `config/params.json`.
+  * Tab 2 báo *thiếu ca trưa* khi tồn đầu ngày không đủ bán trưa, vì hàng trong ngày chưa về. Sau đó so lượng có để bán với nhu cầu tới lần giao sau: dưới 1 lần là *dễ hết*, từ 2 lần trở lên là *cần upsale* (chỉ với món bán cho khách). Ngày nghỉ Tết không giao; ngày giao hàng khô trúng ngày nghỉ thì dời sang ngày mở cửa đầu tiên sau đó. Lịch giao và các ngưỡng là giả định, nằm ở `schedule` và `stockPolicy` trong `config/params.json`.
   * Làm tròn theo hàm trần kiện hàng xuất kho của Bếp Trung Tâm:
     $$Q_{\text{đặt}} = \left\lceil \frac{\text{Cần Bổ Sung}}{\text{Quy Cách Đóng Gói}} \right\rceil \times \text{Quy Cách Đóng Gói}$$
     *(Than: Thùng 10kg; Bia: Thùng 24 lon; Soju: Thùng 20 chai; Thịt: Túi hút chân không 5kg; Sốt: Can 5L)*.

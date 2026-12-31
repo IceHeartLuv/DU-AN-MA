@@ -241,7 +241,7 @@
       "NL-02": 1.0
     },
     "varianceOkVnd": 60000,
-    "lowCover": 1.2,
+    "lowCover": 1.0,
     "upsellCover": 2.0,
     "weeklyExtra": {
       "DU-13": 0.2,

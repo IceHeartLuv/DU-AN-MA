@@ -14,7 +14,12 @@ ROOT_DIR = os.path.abspath(os.path.join(SERVER_DIR, '..'))
 DATA_DIR = os.path.join(ROOT_DIR, 'data')
 CONFIG_DIR = os.path.join(ROOT_DIR, 'config')
 DB_PATH = os.environ.get('KBBQ_DB') or os.path.join(DATA_DIR, 'kbbq_erp.db')
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
+# Giờ Việt Nam; CURRENT_TIMESTAMP của SQLite là giờ UTC.
+NOW_SQL = "(datetime('now', '+7 hours'))"
+UTC_COLUMNS = {'tbl_daily_forecast': 'updated_at', 'tbl_forecast_details': 'updated_at', 'tbl_ck_order_lines': 'updated_at',
+               'tbl_consumption': 'updated_at', 'tbl_eod_counts': 'updated_at', 'tbl_stock_moves': 'created_at',
+               'tbl_calibrations': 'created_at', 'tbl_audit_log': 'at'}
 
 INTEGER_UOMS = {'QUA', 'QUẢ', 'PCS', 'LON', 'CHAI', 'CHIẾC', 'HỘP', 'GÓI', 'CỐC', 'BÌNH', 'BỘ', 'CUỘN', 'TỜ', 'SỢI',
                 'THÙNG', 'BOX', 'BOT'}
@@ -31,13 +36,13 @@ CREATE TABLE IF NOT EXISTS tbl_daily_forecast (
     booked_morning INTEGER CHECK (booked_morning >= 0), booked_afternoon INTEGER CHECK (booked_afternoon >= 0),
     group_pax INTEGER NOT NULL DEFAULT 0 CHECK (group_pax >= 0), actual_pax INTEGER CHECK (actual_pax >= 0),
     group_afternoon INTEGER CHECK (group_afternoon >= 0),
-    updated_by TEXT, updated_at TEXT DEFAULT CURRENT_TIMESTAMP, version INTEGER NOT NULL DEFAULT 1,
+    updated_by TEXT, updated_at TEXT DEFAULT {now}, version INTEGER NOT NULL DEFAULT 1,
     PRIMARY KEY (plan_date, outlet_id));
 CREATE TABLE IF NOT EXISTS tbl_forecast_details (
     plan_date TEXT NOT NULL, outlet_id TEXT NOT NULL REFERENCES tbl_outlets(outlet_id),
     item_sku TEXT NOT NULL REFERENCES tbl_items(item_sku), system_qty REAL NOT NULL DEFAULT 0,
     phase1_qty REAL NOT NULL CHECK (phase1_qty >= 0), phase2_qty REAL NOT NULL CHECK (phase2_qty >= 0),
-    adjusted_by TEXT, updated_at TEXT DEFAULT CURRENT_TIMESTAMP, version INTEGER NOT NULL DEFAULT 1,
+    adjusted_by TEXT, updated_at TEXT DEFAULT {now}, version INTEGER NOT NULL DEFAULT 1,
     PRIMARY KEY (plan_date, outlet_id, item_sku));
 CREATE TABLE IF NOT EXISTS tbl_ck_orders (
     plan_date TEXT NOT NULL, outlet_id TEXT NOT NULL REFERENCES tbl_outlets(outlet_id),
@@ -47,7 +52,7 @@ CREATE TABLE IF NOT EXISTS tbl_ck_order_lines (
     plan_date TEXT NOT NULL, outlet_id TEXT NOT NULL, item_sku TEXT NOT NULL REFERENCES tbl_items(item_sku),
     packages INTEGER NOT NULL CHECK (packages >= 0), pkg_size REAL NOT NULL, is_custom INTEGER NOT NULL DEFAULT 0,
     received_qty REAL CHECK (received_qty >= 0), received_by TEXT, updated_by TEXT,
-    updated_at TEXT DEFAULT CURRENT_TIMESTAMP, version INTEGER NOT NULL DEFAULT 1,
+    updated_at TEXT DEFAULT {now}, version INTEGER NOT NULL DEFAULT 1,
     received_version INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (plan_date, outlet_id, item_sku),
     FOREIGN KEY (plan_date, outlet_id) REFERENCES tbl_ck_orders(plan_date, outlet_id));
@@ -60,18 +65,18 @@ CREATE TABLE IF NOT EXISTS tbl_ist (
 CREATE TABLE IF NOT EXISTS tbl_consumption (
     plan_date TEXT NOT NULL, outlet_id TEXT NOT NULL REFERENCES tbl_outlets(outlet_id),
     item_sku TEXT NOT NULL REFERENCES tbl_items(item_sku), qty REAL NOT NULL CHECK (qty >= 0),
-    source TEXT NOT NULL DEFAULT 'nhap_tay', updated_by TEXT, updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    source TEXT NOT NULL DEFAULT 'nhap_tay', updated_by TEXT, updated_at TEXT DEFAULT {now},
     version INTEGER NOT NULL DEFAULT 1, PRIMARY KEY (plan_date, outlet_id, item_sku));
 CREATE TABLE IF NOT EXISTS tbl_eod_counts (
     plan_date TEXT NOT NULL, outlet_id TEXT NOT NULL REFERENCES tbl_outlets(outlet_id),
     item_sku TEXT NOT NULL REFERENCES tbl_items(item_sku), actual_qty REAL NOT NULL CHECK (actual_qty >= 0),
-    counted_by TEXT, updated_at TEXT DEFAULT CURRENT_TIMESTAMP, version INTEGER NOT NULL DEFAULT 1,
+    counted_by TEXT, updated_at TEXT DEFAULT {now}, version INTEGER NOT NULL DEFAULT 1,
     PRIMARY KEY (plan_date, outlet_id, item_sku));
 CREATE TABLE IF NOT EXISTS tbl_eod_locks (
     plan_date TEXT NOT NULL, outlet_id TEXT NOT NULL REFERENCES tbl_outlets(outlet_id),
     locked_by TEXT, locked_at TEXT, PRIMARY KEY (plan_date, outlet_id));
 CREATE TABLE IF NOT EXISTS tbl_stock_moves (
-    move_id INTEGER PRIMARY KEY AUTOINCREMENT, plan_date TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    move_id INTEGER PRIMARY KEY AUTOINCREMENT, plan_date TEXT NOT NULL, created_at TEXT DEFAULT {now},
     outlet_id TEXT NOT NULL REFERENCES tbl_outlets(outlet_id), item_sku TEXT NOT NULL REFERENCES tbl_items(item_sku),
     kind TEXT NOT NULL CHECK (kind IN ('TON_DAU', 'NHAP_CK', 'TIEU_THU', 'IST_XUAT', 'IST_NHAN', 'HUY', 'DIEU_CHINH')),
     qty REAL NOT NULL, ref TEXT NOT NULL DEFAULT '', created_by TEXT,
@@ -80,7 +85,7 @@ CREATE INDEX IF NOT EXISTS ix_moves ON tbl_stock_moves (outlet_id, item_sku, pla
 CREATE TABLE IF NOT EXISTS tbl_calibrations (
     calibration_id INTEGER PRIMARY KEY AUTOINCREMENT, item_sku TEXT NOT NULL REFERENCES tbl_items(item_sku),
     old_rate REAL NOT NULL, observed_rate REAL, new_rate REAL NOT NULL, sample_count INTEGER NOT NULL,
-    created_by TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+    created_by TEXT, created_at TEXT DEFAULT {now});
 CREATE TABLE IF NOT EXISTS tbl_calibration_samples (
     plan_date TEXT NOT NULL, outlet_id TEXT NOT NULL, item_sku TEXT NOT NULL,
     calibration_id INTEGER NOT NULL REFERENCES tbl_calibrations(calibration_id),
@@ -94,9 +99,9 @@ CREATE TABLE IF NOT EXISTS tbl_sessions (
 CREATE TABLE IF NOT EXISTS tbl_ops (
     op_id TEXT PRIMARY KEY, username TEXT NOT NULL, response TEXT NOT NULL, created_at REAL NOT NULL);
 CREATE TABLE IF NOT EXISTS tbl_audit_log (
-    log_id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT DEFAULT CURRENT_TIMESTAMP, username TEXT NOT NULL,
+    log_id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT DEFAULT {now}, username TEXT NOT NULL,
     action TEXT NOT NULL, plan_date TEXT, outlet_id TEXT, item_sku TEXT, old_value TEXT, new_value TEXT, reason TEXT);
-"""
+""".replace('{now}', NOW_SQL)
 
 ITEM_COLUMNS = {'base_rate': 'REAL', 'cost': 'REAL', 'pkg': 'TEXT', 'pkg_size': 'REAL', 'pkg_unit': 'TEXT',
                 'is_key': 'INTEGER NOT NULL DEFAULT 0', 'is_int': 'INTEGER NOT NULL DEFAULT 0', 'sort_order': 'INTEGER'}
@@ -210,6 +215,9 @@ def init_db(path=None):
                     conn.execute(f'ALTER TABLE tbl_items ADD COLUMN {col} {kind}')
             if 'group_afternoon' not in {r['name'] for r in conn.execute('PRAGMA table_info(tbl_daily_forecast)')}:
                 conn.execute('ALTER TABLE tbl_daily_forecast ADD COLUMN group_afternoon INTEGER CHECK (group_afternoon >= 0)')
+            if 0 < version < 4:  # các bản trước ghi giờ UTC
+                for table, col in UTC_COLUMNS.items():
+                    conn.execute(f"UPDATE {table} SET {col} = COALESCE(datetime({col}, '+7 hours'), {col})")
             _seed(conn)
             if version == 0:
                 _copy_legacy_overrides(conn)

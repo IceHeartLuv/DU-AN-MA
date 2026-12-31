@@ -24,14 +24,27 @@
         return booked.latest.pax > usual.latest.pax ? booked : usual;
     }
 
-    // Số dùng cho bếp: số sửa tay nếu có, không thì số máy tính.
-    function kitchenRow(item, fc, override, params) {
+    // Lượng thịt đang có lúc 9h = tồn đầu ngày; hàng giao chiều mới về. null: không giới hạn đợt 1.
+    // Không cộng trừ vay mượn: phiếu lập sau 9h sẽ làm đổi đợt 1 đã rã xong.
+    function thawLimit(item, stock, params) {
+        const thaws = params.defrost.meatGroups.includes(item.group) && !item.isInt && !params.defrost.chilledSkus.includes(item.sku);
+        if (!thaws || !stock || !stock.hasOpening) return null;
+        return Math.max(0, Math.floor(stock.opening * 10 + 1e-6) / 10);
+    }
+
+    // Số dùng cho bếp: số sửa tay nếu có, không thì số máy tính. Có stock thì đợt 1 không vượt lượng đang có,
+    // phần thiếu (moved) chuyển sang đợt 2 sau giờ nhập hàng; tổng và nhu cầu không đổi.
+    function kitchenRow(item, fc, override, params, stock) {
         const plan = Forecast.itemPlan(item, fc.morning, fc.latest, fc.groupMorning, fc.groupPax, params);
-        if (!override) return { ...plan, formulaTotal: plan.total, formulaDemand: plan.demand, edited: false };
+        const limit = thawLimit(item, stock, params);
+        if (!override) {
+            const p1 = limit === null ? plan.p1 : Math.min(plan.p1, limit), moved = r(plan.p1 - p1, item.isInt);
+            return { ...plan, p1, p2: r(plan.p2 + moved, item.isInt), limit, moved, formulaTotal: plan.total, formulaDemand: plan.demand, edited: false };
+        }
         const total = Forecast.round(override.p1 + override.p2, 3);
         // Số bếp sửa gồm cả đệm rã đông (và phần pha 1 đã rã dư); chỉ phần tăng giảm thật mới tính vào nhu cầu.
         const demand = r(total >= plan.total ? plan.demand + (total - plan.total) / plan.buffer : Math.min(plan.demand, total / plan.buffer), item.isInt);
-        return { p1: override.p1, p2: override.p2, total, demand, chilled: plan.chilled, formulaTotal: plan.total, formulaDemand: plan.demand, edited: true };
+        return { p1: override.p1, p2: override.p2, total, demand, chilled: plan.chilled, limit, moved: 0, formulaTotal: plan.total, formulaDemand: plan.demand, edited: true };
     }
 
     // Nhu cầu hôm nay dùng để đặt hàng. Than, cồn thạch: sửa giảm ở Tab 1 không làm giảm mức phải đặt.

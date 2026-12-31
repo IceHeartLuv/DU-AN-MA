@@ -14,6 +14,7 @@ import random
 import sqlite3
 import sys
 from collections import Counter, defaultdict
+from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import database  # noqa: E402
@@ -52,6 +53,18 @@ def suggested_packages(conn, it, outlet, day, params):
 
 
 def build(conn, params):
+    real = service.clock
+    try:
+        return _build(conn, params)
+    finally:
+        service.clock = real
+
+
+def set_clock(day, hour):
+    service.clock = lambda: datetime.fromisoformat(f'{day} {hour}')
+
+
+def _build(conn, params):
     rng = random.Random(202612)
     stats, seq = Counter(), iter(range(1, 10 ** 9))
     short = defaultdict(float)
@@ -86,11 +99,12 @@ def build(conn, params):
             row['actualPax'] = int(t['Actual_Total_Pax'])
         op('forecast.set', day, o, **row)
 
+    set_clock('2026-12-01', '08:00')
     for r in extra('ton_dau_01_12_2026.csv'):
         op('opening.set', r['Date'], r['Outlet_ID'], sku=r['SKU'], qty=float(r['Opening_Qty']))
 
     for day in sorted({d for d, _ in traffic if d < TODAY}):
-        service.now = lambda d=day: f'{d} 10:30'
+        set_clock(day, '10:30')
         for o in outlets:
             pax(day, o, 'morning')
             lines = [{'sku': i['item_sku'], 'packages': suggested_packages(conn, i, o, day, params)} for i in items]
@@ -104,7 +118,7 @@ def build(conn, params):
                 op('receipt.set', day, o, sku=ln['sku'], qty=n * it['pkg_size'])
             pax(day, o, 'afternoon')
         for t in transfers[day]:
-            service.now = lambda d=day, h=t['Time']: f'{d} {h}'
+            set_clock(day, t['Time'])
             try:
                 res = op('ist.create', day, lender=t['Lender_Outlet'], borrower=t['Borrower_Outlet'], sku=t['SKU'], qty=float(t['Qty']),
                          urgency=t['Urgency'].lower(), reason=t['Reason'])
@@ -114,7 +128,7 @@ def build(conn, params):
             except ApiError as e:
                 stats['phieu_bi_tu_choi'] += 1
                 print(f"  {t['IST_ID']} không lập được: {e.body['error']}")
-        service.now = lambda d=day: f'{d} 22:30'
+        set_clock(day, '22:30')
         for o in outlets:
             for it in items:
                 have = service.stock_until(conn, o, it['item_sku'], day)
@@ -138,7 +152,7 @@ def build(conn, params):
             stats['ngay_khoa_so'] += 1
 
     # Ngày đang làm: mới có số khách lúc 9h và một phiếu mượn chờ CN3 duyệt. Khách đặt cho tuần sau.
-    service.now = lambda: f'{TODAY} 09:15'
+    set_clock(TODAY, '09:15')
     for o in outlets:
         pax(TODAY, o, 'morning')
     sku = max((i['item_sku'] for i in items if i['uom'] == 'KG' and i['item_sku'] not in must),
@@ -148,11 +162,8 @@ def build(conn, params):
     for r in extra('khach_dat_T01_2027.csv'):
         op('forecast.set', r['Date'], r['Outlet_ID'], bookedMorning=int(r['Retail_Booked_So_Far']), groupPax=int(r['Group_Booked_Pax']))
 
-    # Ghi nhãn mô phỏng và đưa giờ ghi về đúng ngày; mã thao tác chỉ cần khi gửi lại qua mạng.
+    # Ghi nhãn mô phỏng; mã thao tác chỉ cần khi gửi lại qua mạng.
     conn.execute("UPDATE tbl_consumption SET source = 'mo_phong'")
-    for table, col in (('tbl_audit_log', 'at'), ('tbl_stock_moves', 'created_at'), ('tbl_daily_forecast', 'updated_at'),
-                       ('tbl_ck_order_lines', 'updated_at'), ('tbl_consumption', 'updated_at'), ('tbl_eod_counts', 'updated_at')):
-        conn.execute(f"UPDATE {table} SET {col} = MIN(plan_date, ?) || ' 03:30:00'", (TODAY,))
     conn.execute('DELETE FROM tbl_ops')
     return stats, dict(short)
 

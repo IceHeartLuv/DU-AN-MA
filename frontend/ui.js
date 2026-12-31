@@ -156,7 +156,7 @@
     function branchData(code) {
         const state = view.outlets[code];
         const fc = Inventory.outletForecast(view.date, state.forecast, params);
-        return { code, state, fc, row: item => Inventory.kitchenRow(item, fc, state.overrides[item.sku], params) };
+        return { code, state, fc, row: item => Inventory.kitchenRow(item, fc, state.overrides[item.sku], params, state.stock[item.sku]) };
     }
 
     function setupUser() {
@@ -171,6 +171,8 @@
         $('stationPill').style.color = station().color;
         $('staffName').textContent = user.name;
         document.body.classList.toggle('no-cost', !isManager());
+        document.querySelector('[data-tab="tab-audit"]').hidden = !isManager();
+        if (!isManager() && $('tab-audit').classList.contains('active')) showTab('tab-kitchen');
         const branchOptions = BRANCHES.map(b => `<option value="${b}">${esc(label(b))}</option>`).join('');
         $('modalBorrower').innerHTML = $('modalLender').innerHTML = branchOptions;
         $('modalItem').innerHTML = keyItems.filter(canItem).map(i => `<option value="${esc(i.sku)}">${esc(i.name)} (${esc(i.uom)})</option>`).join('');
@@ -207,6 +209,7 @@
         renderEod(code);
         renderCalibration();
         renderMenu(data);
+        loadAudit();
         if (focusKey) {
             const el = document.querySelector(`[data-key="${CSS.escape(focusKey)}"]`);
             if (el && el !== document.activeElement) { el.focus(); if (el.select) el.select(); }
@@ -308,13 +311,15 @@
             }
             const r = d.row(it), ov = d.state.overrides[it.sku], st = d.state.stock[it.sku];
             const type = it.type === 'Prep' ? ['badge-prep', 'Prep'] : ['badge-ton', 'Tồn NVL'];
+            const p1Note = r.moved ? `<div class="override-tag" title="Lúc 9h chỉ có ${num(r.limit)} ${esc(it.uom)}; phần còn lại rã sau giờ nhập hàng">${num(r.moved)} chuyển sang chiều</div>`
+                : r.limit !== null && r.p1 > r.limit ? `<div class="override-tag">⚠️ Lúc 9h chỉ có ${num(r.limit)}</div>` : '';
             const td = (act, v) => `<td class="col-peach col-editable ${r.edited ? 'cell-edited' : ''}"><div class="edit-cell-wrap">${cell(act, d.code, it, v, can)}`;
             html += `<tr>
                 <td class="text-center">${i + 1}</td><td class="item-sub-sku">${esc(it.sku)}</td>
                 <td><div class="item-cell"><span class="item-name-text">${esc(it.name)}</span><div class="item-sub-sku">${esc(it.note)}</div></div></td>
                 <td class="text-center"><span class="erp-badge ${type[0]}">${type[1]}</span></td><td class="unit-cell">${esc(it.uom)}</td>
                 <td class="num-right">${!st ? '<span title="Chỉ 15 mặt hàng đặt Bếp Trung Tâm được theo dõi tồn">—</span>' : st.hasOpening ? num(st.opening) : 'Chưa nhập'}</td>
-                ${r.chilled ? '<td colspan="2" class="text-center"><span class="item-sub-sku" title="Giữ −2 đến 2°C, chỉ lấy ra khi khách gọi">❄️ Gọi món, giữ lạnh</span></td>' : `${td('p1', r.p1)}</div></td>${td('p2', r.p2)}</div></td>`}
+                ${r.chilled ? '<td colspan="2" class="text-center"><span class="item-sub-sku" title="Giữ −2 đến 2°C, chỉ lấy ra khi khách gọi">❄️ Gọi món, giữ lạnh</span></td>' : `${td('p1', r.p1)}</div>${p1Note}</td>${td('p2', r.p2)}</div></td>`}
                 ${td('total', r.total)}${r.edited && can ? `<button class="btn-revert-override" data-do="revert" data-sku="${esc(it.sku)}" title="Quay về số máy tính">↺</button>` : ''}</div>
                     ${r.edited ? `<div class="override-tag">Sửa bởi ${esc(ov.by)} · máy tính: ${num(r.formulaTotal)}</div>` : ''}</td>
                 <td class="num-right">${it.rate > 0 ? num(it.rate, 4) : '—'}</td><td>${it.substitute ? `↳ Thay: ${esc(it.substitute)}` : '—'}</td></tr>`;
@@ -423,6 +428,10 @@
         const can = !!e && isManager() && canEditOutlet(code);
         $('btnLockEOD').hidden = !can || (e.closed && !e.locked);
         $('btnLockEOD').textContent = e && e.locked ? '🔓 Mở Khóa' : '✍️ Khóa Sổ';
+        const why = view.date > view.today && !(e && e.locked) ? 'Ngày này chưa tới nên chưa khóa sổ được'
+            : lockTooOld() && user.outlet !== 'ALL' ? 'Chỉ khóa hoặc mở sổ được hôm nay và hôm qua. Ngày cũ hơn: nhờ quản lý toàn chuỗi.' : '';
+        $('btnLockEOD').disabled = !!why;
+        $('btnLockEOD').title = why;
         $('btnNextDay').disabled = !(e && e.locked);
         $('fileSales').disabled = !e || e.closed || !canEditOutlet(code);
         let total = 0, known = 0, all = 0, html = '';
@@ -463,6 +472,41 @@
             <td class="text-right">${num(r.baseRate, 5)}</td><td class="text-right">${num(r.currentRate, 5)}</td><td class="text-right">${num(r.observedRate, 5)}</td>
             <td class="text-right"><strong>${num(r.suggestedRate, 5)}</strong></td><td class="text-center">${!chain ? '' : `${r.suggestedRate === null ? 'Chưa đủ mẫu' : `<button class="btn-ai-apply" data-do="cal-apply" data-sku="${esc(r.sku)}">Áp dụng</button>`}
             ${r.currentRate !== r.baseRate ? `<button class="btn-revert-override" data-do="cal-revert" data-sku="${esc(r.sku)}" title="Quay về định mức gốc">↺</button>` : ''}`}</td></tr>`).join('') || empty(8, 'Chưa tải được dữ liệu.');
+    }
+
+    // ---------- Nhật ký (chỉ quản lý) ----------
+    const ACTIONS = { 'forecast.set': 'Nhập số khách', 'override.set': 'Sửa dự trù', 'override.delete': 'Bỏ số sửa dự trù', 'override.reset': 'Bỏ mọi số sửa dự trù',
+        'order.line': 'Sửa số kiện đặt', 'order.send': 'Gửi đơn', 'order.reopen': 'Mở lại đơn', 'receipt.set': 'Nhập số nhận', 'opening.set': 'Nhập tồn đầu',
+        'consumption.set': 'Nhập số bán', 'count.set': 'Nhập số đếm', 'eod.lock': 'Khóa sổ', 'eod.unlock': 'Mở khóa sổ', 'ist.create': 'Lập phiếu mượn',
+        'ist.approve': 'Duyệt phiếu mượn', 'ist.reject': 'Từ chối phiếu mượn', 'ist.receive': 'Nhận hàng mượn', 'ist.cancel': 'Hủy phiếu mượn',
+        'calibration.apply': 'Đổi định mức', 'calibration.revert': 'Quay về định mức gốc' };
+    const FIELDS = { booked_morning: 'Đặt lúc 9h', booked_afternoon: 'Đặt lúc 15h', group_pax: 'Đoàn lúc 9h', group_afternoon: 'Đoàn lúc 15h', actual_pax: 'Khách thực tế',
+        ist: 'Phiếu', borrower: 'Bên mượn', qty: 'Số lượng' };
+    const STATES = { LOCKED: 'Đã khóa', OPEN: 'Đang mở', SENT: 'Đã gửi', DRAFT: 'Bản nháp' };
+    let auditSeq = 0;
+
+    function auditValue(v) {
+        if (v === null || v === undefined) return '—';
+        if (typeof v === 'number') return num(v, 5);
+        if (Array.isArray(v)) return v.map(auditValue).join(' + ');
+        if (typeof v === 'object') return Object.entries(v).map(([k, x]) => `${FIELDS[k] || (bySku.get(k) || { name: k }).name}: ${auditValue(x)}`).join('; ') || '—';
+        return STATES[v] || IST_STATUS[v] || v;
+    }
+
+    async function loadAudit() {
+        if (!view || !isManager() || !$('tab-audit').classList.contains('active')) return;
+        const seq = ++auditSeq, code = outlet(), day = view.date;
+        let res = null;
+        try { res = await request(`/api/audit?date=${encodeURIComponent(day)}`); } catch { /* mất mạng */ }
+        if (seq !== auditSeq) return;
+        const body = $('auditTableBody');
+        if (!res || res.status !== 200) { body.innerHTML = empty(8, 'Chưa tải được nhật ký.'); return; }
+        const rows = res.body.rows.filter(r => code === 'CK' || !r.outlet || r.outlet === code);
+        $('auditNote').textContent = `Thao tác ghi trong ngày ${dayMonth(day)} hoặc cho số liệu ngày ${dayMonth(day)}, mới nhất ở trên.`
+            + (res.body.more ? ` Chỉ hiện ${res.body.rows.length} dòng mới nhất.` : '');
+        body.innerHTML = rows.map(r => `<tr><td>${esc(r.at || '')}</td><td>${esc(r.user)}</td><td>${esc(ACTIONS[r.action] || r.action)}</td><td>${esc(r.outlet || '—')}</td>
+            <td>${r.date ? dayMonth(r.date) : '—'}</td><td>${esc(r.sku ? (bySku.get(r.sku) || { name: r.sku }).name : '—')}</td>
+            <td>${esc(auditValue(r.old))} → <strong>${esc(auditValue(r.new))}</strong></td><td>${esc(r.reason || '')}</td></tr>`).join('') || empty(8, 'Không có thao tác nào.');
     }
 
     const menu = d => Inventory.menuRows(d.fc.latest.pax, catalog, params.menu, it => d.row(it).total);
@@ -516,7 +560,7 @@
         if (act === 'p1') p1 = qty;
         else if (act === 'p2') p2 = qty;
         else if (r.chilled) { p1 = 0; p2 = qty; }
-        else { p1 = Math.min(qty, Forecast.round(qty * params.defrost.phase1Ratio, item.isInt ? 0 : 1)); p2 = Forecast.round(qty - p1, 3); }
+        else { p1 = Math.min(qty, Forecast.round(qty * params.defrost.phase1Ratio, item.isInt ? 0 : 1), r.limit ?? Infinity); p2 = Forecast.round(qty - p1, 3); }
         return send({ ...base, type: 'override.set', p1, p2, formulaTotal: r.formulaTotal, baseVersion: ov ? ov.version : 0 });
     }
 
@@ -564,10 +608,17 @@
         if (confirm(`Gửi đơn ngày ${view.date} của ${label(d.code)}?`)) send({ type: 'order.send', lines: rows.map(r => ({ sku: r.it.sku, packages: r.packages })) });
     }
 
+    // Chỉ khóa hôm nay và hôm qua; ngày cũ hơn do quản lý toàn chuỗi khóa bù, có lý do. Máy chủ kiểm tra lại.
+    const lockTooOld = () => view.date < Inventory.addDays(view.today, -1);
+
     function toggleLock() {
         if (view.outlets[outlet()].eod.locked) {
             const reason = askReason('Lý do mở khóa sổ (được ghi vào nhật ký):');
             return reason && send({ type: 'eod.unlock', reason });
+        }
+        if (lockTooOld()) {
+            const reason = askReason(`Ngày ${view.date} đã quá hạn khóa sổ. Lý do khóa bù (được ghi vào nhật ký):`);
+            return reason && send({ type: 'eod.lock', reason });
         }
         if (confirm(`Khóa sổ ngày ${view.date} của ${label(outlet())}? Số đếm sẽ thành tồn đầu ngày sau.`)) send({ type: 'eod.lock' });
     }
@@ -593,6 +644,7 @@
     function showTab(id) {
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
         document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === id));
+        loadAudit();
     }
 
     // ---------- Xuất Excel ----------

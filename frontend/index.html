@@ -194,6 +194,10 @@
                     <span>5. Thực Đơn & Hiệu Chỉnh Định Mức</span>
                     <span class="tab-counter" id="calCountBadge"></span>
                 </button>
+                <button class="tab-btn" data-tab="tab-audit" hidden>
+                    <span class="tab-icon">🕘</span>
+                    <span>6. Nhật Ký</span>
+                </button>
             </div>
 
             <div class="tabs-right-actions">
@@ -460,6 +464,33 @@
                     </tbody>
                 </table>
             </div>
+            </div>
+        </section>
+
+        <!-- TAB CONTENT 6: NHẬT KÝ THAO TÁC (CHỈ QUẢN LÝ) -->
+        <section id="tab-audit" class="tab-pane">
+            <div class="ck-requisition-header" style="margin-bottom: 14px;">
+                <div class="ck-title">
+                    <h3>🕘 NHẬT KÝ THAO TÁC</h3>
+                    <p id="auditNote"></p>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="erp-table">
+                    <thead>
+                        <tr>
+                            <th width="12%">Lúc</th>
+                            <th width="9%">Tài Khoản</th>
+                            <th width="13%">Thao Tác</th>
+                            <th width="7%">Chi Nhánh</th>
+                            <th width="7%">Số Liệu Ngày</th>
+                            <th width="16%">Mặt Hàng</th>
+                            <th width="22%">Cũ → Mới</th>
+                            <th width="14%">Lý Do</th>
+                        </tr>
+                    </thead>
+                    <tbody id="auditTableBody"></tbody>
+                </table>
             </div>
         </section>
     </main>

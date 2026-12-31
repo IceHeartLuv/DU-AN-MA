@@ -66,11 +66,13 @@ python server/make_demo_db.py
 
 Ca trưa 11h–14h, ca tối 18h–22h. Khoảng nghỉ 14h–18h dùng để nhập hàng và chuẩn bị ca tối. Rau, thịt về hàng ngày; hàng khô (than, cồn, đồ uống lon chai, gia vị, bao bì, hóa chất) về Thứ Hai hàng tuần.
 
-1. **9h, Tab 1:** nhập khách đặt lẻ và khách đoàn lúc 9h, rã đợt 1 cho thịt buffet. Thịt gọi món giữ lạnh −2 đến 2°C, chỉ lấy ra khi khách gọi.
+1. **9h, Tab 1:** nhập khách đặt lẻ và khách đoàn lúc 9h, rã đợt 1 cho thịt buffet. Đợt 1 không vượt tồn đầu ngày, phần thiếu chuyển sang đợt 2. Thịt gọi món giữ lạnh −2 đến 2°C, chỉ lấy ra khi khách gọi.
 2. **Trước giờ nhập hàng, Tab 2:** gửi đơn cho Bếp Trung Tâm. Phải khóa sổ hôm trước rồi mới gửi được, vì tồn đầu lấy từ số đếm. Đơn tính đủ tới hết ca trưa của ngày giao kế tiếp.
 3. **14h–18h:** nhập lượng nhận thực tế ở Tab 4 (không giao thì nhập 0); 15h nhập khách đặt lẻ và khách đoàn lúc 15h, chỉ lượng rã đợt 2 được tính lại.
 4. **Tab 3:** lập và nhận phiếu vay mượn, nếu có.
-5. **22h30, Tab 4:** nhập lượng dùng và số đếm, rồi khóa sổ. Số đếm trở thành tồn đầu ngày mai. Sau khi khóa vẫn nhập được khách thực tế.
+5. **22h30, Tab 4:** nhập lượng dùng và số đếm, rồi khóa sổ. Số đếm trở thành tồn đầu ngày mai. Sau khi khóa vẫn nhập được khách thực tế. Chỉ khóa được hôm nay và hôm qua; ngày cũ hơn thì quản lý toàn chuỗi khóa bù, có ghi lý do.
+
+Quản lý xem mọi thao tác ghi ở **Tab 6, Nhật Ký** (giờ Việt Nam). Quản lý chi nhánh chỉ thấy chi nhánh mình.
 
 ## Kiểm tra
 
