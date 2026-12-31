@@ -127,6 +127,14 @@ def item_demand(item, day, booking, params, ahead=False):
     return demand
 
 
+def ahead_pax(day, booking, params, ahead=False):
+    """Số khách dùng để tính nhu cầu; ahead như trong item_demand."""
+    group = booking['groupPax'] if booking.get('groupAfternoon') is None else booking['groupAfternoon']
+    stage, booked = ('morning', booking['bookedMorning']) if booking['bookedAfternoon'] is None else ('afternoon', booking['bookedAfternoon'])
+    pax = forecast_pax(day, booked, group, params, stage)['pax']
+    return max(pax, forecast_pax(day, None, group, params, 'morning')['pax']) if ahead else pax
+
+
 def edited_demand(plan, total, is_int):
     """Nhu cầu khi bếp sửa tổng rã đông thành `total`. Khớp với kitchenRow bên JavaScript."""
     if total >= plan['total']:

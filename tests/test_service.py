@@ -670,3 +670,168 @@ def test_ban_sao_csdl_that_nang_cap_duoc(tmp_path):
     assert not c.execute('PRAGMA foreign_key_check').fetchall()
     assert json.loads(json.dumps(service.outlet_state(c, 'CN1', D1, PARAMS)))
     c.close()
+
+
+# ---------- Hạn dùng theo lô ----------
+GU = '35001491'      # lõi vai thịt lạnh: hạn 7 ngày
+DUOI = '35002184'    # cuộn đùi heo, thịt đông ngoài 15 mã: hạn 90 ngày
+
+
+def lots_of(api, day, outlet='CN1', sku=GU):
+    return service.lot.day_lots(api.conn, outlet, day)[1].get(sku, {})
+
+
+def at(monkeypatch, day):
+    monkeypatch.setattr(service, 'clock', lambda: datetime.fromisoformat(f'{day} 22:30'))
+
+
+def move(api, day, outlet, sku, kind, qty, **kw):
+    service.put_move(api.conn, day, outlet, sku, kind, qty, kw.pop('ref', ''), 'x', **kw)
+
+
+def test_nhap_truoc_dung_truoc_va_han_dung(api):
+    for day, qty in ((D1, 5), ('2026-12-03', 4)):
+        move(api, day, 'CN1', GU, 'NHAP_CK', qty)
+    move(api, '2026-12-04', 'CN1', GU, 'TIEU_THU', -3)
+    assert lots_of(api, '2026-12-04') == {D1: 2, '2026-12-03': 4}
+    s = lambda day: api.stock(day, sku=GU)
+    # Nhập 01/12, hạn 7 ngày: dùng hết ngày 08/12, từ 09/12 là quá hạn.
+    assert [x[3] for x in s('2026-12-06')['lots']] == [0, 0]
+    assert s('2026-12-07')['lots'][0] == [D1, '2026-12-08', 2, 1] and s('2026-12-08')['expired'] == 0
+    assert s('2026-12-09')['expired'] == 2 and [x[3] for x in s('2026-12-09')['lots']] == [2, 1]
+    # Than không theo dõi hạn.
+    move(api, D1, 'CN1', 'NL-01', 'NHAP_CK', 9)
+    assert api.stock('2030-01-01', sku='NL-01')['expired'] == 0 and api.stock(D1, sku='NL-01')['lots'] == []
+
+
+def test_khoa_so_ghi_moc_lo_va_mo_khoa_xoa_moc(api):
+    marks = lambda: [tuple(r) for r in api.conn.execute('SELECT outlet_id, plan_date FROM tbl_lot_marks')]
+    full_day(api)
+    api('chef', 'eod.lock')
+    assert marks() == [('CN1', D1)] and lots_of(api, D2) == {D1: 11}
+    move(api, D2, 'CN1', GU, 'NHAP_CK', 5)
+    assert marks() == [('CN1', D1)] and lots_of(api, D2) == {D1: 11, D2: 5}
+    # Có mốc hay không thì kết quả như nhau.
+    api.conn.execute('DELETE FROM tbl_lot_marks')
+    assert lots_of(api, D2) == {D1: 11, D2: 5}
+    service.lot.mark(api.conn, 'CN1', D1)
+    api.conn.execute('DELETE FROM tbl_stock_moves WHERE plan_date = ?', (D2,))
+    api('chef', 'eod.unlock', reason='đếm nhầm thịt')
+    assert marks() == [] and lots_of(api, D1) == {D1: 12}
+
+
+def test_hang_muon_giu_ngay_nhap_goc_va_khong_cho_muon_hang_qua_han(api):
+    day = '2026-12-09'
+    move(api, D1, 'CN1', GU, 'NHAP_CK', 3)
+    move(api, '2026-12-05', 'CN1', GU, 'NHAP_CK', 4)
+    move(api, day, 'CN1', GU, 'NHAP_CK', 5)
+    loan = lambda qty: api('ql2', 'ist.create', date=day, lender='CN1', borrower='CN2', sku=GU, qty=qty, urgency='red', reason='thiếu')['istId']
+    assert '3 đã quá hạn' in api.fails(409, 'ql2', 'ist.create', date=day, lender='CN1', borrower='CN2', sku=GU, qty=10, urgency='red')['error']
+    api('ql1', 'ist.approve', istId=loan(6))
+    assert lots_of(api, day, 'CN2') == {'2026-12-05': 4, day: 2}
+    assert lots_of(api, day) == {D1: 3, day: 3}
+
+
+# ---------- Kho Bếp Trung Tâm ----------
+def test_bep_trung_tam_chua_nhap_ton_thi_khong_gioi_han(api):
+    api('ql1', 'receipt.set', sku=DUOI, qty=500)
+    assert api.conn.execute("SELECT COUNT(*) FROM tbl_stock_moves WHERE outlet_id = 'CK'").fetchone()[0] == 0
+    assert not service.central_state(api.conn, D1, PARAMS)[DUOI]['tracked']
+
+
+def test_muc_chuan_thit_mat_3_ngay_thit_dong_7_ngay(api):
+    import math
+    pax = lambda n: sum(service.fc.ahead_pax(service.shift_day(D1, i), service.booking_of(None), PARAMS, i > 0) for i in range(n)) * 4
+    k = service.central_state(api.conn, D1, PARAMS)
+    assert k[GU]['target'] == math.ceil(0.0179 * pax(3) * 1.2 / 5) * 5 and k[GU]['chilled']
+    assert k[DUOI]['target'] == math.ceil(0.0051 * pax(7) * 1.5) and not k[DUOI]['chilled']
+    assert '10009804' not in k and len(k) == 38  # kim chi không thuộc kho thịt
+
+
+def test_chi_nhanh_nhan_bao_nhieu_bep_trung_tam_tru_bay_nhieu(api, monkeypatch):
+    api('chef', 'ck.receive', sku=DUOI, qty=10)
+    at(monkeypatch, '2026-12-03')
+    api('chef', 'ck.receive', date='2026-12-03', sku=DUOI, qty=6)
+    k = lambda: service.central_state(api.conn, '2026-12-03', PARAMS)[DUOI]
+    api('ql1', 'receipt.set', date='2026-12-03', sku=DUOI, qty=12)
+    assert (k()['stock'], k()['delivered']) == (4, 12)
+    api.fails(409, 'chef', 'ck.receive', sku=DUOI, qty=0)  # xóa số nhập cũ thì kho âm
+    assert lots_of(api, '2026-12-03', sku=DUOI) == {D1: 10, '2026-12-03': 2}  # hạn tính từ ngày Bếp Trung Tâm nhập
+    api('ql1', 'receipt.set', date='2026-12-03', sku=DUOI, qty=3, baseVersion=1)
+    assert (k()['stock'], k()['delivered']) == (13, 3)
+    assert 'chỉ còn 13' in api.fails(409, 'ql2', 'receipt.set', date='2026-12-03', outletId='CN2', sku=DUOI, qty=14)['error']
+    assert (k()['stock'], k()['delivered']) == (13, 3)
+    api('ql1', 'receipt.set', date='2026-12-03', sku=DUOI, qty=None, baseVersion=2)
+    assert k()['stock'] == 16
+
+
+def test_nhap_ton_sau_khi_chi_nhanh_da_nhan(api):
+    api('ql1', 'receipt.set', sku=DUOI, qty=4)
+    api.fails(409, 'chef', 'ck.receive', sku=DUOI, qty=3)
+    api('chef', 'ck.receive', sku=DUOI, qty=10)
+    assert service.central_state(api.conn, D1, PARAMS)[DUOI]['stock'] == 6
+
+
+def test_don_khong_vuot_hang_bep_trung_tam(api):
+    for o in ('CN1', 'CN2'):
+        for sku in keys(api.conn):
+            api('chef', 'opening.set', outletId=o, sku=sku, qty=20)
+    api('chef', 'ck.receive', sku=GU, qty=25)
+    order = lambda n: {'lines': FUEL + [{'sku': GU, 'packages': n}]}
+    api('ql1', 'order.send', **order(3))
+    k = service.central_state(api.conn, D1, PARAMS)[GU]
+    assert (k['stock'], k['reserved'], k['free']) == (25, 15, 10)
+    assert 'còn 2 túi' in api.fails(409, 'ql2', 'order.send', outletId='CN2', **order(3))['error']
+    api('ql2', 'order.send', outletId='CN2', **order(2))
+    api('ql1', 'receipt.set', sku=GU, qty=10)
+    k = service.central_state(api.conn, D1, PARAMS)[GU]
+    assert (k['stock'], k['reserved'], k['free']) == (15, 10, 5)
+
+
+def test_nhap_bu_ve_muc_chuan_va_bo_hang_qua_han(api, monkeypatch):
+    k = lambda day: service.central_state(api.conn, day, PARAMS)
+    api('chef', 'ck.fill', date=D1)
+    assert all(x['stock'] == x['target'] for x in k(D1).values())
+    before = [tuple(r) for r in api.conn.execute('SELECT * FROM tbl_stock_moves')]
+    assert api('chef', 'ck.fill', date=D1)['items'] == 0  # bấm lần nữa không nhập thêm
+    assert [tuple(r) for r in api.conn.execute('SELECT * FROM tbl_stock_moves')] == before
+    # Bỏ quên tới 09/12: thịt mát nhập 01/12 đã quá hạn, không giao được, không tính là đủ.
+    day = '2026-12-09'
+    at(monkeypatch, day)
+    assert k(day)[GU]['free'] == 0 and k(day)[GU]['stock'] > 0 and k(day)[DUOI]['free'] > 0
+    api.fails(409, 'ql1', 'receipt.set', date=day, sku='35001573', qty=1)
+    old = k(day)[GU]['stock']
+    api('chef', 'ck.fill', date=day)
+    assert k(day)[GU]['free'] == k(day)[GU]['target']
+    api('chef', 'ck.discard', date=day)
+    assert (k(day)[GU]['stock'], k(day)[GU]['discarded']) == (k(day)[GU]['target'], old)
+    api.fails(409, 'chef', 'ck.discard', date=day)
+
+
+def test_quyen_sua_kho_bep_trung_tam(api, monkeypatch):
+    for who in ('ql1', 'thit1'):
+        for kind in ('ck.receive', 'ck.fill', 'ck.discard'):
+            api.fails(403, who, kind, sku=DUOI, qty=1)
+    api.fails(409, 'chef', 'ck.fill', date='2026-12-03')
+    api.fails(400, 'chef', 'ck.receive', sku=RAU, qty=1)
+
+
+def test_nang_cap_so_kho_giu_nguyen_du_lieu(tmp_path):
+    path = str(tmp_path / 'ban6.db')
+    database.init_db(path)
+    c = database.connect(path)
+    c.execute('DROP TABLE tbl_lot_marks')
+    c.execute('DROP TABLE tbl_stock_moves')
+    c.execute("CREATE TABLE tbl_stock_moves (move_id INTEGER PRIMARY KEY AUTOINCREMENT, plan_date TEXT NOT NULL, created_at TEXT, outlet_id TEXT NOT NULL, "
+              "item_sku TEXT NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('TON_DAU', 'NHAP_CK')), qty REAL NOT NULL, ref TEXT NOT NULL DEFAULT '', created_by TEXT, "
+              'UNIQUE (plan_date, outlet_id, item_sku, kind, ref))')
+    c.execute('CREATE INDEX ix_moves ON tbl_stock_moves (outlet_id, item_sku, plan_date)')
+    c.execute("INSERT INTO tbl_stock_moves VALUES (7, ?, '2026-12-01 08:00:00', 'CN1', ?, 'TON_DAU', 3, '', 'a')", (D1, GU))
+    c.execute('PRAGMA user_version = 6')
+    c.close()
+    database.init_db(path)
+    c = database.connect(path)
+    assert [tuple(r) for r in c.execute('SELECT * FROM tbl_stock_moves')] == [(7, D1, '2026-12-01 08:00:00', 'CN1', GU, 'TON_DAU', 3, '', 'a', None)]
+    assert c.execute("SELECT 1 FROM sqlite_master WHERE name = 'ix_moves'").fetchone() and not c.execute("SELECT 1 FROM sqlite_master WHERE name = 'tbl_stock_moves_v6'").fetchone()
+    service.put_move(c, D1, 'CK', GU, 'NHAP_NCC', 1, '', 'x')
+    c.close()

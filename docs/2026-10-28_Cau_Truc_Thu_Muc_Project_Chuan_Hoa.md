@@ -17,7 +17,8 @@
 ├── server/
 │   ├── chain_server.py          Máy chủ HTTP, cổng 8080 và 8000–8004
 │   ├── service.py               Các thao tác nghiệp vụ và kiểm tra dữ liệu
-│   ├── database.py              18 bảng SQLite, chuyển đổi từ bản cũ
+│   ├── database.py              19 bảng SQLite, chuyển đổi từ bản cũ
+│   ├── lots.py                  Lô hàng và hạn dùng, nhập trước dùng trước
 │   ├── auth.py, manage_users.py Đăng nhập, quản lý tài khoản
 │   ├── forecast_core.py         Công thức dự báo (bản Python, khớp forecast.js)
 │   ├── import_december.py       Nhập dữ liệu mô phỏng tháng 12 vào CSDL

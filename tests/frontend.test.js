@@ -297,3 +297,19 @@ test('thất thoát chỉ cộng phần thiếu, không bù bằng phần dư, b
     // A thiếu 0.5 = 50,000 đ; B dư 1; C chưa đếm; D chỉ đếm.
     assert.deepEqual(Inventory.shrinkage(items, { A: day(5.5), B: day(7), C: day(null), D: day(1) }), { value: 50000, counted: 2, all: 3 });
 });
+
+test('hàng quá hạn không tính vào lượng rã đông, đặt hàng và khả năng bán', () => {
+    const st = x => ({ hasOpening: true, opening: 10, expired: 0, istIn: 0, istOut: 0, received: null, ...x });
+    const it = { sku: 'X', group: params.defrost.meatGroups[0], isInt: false, pkgSize: 5, cost: 1 }, plan = { delivers: true, horizon: 12, peak: 9, lunch: 3 };
+    assert.equal(Inventory.thawLimit(it, st({ expired: 4 }), params), 6);
+    const row = e => Inventory.orderRow(it, plan, st({ expired: e }), null, false, params);
+    assert.deepEqual([row(0).needed, row(0).packages, row(4).needed, row(4).packages], [2, 1, 6, 2]);
+    const o = { ...row(4), qty: 0 };
+    assert.equal(Inventory.sellStatus(it, o, plan, st({ expired: 8 }), params).kind, 'LUNCH');
+});
+
+test('gộp lô: quá hạn, sắp hết hạn, hạn gần nhất', () => {
+    const lots = [['2026-12-01', '2026-12-08', 2, 2], ['2026-12-02', '2026-12-09', 1.5, 1], ['2026-12-03', '2026-12-10', 1, 1], ['2026-12-08', '2026-12-15', 5, 0]];
+    assert.deepEqual(Inventory.expiry(lots), { expired: 2, soon: 2.5, soonEnd: '2026-12-09', next: '2026-12-08' });
+    assert.deepEqual(Inventory.expiry([]), { expired: 0, soon: 0, soonEnd: null, next: null });
+});

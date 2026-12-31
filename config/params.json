@@ -248,6 +248,39 @@
       "DU-17": 0.2
     }
   },
+  "shelfLife": {
+    "_ghi_chu": "GIẢ ĐỊNH, cần bếp trưởng duyệt: file gốc không có hạn dùng. Số ngày dùng được kể từ ngày nhập, tính cho hàng còn nguyên túi; dùng được hết ngày cuối. skus: ngoại lệ theo mã. Nhóm không có tên ở đây (than, CCDC, bao bì, hóa chất) thì không theo dõi hạn. warnShare: báo sắp hết hạn khi còn từ tỷ lệ này của hạn dùng trở xuống, ít nhất 1 ngày.",
+    "warnShare": 0.1,
+    "chilledMeat": 7,
+    "groups": {
+      "THỊT BÒ SƠ CHẾ": 90,
+      "THỊT HEO & GÀ": 90,
+      "HẢI SẢN": 90,
+      "SỐT TẨM ƯỚP THỊT": 14,
+      "RAU-CỦ-NẤM": 4,
+      "PANCHAN & SALAD": 7,
+      "SỐT CHẤM & SALAD": 14,
+      "TINH BỘT & MÓN NÓNG": 30,
+      "GIA VỊ & CỐT LẨU": 180,
+      "ĐỒ UỐNG LON & CHAI": 180,
+      "ĐỒ UỐNG & PHA CHẾ": 90,
+      "TRÁI CÂY & TRÁNG MIỆNG": 7
+    },
+    "skus": {
+      "10000737": 10, "10000739": 10, "10000717": 10, "10000726": 10,
+      "10000732": 14, "16000094": 14, "10000232": 14, "10000249": 14, "10000438": 365,
+      "10009804": 60, "10007262": 180, "10003847": 180, "35003030": 2, "35003031": 2, "35003032": 2,
+      "10001236": 21, "10001246": 7, "35002873": 5, "10000124": 180, "10000099": 180, "10005030": 365, "10000670": 180,
+      "35002372": 30, "35000023": 30, "35001727": 30, "35001719": 30, "35000042": 30, "35000051": 30,
+      "35000053": 3, "10000237": 10, "10000239": 10, "10008923": 180, "10006314": 180, "10011842": 180
+    }
+  },
+  "centralKitchen": {
+    "_ghi_chu": "Kho Bếp Trung Tâm theo dõi các nhóm thịt và hải sản (defrost.meatGroups). Mức chuẩn do chủ quán chốt: thịt mát = 120% nhu cầu 3 ngày, thịt đông = 150% nhu cầu 7 ngày, cộng cả chuỗi. Thịt mát gồm defrost.chilledSkus và freshSkus (heo tươi theo tên trong danh mục).",
+    "freshSkus": ["10005670", "10005856"],
+    "chilled": { "days": 3, "ratio": 1.2 },
+    "frozen": { "days": 7, "ratio": 1.5 }
+  },
   "menu": {
     "_ghi_chu": "Giá vé và tỷ lệ chọn gói lấy từ analytics_engine/generate_kbbq_analytics.py. plateCost: giá vốn trung bình một đĩa thịt buffet 100 g gồm hao hụt và xốt, tính từ data/Bang_BOM_Chi_Tiet_ALC_BF.xlsx (gói Standard không có dẻ sườn, sườn non, tôm).",
     "tickets": [

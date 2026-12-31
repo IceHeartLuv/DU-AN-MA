@@ -297,6 +297,15 @@
         aria-label="${esc(item.name)}" title="${esc(title)}" ${enabled ? '' : 'disabled'}>`;
     const empty = (cols, text) => `<tr><td colspan="${cols}" class="empty-row">${text}</td></tr>`;
 
+    const dayMonth = day => `${day.slice(8)}/${day.slice(5, 7)}`;
+    const lotTitle = lots => (lots || []).map(l => `Nhập ${dayMonth(l[0])}, hạn ${dayMonth(l[1])}: ${num(l[2], 2)}`).join('\n');
+    // Nhắc dùng hàng cũ trước. Rê chuột để xem từng lô.
+    function lotNote(lots) {
+        const x = Inventory.expiry(lots);
+        return `${x.expired ? `<div class="lot-note lot-expired" title="${esc(lotTitle(lots))}">⛔ ${num(x.expired, 2)} quá hạn, bỏ ra</div>` : ''}`
+            + `${x.soon ? `<div class="lot-note" title="${esc(lotTitle(lots))}">⏳ Dùng trước ${num(x.soon, 2)} (hạn ${dayMonth(x.soonEnd)})</div>` : ''}`;
+    }
+
     function renderKitchen(d) {
         const items = allowedItems();
         const groups = [...new Set(items.map(i => i.group))];
@@ -306,14 +315,17 @@
         if (!d) {
             $('itemCountBadge').textContent = '';
             $('overrideToolbarStatus').hidden = true;
+            $('expirySummary').textContent = '';
             body.innerHTML = empty(11, 'Chọn một chi nhánh để xem bảng dự trù.');
             return;
         }
         const can = canEditOutlet(d.code) && !d.state.eod.closed;
         const q = $('searchInput').value.toLowerCase().trim();
-        const shown = items.filter(i => (group === 'ALL' || i.group === group) && (!$('chkOnlyPrep').checked || i.type === 'Prep')
+        const shown = items.filter(i => (group === 'ALL' || i.group === group) && ($('chkExpiry').checked ? !!lotNote(d.state.stock[i.sku].lots) : !$('chkOnlyPrep').checked || i.type === 'Prep')
             && (!q || `${i.sku} ${i.name} ${i.note}`.toLowerCase().includes(q)));
         $('itemCountBadge').textContent = `${shown.length} mã`;
+        const old = items.map(i => Inventory.expiry(d.state.stock[i.sku].lots)), dead = old.filter(x => x.expired).length, soon = old.filter(x => x.soon).length;
+        $('expirySummary').textContent = `${dead ? `⛔ ${dead} mã có hàng quá hạn: bỏ ra và không đếm vào cuối ca, sẽ tính là thất thoát. ` : ''}${soon ? `⏳ ${soon} mã sắp hết hạn, dùng trước.` : dead ? '' : 'Không có hàng sắp hết hạn.'}`;
         const edited = Object.keys(d.state.overrides).length;
         $('overrideToolbarStatus').hidden = !edited;
         $('overrideCountBadge').textContent = `✏️ ${edited} món đã chỉnh tay`;
@@ -333,7 +345,7 @@
                 <td class="text-center">${i + 1}</td><td class="item-sub-sku">${esc(it.sku)}</td>
                 <td><div class="item-cell"><span class="item-name-text">${esc(it.name)}</span><div class="item-sub-sku">${esc(it.note)}</div></div></td>
                 <td class="text-center"><span class="erp-badge ${type[0]}">${type[1]}</span></td><td class="unit-cell">${esc(it.uom)}</td>
-                <td class="num-right">${st.hasOpening ? num(st.opening) : 'Chưa nhập'}</td>
+                <td class="num-right">${st.hasOpening ? num(st.opening) : 'Chưa nhập'}${lotNote(st.lots)}</td>
                 ${r.chilled ? '<td colspan="2" class="text-center"><span class="item-sub-sku" title="Giữ −2 đến 2°C, chỉ lấy ra khi khách gọi">❄️ Gọi món, giữ lạnh</span></td>' : `${td('p1', r.p1)}</div>${p1Note}</td>${td('p2', r.p2)}</div></td>`}
                 ${td('total', r.total)}${r.edited && can ? `<button class="btn-revert-override" data-do="revert" data-sku="${esc(it.sku)}" title="Quay về số máy tính">↺</button>` : ''}</div>
                     ${r.edited ? `<div class="override-tag">Sửa bởi ${esc(ov.by)} · máy tính: ${num(r.formulaTotal)}</div>` : ''}</td>
@@ -353,13 +365,13 @@
             return { it, st, plan, demand: plan.today, edited: r.edited, ...o, sell: Inventory.sellStatus(it, o, plan, st, params) };
         });
     }
-    const dayMonth = day => `${day.slice(8)}/${day.slice(5, 7)}`;
     const SELL = { LUNCH: ['eod-val-loss', '⛔ Thiếu ca trưa'], LOW: ['eod-val-loss', '⚠️ Dễ hết'], UPSELL: ['eod-val-gain', '📣 Cần upsale'], OK: ['', 'Đủ bán'],
         MUST_OK: ['eod-val-ok', '🔒 Đủ tới lần giao sau'], MUST_LOW: ['eod-val-loss', '⛔ Dưới mức cần giữ'] };
     const sellText = r => (r.sell ? SELL[r.sell.kind][1] : '—');
 
     function renderOrder(d) {
         const body = $('ckOrderTableBody'), send = $('btnSendOrderCK'), status = $('ckOrderStatusBadge');
+        renderCentral(!d);
         if (!d) {
             // Bếp Trung Tâm: cộng đơn đã gửi của các chi nhánh.
             const codes = Object.keys(view.outlets).filter(c => view.outlets[c].order.status === 'SENT');
@@ -392,14 +404,48 @@
         $('sellSummary').textContent = `${prev && !sent ? `⏳ Ngày ${dayMonth(prev)} chưa khóa sổ nên tồn đầu còn là tạm tính, chưa gửi đơn được. ` : ''}⛔ Thiếu ca trưa: ${names('LUNCH')}. ⚠️ Dễ hết: ${names('LOW')}. 📣 Cần upsale: ${names('UPSELL')}.`;
         body.innerHTML = rows.map(r => `<tr class="${r.custom ? 'cell-edited' : ''}">
             <td class="item-sub-sku">${esc(r.it.sku)}</td><td><strong>${esc(r.it.name)}</strong><div class="item-sub-sku">${r.plan.weekly ? 'Hàng khô, về hàng tuần' : 'Về hàng ngày'}</div>${r.edited ? '<div class="override-tag">Theo số bếp sửa ở Tab 1</div>' : ''}</td>
-            <td class="text-right">${r.st.hasOpening ? num(r.st.opening) : 'Chưa nhập'}${r.st.carried && d.state.eod.previousOpen ? '<div class="override-tag">tạm tính</div>' : ''}</td><td class="text-right"><strong>${num(r.plan.horizon)}</strong><div class="ck-unit-sub">hôm nay ${num(r.demand)} · tới trưa ${dayMonth(r.plan.next)}</div>${r.reserve ? `<div class="ck-unit-sub">+ ${r.mustStock ? 'dự trữ' : 'nhập thêm'} ${num(r.reserve)}</div>` : ''}</td>
+            <td class="text-right">${r.st.hasOpening ? num(r.st.opening) : 'Chưa nhập'}${r.st.carried && d.state.eod.previousOpen ? '<div class="override-tag">tạm tính</div>' : ''}${r.st.expired ? `<div class="lot-note lot-expired">⛔ trừ ${num(r.st.expired, 2)} quá hạn</div>` : ''}</td><td class="text-right"><strong>${num(r.plan.horizon)}</strong><div class="ck-unit-sub">hôm nay ${num(r.demand)} · tới trưa ${dayMonth(r.plan.next)}</div>${r.reserve ? `<div class="ck-unit-sub">+ ${r.mustStock ? 'dự trữ' : 'nhập thêm'} ${num(r.reserve)}</div>` : ''}</td>
             <td class="text-right"><strong>${num(r.needed)}</strong> ${esc(r.it.uom)}</td><td>${esc(r.it.pkg)}</td>
             <td class="col-peach col-editable"><div class="edit-cell-wrap">${cell('packages', d.code, r.it, r.packages, can && !sent, `Đề xuất: ${num(r.suggested, 0)} ${r.it.pkgUnit}`)}
                 ${r.custom && can && !sent ? `<button class="btn-revert-override" data-do="revert-order" data-sku="${esc(r.it.sku)}" title="Quay về số đề xuất">↺</button>` : ''}</div>
-                <div class="ck-unit-sub">${r.packages === null ? 'Cần tồn đầu' : `${esc(r.it.pkgUnit)} = ${num(r.qty)} ${esc(r.it.uom)}`}</div></td>
+                <div class="ck-unit-sub">${r.packages === null ? 'Cần tồn đầu' : `${esc(r.it.pkgUnit)} = ${num(r.qty)} ${esc(r.it.uom)}`}</div>${sent ? '' : centralNote(r)}</td>
             <td class="text-right cost-col">${vnd(r.it.cost)}</td><td class="text-right cost-col">${r.value === null ? '—' : vnd(r.value)}</td>
             <td>${r.sell ? `<span class="eod-val-tag ${SELL[r.sell.kind][0]}">${sellText(r)}</span><div class="ck-unit-sub">có ${num(r.sell.have)} ${esc(r.it.uom)}</div>` : '—'}</td>
             <td>${sent ? (r.st.received === null ? 'Chờ nhận' : `Đã nhận ${num(r.st.received)}`) : r.packages === 0 ? (r.plan.delivers ? 'Đủ tồn' : `Giao ${dayMonth(r.plan.next)}`) : r.plan.delivers ? 'Chưa gửi' : 'Đặt khẩn'}</td></tr>`).join('');
+    }
+
+    // Bếp Trung Tâm còn bao nhiêu kiện cho dòng này; mặt hàng chưa theo dõi thì không hiện.
+    function centralNote(r) {
+        const k = view.ck[r.it.sku];
+        if (!k || !k.tracked) return '';
+        const left = Math.floor(k.free / r.it.pkgSize + 1e-6), lack = r.packages > left;
+        return `<div class="${lack ? 'lot-note lot-expired' : 'ck-unit-sub'}">${lack ? '⛔ ' : ''}Bếp TT còn ${num(left, 0)} ${esc(r.it.pkgUnit)}</div>`;
+    }
+
+    const canCentral = () => isManager() && ['ALL', 'CK'].includes(user.outlet) && view.date <= view.today && (user.outlet === 'ALL' || !lockTooOld());
+    function renderCentral(show) {
+        $('ckStockBox').hidden = !show;
+        if (!show) return;
+        const can = canCentral(), items = allowedItems().filter(i => view.ck[i.sku]), rows = items.map(i => view.ck[i.sku]);
+        const sum = (chilled, k) => num(rows.filter(r => r.chilled === chilled).reduce((a, r) => a + (r[k] || 0), 0), 0), cfg = params.centralKitchen;
+        $('btnCkFill').hidden = !can;
+        $('btnCkDiscard').hidden = !can || !rows.some(r => Inventory.expiry(r.lots).expired);
+        $('ckStockNote').textContent = rows.some(r => r.tracked)
+            ? `Thịt mát còn ${sum(true, 'stock')} (mức chuẩn ${sum(true, 'target')}), thịt đông và hải sản còn ${sum(false, 'stock')} (mức chuẩn ${sum(false, 'target')}). `
+                + `Mức chuẩn = ${num(cfg.chilled.ratio * 100)}% nhu cầu ${cfg.chilled.days} ngày với thịt mát, ${num(cfg.frozen.ratio * 100)}% nhu cầu ${cfg.frozen.days} ngày với thịt đông, cộng 4 chi nhánh.`
+            : 'Chưa nhập tồn cho Bếp Trung Tâm nên đơn của chi nhánh chưa bị giới hạn. Bấm "Nhập bù về mức chuẩn" để tạo tồn mẫu.';
+        let last = '';
+        $('ckStockBody').innerHTML = items.map(it => {
+            const k = view.ck[it.sku], x = Inventory.expiry(k.lots), more = Math.max(0, k.target - k.stock);
+            const [cls, text] = !k.tracked ? ['', 'Chưa có số'] : x.expired ? ['eod-val-loss', '⛔ Có hàng quá hạn'] : k.stock < k.reserved ? ['eod-val-loss', '⛔ Thiếu để giao']
+                : more ? ['', `Nhập bù ${num(more)} là đủ mức chuẩn`] : ['eod-val-ok', '✅ Đủ mức chuẩn'];
+            const head = it.group === last ? '' : `<tr class="erp-category-row"><td colspan="10"><strong>${esc(last = it.group)}</strong></td></tr>`;
+            return `${head}<tr><td class="item-sub-sku">${esc(it.sku)}</td><td><strong>${esc(it.name)}</strong> <span class="item-sub-sku">${k.chilled ? '❄️ Thịt mát' : '🧊 Đông'} · ${esc(it.uom)}</span></td>
+                <td class="text-right">${num(k.opening)}</td><td class="col-peach col-editable"><div class="edit-cell-wrap">${cell('ck-received', 'CK', it, k.received, can, 'Lượng Bếp Trung Tâm nhập trong ngày')}</div></td>
+                <td class="text-right">${k.delivered ? `−${num(k.delivered)}` : '—'}</td><td class="text-right">${k.discarded ? `−${num(k.discarded)}` : '—'}</td><td class="text-right">${k.reserved ? num(k.reserved) : '—'}</td>
+                <td class="text-right" title="${esc(lotTitle(k.lots))}"><strong>${k.tracked ? num(k.stock) : '—'}</strong>${lotNote(k.lots) || (x.next ? `<div class="ck-unit-sub">hạn gần nhất ${dayMonth(x.next)}</div>` : '')}</td>
+                <td class="text-right">${num(k.target)}</td><td><span class="eod-val-tag ${cls}">${text}</span></td></tr>`;
+        }).join('') || empty(10, 'Trạm của bạn không phụ trách mặt hàng nào ở kho này.');
     }
 
     const IST_STATUS = { PENDING: 'Chờ duyệt', REJECTED: 'Bị từ chối', COMPLETED: 'Đã chuyển kho', CANCELLED: 'Đã hủy' };
@@ -483,7 +529,7 @@
                     <td class="text-right">${s.istIn ? `+${num(s.istIn)}` : '—'}</td><td class="text-right">${s.istOut ? `−${num(s.istOut)}` : '—'}</td>
                     ${!it.isKey ? `<td class="text-right" title="Máy suy ra: có trong ngày trừ số đếm">${r.used === null ? '—' : `${num(r.used, 2)}<div class="ck-unit-sub">đã dùng</div>`}</td>` : `${edit('sold', s.sold, open, 'Số bán/tiêu thụ thật trong ngày')}${s.sold === null ? '<div class="ck-unit-sub">Chưa có số bán</div>' : s.soldSource === 'mo_phong' ? '<div class="ck-unit-sub">mô phỏng</div>' : ''}</td>`}
                     <td class="text-right"><strong>${num(r.book)}</strong></td>
-                    ${edit('count', s.count, open, 'Số đếm thực tế')}${s.count === null ? '<div class="ck-unit-sub">Chưa kiểm</div>' : ''}</td>
+                    ${edit('count', s.count, open, 'Số đếm thực tế')}${s.count === null ? '<div class="ck-unit-sub">Chưa kiểm</div>' : ''}${lotNote(s.lots)}</td>
                     <td class="text-right"><strong>${r.diff === null ? '—' : signed(r.diff)}</strong></td>
                     <td>${text}${r.value === null ? '' : ` <span class="eod-val-tag ${cls}">${signed(r.value, 0)} đ</span>`}</td></tr>`;
             }
@@ -510,7 +556,7 @@
         'order.line': 'Sửa số kiện đặt', 'order.send': 'Gửi đơn', 'order.reopen': 'Mở lại đơn', 'receipt.set': 'Nhập số nhận', 'opening.set': 'Nhập tồn đầu',
         'consumption.set': 'Nhập số bán', 'count.set': 'Nhập số đếm', 'eod.lock': 'Khóa sổ', 'eod.unlock': 'Mở khóa sổ', 'ist.create': 'Lập phiếu mượn',
         'ist.approve': 'Duyệt phiếu mượn', 'ist.reject': 'Từ chối phiếu mượn', 'ist.cancel': 'Hủy phiếu mượn',
-        'calibration.apply': 'Đổi định mức', 'calibration.revert': 'Quay về định mức gốc' };
+        'ck.receive': 'Nhập kho Bếp TT', 'ck.fill': 'Nhập bù kho Bếp TT', 'ck.discard': 'Bỏ hàng quá hạn ở Bếp TT', 'calibration.apply': 'Đổi định mức', 'calibration.revert': 'Quay về định mức gốc' };
     const FIELDS = { booked_morning: 'Đặt lúc 9h', booked_afternoon: 'Đặt lúc 15h', group_pax: 'Đoàn lúc 9h', group_afternoon: 'Đoàn lúc 15h', actual_pax: 'Khách thực tế',
         ist: 'Phiếu', borrower: 'Bên mượn', qty: 'Số lượng' };
     const STATES = { LOCKED: 'Đã khóa', OPEN: 'Đang mở', SENT: 'Đã gửi', DRAFT: 'Bản nháp' };
@@ -571,7 +617,8 @@
     function onCell(input) {
         const { act, sku, outlet: o } = input.dataset;
         const item = bySku.get(sku), qty = parseQty(input.value, act === 'packages' || item.isInt);
-        const s = view.outlets[o].stock[sku], needsValue = ['opening', 'received'].includes(act);
+        if (act === 'ck-received' && qty !== undefined) return send({ type: 'ck.receive', outletId: 'CK', sku, qty, baseVersion: view.ck[sku].receivedVersion });
+        const s = o === 'CK' ? null : view.outlets[o].stock[sku], needsValue = ['opening', 'received'].includes(act);
         if (qty === undefined || (qty === null && needsValue)) {
             toast(`${item.name}: cần số ${item.isInt || act === 'packages' ? 'nguyên ' : ''}từ 0 trở lên. ${item.isInt || act === 'packages' ? 'Hàng nghìn viết 2000 hoặc 2,000.' : 'Phần lẻ dùng dấu chấm, ví dụ 1.5.'}`, true);
             input.value = input.defaultValue;
@@ -620,6 +667,8 @@
         revert: b => send({ type: 'override.delete', sku: b.dataset.sku, baseVersion: view.outlets[outlet()].overrides[b.dataset.sku].version }),
         'revert-order': b => send({ type: 'order.line', sku: b.dataset.sku, packages: null, baseVersion: view.outlets[outlet()].order.lines[b.dataset.sku].version }),
         'ist-approve': b => send({ type: 'ist.approve', istId: b.dataset.id, side: b.dataset.side }),
+        'ck-fill': () => { if (confirm(`Nhập bù kho Bếp Trung Tâm ngày ${view.date} về mức chuẩn? Đây là số mô phỏng, sửa lại được từng ô.`)) send({ type: 'ck.fill', outletId: 'CK' }); },
+        'ck-discard': () => { if (confirm('Bỏ mọi hàng quá hạn khỏi kho Bếp Trung Tâm? Không hoàn tác được.')) send({ type: 'ck.discard', outletId: 'CK' }); },
         'open-day': b => changeDate(b.dataset.day),
         'ist-reject': b => { const reason = askReason('Lý do từ chối:'); if (reason) send({ type: 'ist.reject', istId: b.dataset.id, reason }); },
         'ist-cancel': b => { const reason = askReason('Lý do hủy phiếu:'); if (reason) send({ type: 'ist.cancel', istId: b.dataset.id, reason }); },
@@ -639,6 +688,8 @@
         if (unknown.length) return toast(`Chưa gửi được: ${unknown.length} mặt hàng chưa có tồn đầu. Nhập tồn đầu ở Tab 4 hoặc tự điền số kiện.`, true);
         const short = rows.find(r => r.mustStock && r.qty < r.needed);
         if (short) return toast(`Chưa gửi được: ${short.it.name} không được để hết. Cần đặt ít nhất ${num(short.suggested, 0)} ${short.it.pkgUnit}.`, true);
+        const lack = rows.filter(r => { const k = view.ck[r.it.sku]; return k && k.tracked && r.qty > k.free + 1e-6; });
+        if (lack.length) return toast(`Chưa gửi được: Bếp Trung Tâm không đủ ${lack.map(r => r.it.name).join(', ')}. Giảm số kiện hoặc chờ Bếp Trung Tâm nhập thêm.`, true);
         if (confirm(`Gửi đơn ngày ${view.date} của ${label(d.code)}?`)) send({ type: 'order.send', lines: rows.map(r => ({ sku: r.it.sku, packages: r.packages })) });
     }
 
@@ -687,9 +738,9 @@
         if (!d) return toast('Chọn một chi nhánh trước khi xuất.', true);
         const where = `${label(d.code)} | Ngày ${view.date} | Dự báo ${d.fc.latest.pax} khách`;
         const sheets = [
-            ['1_Du_Tru_Bep', 'BẢNG DỰ TRÙ BẾP', where, ['Nhóm', 'SKU', 'Tên', 'Loại', 'ĐVT', 'Tồn đầu', 'Cách chuẩn bị', 'Đợt 1 (9h)', 'Đợt 2 (15h)', 'Tổng', 'Số máy tính', 'Người sửa'],
-                allowedItems().map(it => { const r = d.row(it), st = d.state.stock[it.sku], ov = d.state.overrides[it.sku];
-                    return [it.group, it.sku, it.name, it.type, it.uom, st && st.hasOpening ? st.opening : null, r.chilled ? 'Gọi món, giữ lạnh' : params.defrost.meatGroups.includes(it.group) ? 'Buffet, rã đông' : '',
+            ['1_Du_Tru_Bep', 'BẢNG DỰ TRÙ BẾP', where, ['Nhóm', 'SKU', 'Tên', 'Loại', 'ĐVT', 'Tồn đầu', 'Quá hạn', 'Sắp hết hạn', 'Hạn gần nhất', 'Cách chuẩn bị', 'Đợt 1 (9h)', 'Đợt 2 (15h)', 'Tổng', 'Số máy tính', 'Người sửa'],
+                allowedItems().map(it => { const r = d.row(it), st = d.state.stock[it.sku], ov = d.state.overrides[it.sku], x = Inventory.expiry(st.lots);
+                    return [it.group, it.sku, it.name, it.type, it.uom, st && st.hasOpening ? st.opening : null, x.expired || null, x.soon || null, x.next, r.chilled ? 'Gọi món, giữ lạnh' : params.defrost.meatGroups.includes(it.group) ? 'Buffet, rã đông' : '',
                         r.chilled ? null : r.p1, r.chilled ? null : r.p2, r.total, r.formulaTotal, ov ? ov.by : '']; })],
             ['2_Dat_Hang_Bep_TT', 'ĐƠN ĐẶT BẾP TRUNG TÂM', `${where} | ${d.state.order.status === 'SENT' ? `Đã gửi ${d.state.order.poCode}` : 'Bản nháp'}`,
                 ['SKU', 'Tên', 'ĐVT', 'Lịch giao', 'Tồn đầu', 'Nhu cầu hôm nay', 'Nhu cầu tới lần giao sau', 'Dự trữ', 'Cần bổ sung', 'Quy cách', 'Số kiện', 'Lượng đặt', 'Thành tiền', 'Đã nhận', 'Khả năng bán'],
@@ -756,7 +807,7 @@ ${sheets.map(([name, title, sub, head, rows]) => `<Worksheet ss:Name="${name}"><
         PAX_FIELDS.forEach(id => $(id).addEventListener('change', onForecast));
         document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
         $('searchInput').addEventListener('input', render);
-        ['chkOnlyPrep', 'chkFilterISTByOutlet', 'eodOutletFilter', 'chkOnlyVarianceEOD', 'chkUncountedEOD'].forEach(id => $(id).addEventListener('change', render));
+        ['chkOnlyPrep', 'chkExpiry', 'chkFilterISTByOutlet', 'eodOutletFilter', 'chkOnlyVarianceEOD', 'chkUncountedEOD'].forEach(id => $(id).addEventListener('change', render));
         $('categoryFilters').addEventListener('click', e => { if (e.target.dataset.cat) { group = e.target.dataset.cat; render(); } });
         $('menuQuadrantFilters').addEventListener('click', e => { if (e.target.dataset.quad) { quad = e.target.dataset.quad; render(); } });
         $('btnResetAllOverrides').addEventListener('click', () => { if (confirm('Bỏ mọi số sửa tay của chi nhánh trong ngày này?')) send({ type: 'override.reset' }); });
@@ -771,7 +822,7 @@ ${sheets.map(([name, title, sub, head, rows]) => `<Worksheet ss:Name="${name}"><
         main.addEventListener('change', e => { if (e.target.matches('.erp-cell-input')) onCell(e.target); });
         main.addEventListener('keydown', e => { if (e.key !== 'Enter' || !e.target.matches('.erp-cell-input')) return;
             // Enter ở cột đếm, cột nhận: sang ô cùng cột ở dòng dưới, để nhập liền một mạch.
-            const cells = ['count', 'received'].includes(e.target.dataset.act) ? [...main.querySelectorAll(`[data-act="${e.target.dataset.act}"]:enabled`)] : [];
+            const cells = ['count', 'received', 'ck-received'].includes(e.target.dataset.act) ? [...main.querySelectorAll(`[data-act="${e.target.dataset.act}"]:enabled`)] : [];
             const next = cells[cells.indexOf(e.target) + 1];
             if (next) next.focus(); else e.target.blur();
         });

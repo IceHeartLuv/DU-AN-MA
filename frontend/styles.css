@@ -1853,3 +1853,7 @@ body {
 .app-alert[hidden] { display: none; }
 /* Giá vốn và lãi: máy chủ không gửi cho nhân viên quầy, cột trống thì ẩn. */
 .no-cost .cost-col { display: none !important; }
+
+/* Hạn dùng theo lô */
+.lot-note { font-size: 11px; color: #b45309; font-weight: 600; }
+.lot-expired { color: #b91c1c; }

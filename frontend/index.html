@@ -224,6 +224,7 @@
 
                 <div class="toolbar-right">
                     <label><input type="checkbox" id="chkOnlyPrep" checked> Chỉ hiện món <strong>Prep</strong> (Cần sơ chế)</label>
+                    <label><input type="checkbox" id="chkExpiry"> Chỉ hiện hàng sắp hoặc quá hạn</label>
                 </div>
 
                 <div class="override-toolbar-status" id="overrideToolbarStatus" hidden>
@@ -232,6 +233,7 @@
                 </div>
             </div>
 
+            <p id="expirySummary"></p>
             <!-- TABLE CONTAINER -->
             <div class="table-responsive">
                 <table class="erp-table" id="kitchenErpTable">
@@ -295,6 +297,39 @@
                         <!-- Render from JS -->
                     </tbody>
                 </table>
+            </div>
+
+            <div id="ckStockBox" hidden>
+                <div class="ck-requisition-header" style="margin: 18px 0 14px;">
+                    <div class="ck-title">
+                        <h3>🏭 TỒN KHO BẾP TRUNG TÂM (THỊT VÀ HẢI SẢN)</h3>
+                        <p>Chi nhánh nhận bao nhiêu thì kho trừ bấy nhiêu, xuất lô cũ trước. Hạn dùng tính từ ngày Bếp Trung Tâm nhập và đi theo hàng xuống chi nhánh.</p>
+                        <p id="ckStockNote"></p>
+                    </div>
+                    <div class="ck-summary-box">
+                        <button class="btn-secondary" id="btnCkDiscard" data-do="ck-discard">🗑️ Bỏ hàng quá hạn</button>
+                        <button class="btn-accent" id="btnCkFill" data-do="ck-fill">📥 Nhập bù về mức chuẩn</button>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="erp-table">
+                        <thead>
+                            <tr>
+                                <th width="9%">Mã SKU</th>
+                                <th width="25%">Tên Mặt Hàng</th>
+                                <th width="8%" class="text-right">Tồn Đầu Ngày</th>
+                                <th width="9%" class="text-right th-highlight">Nhập ✏️</th>
+                                <th width="7%" class="text-right">Đã Giao</th>
+                                <th width="6%" class="text-right">Đã Bỏ</th>
+                                <th width="8%" class="text-right" title="Chi nhánh đã đặt nhưng chưa nhập số nhận">Chờ Giao</th>
+                                <th width="11%" class="text-right th-total">Còn Lại</th>
+                                <th width="7%" class="text-right">Mức Chuẩn</th>
+                                <th width="10%">Trạng Thái</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ckStockBody"></tbody>
+                    </table>
+                </div>
             </div>
         </section>
 

@@ -7,7 +7,7 @@
     'use strict';
     const RECORD = {
         'forecast.set': 'forecast', 'override.set': 'override', 'override.delete': 'override', 'order.line': 'order',
-        'receipt.set': 'receipt', 'opening.set': 'opening', 'consumption.set': 'sold', 'count.set': 'count'
+        'receipt.set': 'receipt', 'opening.set': 'opening', 'consumption.set': 'sold', 'count.set': 'count', 'ck.receive': 'ck'
     };
     const recordKey = op => (RECORD[op.type] ? [RECORD[op.type], op.date, op.outletId, op.sku || ''].join('|') : null);
 
@@ -91,6 +91,7 @@
     function overlay(state, ops) {
         const s = structuredClone(state);
         for (const op of ops) {
+            if (op.type === 'ck.receive' && op.date === s.date && s.ck && s.ck[op.sku]) s.ck[op.sku].received = op.qty;
             const o = op.date === s.date && s.outlets[op.outletId];
             if (!o) continue;
             const st = op.sku && o.stock[op.sku];

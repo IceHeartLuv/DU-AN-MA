@@ -24,12 +24,15 @@
         return booked.latest.pax > usual.latest.pax ? booked : usual;
     }
 
-    // Lượng thịt đang có lúc 9h = tồn đầu ngày; hàng giao chiều mới về. null: không giới hạn đợt 1.
+    // Tồn đầu ngày còn dùng được: trừ hàng quá hạn. Máy chủ tính expired theo từng lô nhập.
+    const usable = s => Forecast.round(s.opening - (s.expired || 0), 3);
+
+    // Lượng thịt đang có lúc 9h = tồn đầu ngày còn hạn; hàng giao chiều mới về. null: không giới hạn đợt 1.
     // Không cộng trừ vay mượn: phiếu lập sau 9h sẽ làm đổi đợt 1 đã rã xong.
     function thawLimit(item, stock, params) {
         const thaws = params.defrost.meatGroups.includes(item.group) && !item.isInt && !params.defrost.chilledSkus.includes(item.sku);
         if (!thaws || !stock || !stock.hasOpening) return null;
-        return Math.max(0, Math.floor(stock.opening * 10 + 1e-6) / 10);
+        return Math.max(0, Math.floor(usable(stock) * 10 + 1e-6) / 10);
     }
 
     // Số dùng cho bếp: số sửa tay nếu có, không thì số máy tính. Có stock thì đợt 1 không vượt lượng đang có,
@@ -80,7 +83,7 @@
             lunch: r(today * sc.lunchShare, item.isInt), horizon: r(horizon + demandOn(next) * sc.lunchShare, item.isInt) };
     }
 
-    // Tồn = tồn đầu ngày và vay mượn, chưa tính hàng giao trong ngày. Than, cồn thạch (mustStock) có dự trữ; bia, Soju (weeklyExtra) nhập thêm vào ngày giao hàng tuần.
+    // Tồn = tồn đầu ngày còn hạn và vay mượn, chưa tính hàng giao trong ngày. Than, cồn thạch (mustStock) có dự trữ; bia, Soju (weeklyExtra) nhập thêm vào ngày giao hàng tuần.
     // Hàng tuần không đặt giữa kỳ; riêng hàng mustStock được đề xuất đặt khẩn nếu không đủ tới lần giao sau.
     // Đơn chưa gửi chỉ giữ số người dùng tự sửa; số máy đề xuất luôn tính lại, kể cả sau khi mở lại đơn.
     function orderRow(item, plan, stock, line, sent, params) {
@@ -88,7 +91,7 @@
         const reserve = plan.delivers ? r(ratio ? plan.peak * ratio : plan.horizon * (params.stockPolicy.weeklyExtra[item.sku] || 0), item.isInt) : 0;
         const known = stock.hasOpening;
         const target = plan.delivers || ratio > 0 ? plan.horizon + reserve : 0;
-        const needed = known ? Math.max(0, r(target - (stock.opening + stock.istIn - stock.istOut), item.isInt)) : null;
+        const needed = known ? Math.max(0, r(target - (usable(stock) + stock.istIn - stock.istOut), item.isInt)) : null;
         const suggested = known ? Math.ceil(needed / item.pkgSize - 1e-9) + 0 : null;
         const packages = line && (sent || line.custom) ? line.packages : suggested;
         const qty = packages === null ? null : packages * item.pkgSize;
@@ -99,7 +102,7 @@
     function sellStatus(item, row, plan, stock, params) {
         const incoming = stock.received === null ? row.qty : stock.received;
         if (!stock.hasOpening || incoming === null) return null;
-        const early = Forecast.round(stock.opening + stock.istIn - stock.istOut, 3), have = Forecast.round(early + incoming, 3);
+        const early = Forecast.round(usable(stock) + stock.istIn - stock.istOut, 3), have = Forecast.round(early + incoming, 3);
         if (early < plan.lunch) return { have, kind: 'LUNCH' };
         if (row.mustStock) return { have, kind: have < plan.horizon + row.reserve ? 'MUST_LOW' : 'MUST_OK' };
         const p = params.stockPolicy;
@@ -118,6 +121,13 @@
             : Forecast.round(s.opening + (s.received || 0) + s.istIn - s.istOut - s.sold, 3);
         const diff = book === null || s.count === null ? null : Forecast.round(s.count - book, 3);
         return { book, diff, value: diff === null || item.cost === undefined ? null : Math.round(diff * item.cost), used: s.sold, over: 0 };
+    }
+
+    // Lô theo máy chủ gửi: [ngày nhập, hạn dùng, lượng, 0 còn hạn | 1 sắp hết hạn | 2 quá hạn], lô cũ trước.
+    function expiry(lots) {
+        const of = k => (lots || []).filter(l => l[3] === k), sum = l => Forecast.round(l.reduce((a, x) => a + x[2], 0), 3);
+        const soon = of(1);
+        return { expired: sum(of(2)), soon: sum(soon), soonEnd: soon.length ? soon[0][1] : null, next: lots && lots.length ? lots[0][1] : null };
     }
 
     // Thất thoát trong ngày = phần đếm thiếu so với sổ (gồm hàng hỏng, hủy) x giá vốn. Phần dư không bù trừ.
@@ -182,5 +192,5 @@
         });
     }
 
-    return { outletForecast, aheadForecast, kitchenRow, orderDemand, addDays, supplyPlan, orderRow, sellStatus, eodRow, shrinkage, menuRows, buffetRows, QUADS };
+    return { outletForecast, aheadForecast, kitchenRow, orderDemand, addDays, supplyPlan, orderRow, sellStatus, eodRow, thawLimit, expiry, shrinkage, menuRows, buffetRows, QUADS };
 });

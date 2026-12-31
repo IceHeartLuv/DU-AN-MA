@@ -32,6 +32,18 @@ def test_csdl_demo_chay_het_thang(db, params):
     # Đủ 167 mã được đếm mỗi ngày; mã chỉ đếm có lượng dùng suy ra và không bao giờ âm.
     assert db.execute('SELECT COUNT(*) FROM tbl_eod_counts').fetchone()[0] == 30 * 4 * 167
     assert db.execute("SELECT COUNT(*) FROM tbl_stock_moves WHERE kind = 'TIEU_THU' AND qty > 0").fetchone()[0] == 0
+    # Tổng các lô bằng tồn kho; Bếp Trung Tâm giao đúng lượng các chi nhánh nhận, không thiếu và không để quá hạn.
+    lot, items = demo.service.lot, {r['item_sku']: r for r in db.execute('SELECT * FROM tbl_items')}
+    for o in (*demo.service.BRANCHES, 'CK'):
+        for day in ('2026-12-07', '2026-12-20', '2026-12-30', '2026-12-31'):
+            lots = lot.day_lots(db, o, day)[1]
+            for sku, q in db.execute('SELECT item_sku, SUM(qty) FROM tbl_stock_moves WHERE outlet_id = ? AND plan_date <= ? GROUP BY item_sku', (o, day)).fetchall():
+                assert abs(sum(lots.get(sku, {}).values()) - q) < 0.01, (o, day, sku)
+                assert lot.expired_qty(lots.get(sku, {}), lot.shelf_days(items[sku], params), day) == 0, (o, day, sku)
+    meat = [s for s, i in items.items() if demo.service.in_central(i, params)]
+    marks = ','.join('?' * len(meat))
+    got = db.execute(f"SELECT SUM(qty) FROM tbl_stock_moves WHERE kind = 'NHAP_CK' AND item_sku IN ({marks})", meat).fetchone()[0]
+    assert abs(got + db.execute("SELECT SUM(qty) FROM tbl_stock_moves WHERE kind = 'XUAT_CN'").fetchone()[0]) < 0.01
     # 31/12 còn mở để làm thử; đủ mẫu để hiệu chỉnh mọi mã.
     assert not db.execute("SELECT 1 FROM tbl_eod_locks WHERE plan_date >= ?", (demo.TODAY,)).fetchone()
     assert all(p['suggestedRate'] for p in demo.service.calibration_proposals(db, params))

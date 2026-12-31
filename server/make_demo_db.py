@@ -49,6 +49,7 @@ def suggested_packages(conn, it, outlet, day, params):
     extra_qty = plan['peak'] * ratio if ratio else plan['horizon'] * params['stockPolicy']['weeklyExtra'].get(it['item_sku'], 0)
     reserve = fc.round_half_up(extra_qty, digits) if plan['delivers'] else 0
     have = service.stock_until(conn, outlet, it['item_sku'], day)
+    have -= service.lot.expired_qty(service.lot.current(conn, outlet, it['item_sku'], day), service.lot.shelf_days(it, params), day)
     return math.ceil(max(0, fc.round_half_up(plan['horizon'] + reserve - have, digits)) / it['pkg_size'] - 1e-9)
 
 
@@ -143,6 +144,8 @@ def _build(conn, params):
         op('opening.set', r['Date'], r['Outlet_ID'], sku=r['SKU'], qty=float(r['Opening_Qty']))
 
     for day in sorted({d for d, _ in traffic if d < TODAY}):
+        set_clock(day, '06:00')
+        op('ck.fill', day)
         set_clock(day, '10:30')
         for o in outlets:
             pax(day, o, 'morning')
@@ -193,6 +196,8 @@ def _build(conn, params):
             stats['ngay_khoa_so'] += 1
 
     # Ngày đang làm: mới có số khách lúc 9h và một phiếu mượn chờ hai bên duyệt. Khách đặt cho tuần sau.
+    set_clock(TODAY, '06:00')
+    op('ck.fill', TODAY)
     set_clock(TODAY, '09:15')
     for o in outlets:
         pax(TODAY, o, 'morning')

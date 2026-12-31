@@ -8,7 +8,7 @@ Thư mục này được sử dụng để lưu trữ tập trung tất cả cá
 
 | Ngày lập | Tên tài liệu / Báo cáo | Mô tả tóm tắt | Liên kết mở file |
 | :---: | :--- | :--- | :--- |
-| **2026-10-28** | **Báo Cáo Thuật Toán & Cơ Sở Dữ Liệu K-BBQ** | Nơi lưu dữ liệu, cơ sở dữ liệu 18 bảng và 9 thuật toán. | [Xem chi tiết](./2026-10-28_Bao_Cao_Thuat_Toan_Va_CSDL_KBBQ.md) |
+| **2026-10-28** | **Báo Cáo Thuật Toán & Cơ Sở Dữ Liệu K-BBQ** | Nơi lưu dữ liệu, cơ sở dữ liệu 19 bảng và 9 thuật toán. | [Xem chi tiết](./2026-10-28_Bao_Cao_Thuat_Toan_Va_CSDL_KBBQ.md) |
 | **2026-10-28** | **Bộ Câu Hỏi & Hướng Dẫn Trả Lời Bảo Vệ Đồ Án** | Tổng hợp 9 câu hỏi xoáy sâu của giảng viên về toán học, cốt lõi code, thuật toán rã đông, EOQ, Menu Engineering kèm câu trả lời mẫu. | [Xem chi tiết](./2026-10-28_Bo_Cau_Hoi_Va_Tra_Loi_Bao_Cao_Do_An.md) |
 | **2026-10-28** | **Cấu Trúc Thư Mục Dự Án Chuẩn Hóa** | Vai trò của từng thư mục và file. | [Xem chi tiết](./2026-10-28_Cau_Truc_Thu_Muc_Project_Chuan_Hoa.md) |
 | **2026-10-28** | **Hướng Dẫn Chạy Host & Web Server** | Chạy máy chủ, vào từ máy khác cùng mạng, lỗi thường gặp. | [Xem chi tiết](./2026-10-28_Huong_Dan_Chay_Host_Va_Web_Server.md) |

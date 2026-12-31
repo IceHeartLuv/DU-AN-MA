@@ -15,7 +15,7 @@ ROOT_DIR = os.path.abspath(os.path.join(SERVER_DIR, '..'))
 DATA_DIR = os.path.join(ROOT_DIR, 'data')
 CONFIG_DIR = os.path.join(ROOT_DIR, 'config')
 DB_PATH = os.environ.get('KBBQ_DB') or os.path.join(DATA_DIR, 'kbbq_erp.db')
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 # Giờ Việt Nam; CURRENT_TIMESTAMP của SQLite là giờ UTC.
 NOW_SQL = "(datetime('now', '+7 hours'))"
 UTC_COLUMNS = {'tbl_daily_forecast': 'updated_at', 'tbl_forecast_details': 'updated_at', 'tbl_ck_order_lines': 'updated_at',
@@ -85,10 +85,13 @@ CREATE TABLE IF NOT EXISTS tbl_eod_locks (
 CREATE TABLE IF NOT EXISTS tbl_stock_moves (
     move_id INTEGER PRIMARY KEY AUTOINCREMENT, plan_date TEXT NOT NULL, created_at TEXT DEFAULT {now},
     outlet_id TEXT NOT NULL REFERENCES tbl_outlets(outlet_id), item_sku TEXT NOT NULL REFERENCES tbl_items(item_sku),
-    kind TEXT NOT NULL CHECK (kind IN ('TON_DAU', 'NHAP_CK', 'TIEU_THU', 'IST_XUAT', 'IST_NHAN', 'HUY', 'DIEU_CHINH')),
-    qty REAL NOT NULL, ref TEXT NOT NULL DEFAULT '', created_by TEXT,
+    kind TEXT NOT NULL CHECK (kind IN ('TON_DAU', 'NHAP_CK', 'TIEU_THU', 'IST_XUAT', 'IST_NHAN', 'HUY', 'DIEU_CHINH', 'NHAP_NCC', 'XUAT_CN')),
+    qty REAL NOT NULL, ref TEXT NOT NULL DEFAULT '', created_by TEXT, lots TEXT,
     UNIQUE (plan_date, outlet_id, item_sku, kind, ref));
 CREATE INDEX IF NOT EXISTS ix_moves ON tbl_stock_moves (outlet_id, item_sku, plan_date);
+CREATE TABLE IF NOT EXISTS tbl_lot_marks (
+    outlet_id TEXT NOT NULL REFERENCES tbl_outlets(outlet_id), plan_date TEXT NOT NULL, lots TEXT NOT NULL,
+    PRIMARY KEY (outlet_id, plan_date));
 CREATE TABLE IF NOT EXISTS tbl_calibrations (
     calibration_id INTEGER PRIMARY KEY AUTOINCREMENT, item_sku TEXT NOT NULL REFERENCES tbl_items(item_sku),
     old_rate REAL NOT NULL, observed_rate REAL, new_rate REAL NOT NULL, sample_count INTEGER NOT NULL,
@@ -255,6 +258,10 @@ def init_db(path=None):
             old_ist = 0 < version < 3
             if old_ist:  # thêm bước duyệt: SQLite không sửa được CHECK nên phải dựng lại bảng
                 conn.execute('ALTER TABLE tbl_ist RENAME TO tbl_ist_v2')
+            old_moves = 0 < version < 7  # thêm loại giao dịch của Bếp Trung Tâm và cột lots
+            if old_moves:
+                conn.execute('DROP INDEX IF EXISTS ix_moves')
+                conn.execute('ALTER TABLE tbl_stock_moves RENAME TO tbl_stock_moves_v6')
             for stmt in SCHEMA.split(';\n'):
                 if stmt.strip():
                     conn.execute(stmt)
@@ -262,6 +269,10 @@ def init_db(path=None):
                 cols = 'ist_id, plan_date, lender_id, borrower_id, item_sku, qty, urgency, reason, status, created_by, created_at, closed_by, closed_at'
                 conn.execute(f'INSERT INTO tbl_ist ({cols}) SELECT {cols} FROM tbl_ist_v2')
                 conn.execute('DROP TABLE tbl_ist_v2')
+            if old_moves:
+                cols = 'move_id, plan_date, created_at, outlet_id, item_sku, kind, qty, ref, created_by'
+                conn.execute(f'INSERT INTO tbl_stock_moves ({cols}) SELECT {cols} FROM tbl_stock_moves_v6')
+                conn.execute('DROP TABLE tbl_stock_moves_v6')
             have = {r['name'] for r in conn.execute('PRAGMA table_info(tbl_items)')}
             for col, kind in ITEM_COLUMNS.items():
                 if col not in have:
