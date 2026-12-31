@@ -1816,3 +1816,34 @@ body {
 
 
 
+
+/* ---------- Bổ sung cho các phần trước đây thiếu định dạng ---------- */
+[hidden] { display: none !important; }
+.main-layout { padding-bottom: 32px; }
+.logo-icon { font-size: 20px; }
+.text-right { text-align: right; }
+.sync-badge { border: 1px solid rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.2); color: #34d399; cursor: pointer; font-family: inherit; }
+.sync-badge.off { border-color: rgba(248, 113, 113, 0.5); background: rgba(248, 113, 113, 0.2); color: #fca5a5; }
+.holiday-pill.day-weekend { background: rgba(250, 173, 20, 0.25); color: #faad14; border-color: #faad14; }
+.holiday-pill.day-holiday { background: rgba(255, 77, 79, 0.25); color: #ff7875; border-color: #ff4d4f; }
+.custom-number:disabled { opacity: 0.55; cursor: not-allowed; }
+.ck-summary-box { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; }
+.btn-accent { background: var(--gogi-red); color: #fff; border: none; border-radius: var(--radius-md); padding: 8px 14px; font: 600 13px var(--font-sans); cursor: pointer; }
+.btn-accent:hover { background: var(--gogi-red-hover); }
+.btn-secondary:disabled, .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+.erp-badge.badge-sent { background: var(--green-light); color: #15803d; border-color: #86efac; }
+.erp-cell-input:disabled { background: transparent; border-color: transparent; color: var(--text-secondary); }
+.empty-row { text-align: center; padding: 32px; color: var(--text-muted); grid-column: 1 / -1; }
+.ist-card.ist-red { border-left: 4px solid var(--gogi-red); }
+.ist-card.ist-yellow { border-left: 4px solid var(--gogi-amber); }
+.toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); max-width: min(640px, 92vw); padding: 12px 18px; border-radius: var(--radius-md); background: var(--gogi-dark); color: #fff; font-size: 14px; z-index: 3000; box-shadow: var(--shadow-dropdown); }
+.toast-error { background: #991b1b; }
+
+@media print {
+    .top-header, .main-nav-tabs, .table-toolbar, .ck-summary-box, .toast, .modal-overlay, .btn-revert-override { display: none !important; }
+    .table-responsive { overflow: visible; }
+    body { background: #fff; }
+}
+.tabs-left { flex-wrap: wrap; overflow-x: visible; }
+.tabs-right-actions { flex-shrink: 0; display: flex; gap: 8px; }
+.tabs-right-actions .btn-secondary { white-space: nowrap; }

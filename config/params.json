@@ -165,7 +165,8 @@
       "morning": 0.35,
       "afternoon": 0.952,
       "final": 1.0
-    }
+    },
+    "meatPerPax": 0.48
   },
   "defrost": {
     "meatGroups": [

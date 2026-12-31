@@ -52,6 +52,9 @@ class Handler(SimpleHTTPRequestHandler):
     sys_version = ''
     timeout = 30
     params = None
+    # Khai báo cứng: registry Windows có thể gán .js là text/plain, khi đó trình duyệt không chạy.
+    extensions_map = {'': 'application/octet-stream', '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
+                      '.js': 'text/javascript; charset=utf-8'}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=DOC_ROOT, **kwargs)

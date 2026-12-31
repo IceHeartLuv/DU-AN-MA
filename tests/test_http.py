@@ -79,3 +79,8 @@ def test_khong_lay_duoc_file_ngoai_frontend(server):
         assert call(server, 'GET', p)[0] == 404
     s, body, h = call(server, 'GET', '/1/')
     assert s == 200 and "default-src 'self'" in h['Content-Security-Policy']
+
+
+def test_kieu_file_dung(server):
+    for f, kind in (('ui.js', 'text/javascript'), ('styles.css', 'text/css'), ('', 'text/html')):
+        assert call(server, 'GET', '/' + f)[2]['Content-Type'].startswith(kind)

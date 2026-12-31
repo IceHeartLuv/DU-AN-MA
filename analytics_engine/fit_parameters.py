@@ -13,7 +13,8 @@ def main():
     params = fc.load_params(path)
     d = dd.traffic(params)
     params['forecast'] = {'_nguon': 'data/december_2026 (mô phỏng), 01-31/12/2026. Lễ chỉ có 3 ngày: độ tin cậy thấp.',
-                          **dd.fit_forecast(d)}
+                          **dd.fit_forecast(d),
+                          'meatPerPax': round(float(d.meat_day.sum() / d.Actual_Total_Pax.sum()), 3)}
     eod = dd.csv('5_kiem_ke_cuoi_ca_eod')
     beer = eod[eod.SKU == 'DU-13'].merge(d[dd.KEY + ['cls', 'Group_Booked_Pax', 'Actual_Total_Pax']], on=dd.KEY)
     base = beer[(beer.cls == 'weekday') & (beer.Group_Booked_Pax < 40)]
