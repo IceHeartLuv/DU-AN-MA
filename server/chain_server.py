@@ -160,6 +160,8 @@ class Handler(SimpleHTTPRequestHandler):
         if path == '/api/state':
             day = parse_qs(url.query).get('date', [None])[0]
             return self._api(lambda c: (service.get_state(c, self._user(c), self.params, day),))
+        if path == '/api/version':
+            return self._api(lambda c: ({'ok': bool(self._user(c)), 'rev': service.revision(c)},))
         if path == '/api/audit':
             day = parse_qs(url.query).get('date', [None])[0]
             return self._api(lambda c: (service.audit_rows(c, self._user(c), self.params, day),))

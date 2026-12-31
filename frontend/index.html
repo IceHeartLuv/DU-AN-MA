@@ -306,7 +306,7 @@
                         <h3>🔄 HỆ THỐNG ĐIỀU CHUYỂN & VAY MƯỢN NGUYÊN VẬT LIỆU KHẨN CẤP (IST)</h3>
                         
                     </div>
-                    <p>Phiếu mới chờ quản lý chi nhánh cho mượn duyệt; duyệt xong mới trừ kho bên đó. Chi nhánh mượn được cộng kho khi bấm xác nhận đã nhận hàng.</p>
+                    <p>Quản lý hai chi nhánh cùng duyệt thì hàng mới được đi, và hai kho đổi cùng lúc. Đã duyệt đủ thì không hủy được; muốn trả hàng thì lập phiếu ngược lại.</p>
                 </div>
                 <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                     <label style="font-size: 12px; color: #475569; display: flex; align-items: center; gap: 5px; cursor: pointer;">
@@ -316,6 +316,7 @@
                 </div>
             </div>
 
+            <p id="istOtherDays" hidden></p>
             <div class="ist-grid" id="istCardsContainer">
                 <!-- Render IST Cards from JS -->
             </div>

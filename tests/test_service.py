@@ -181,25 +181,90 @@ def test_dat_va_nhan_tach_rieng(api):
     api.fails(409, 'ql1', 'order.reopen', reason='muốn đổi số')
 
 
-def test_vay_muon_kiem_ton_va_chi_cong_khi_nhan(api):
+def stocks(api):
+    return [service.stock_until(api.conn, o, BO, D1) for o in ('CN2', 'CN1')]
+
+
+@pytest.mark.parametrize('first, second', [('ql2', 'ql1'), ('ql1', 'ql2')])
+def test_vay_muon_hai_ben_duyet_thi_hai_kho_doi_cung_luc(api, first, second):
     ist = dict(lender='CN2', borrower='CN1', sku=BO, qty=4, urgency='red', reason='hết hàng')
     api.fails(409, 'thit1', 'ist.create', **ist)
     api('chef', 'opening.set', outletId='CN2', sku=BO, qty=10)
     i = api('thit1', 'ist.create', **ist)['istId']
-    assert service.stock_until(api.conn, 'CN2', BO, D1) == 10  # chưa duyệt thì chưa trừ kho
-    assert 'chưa được quản lý CN2 duyệt' in api.fails(409, 'thit1', 'ist.receive', istId=i)['error']
-    for who in ('thit2', 'thit1', 'ql1'):  # nhân viên bên cho mượn, và người bên mượn, đều không được duyệt
+    for who in ('thit2', 'thit1'):
         api.fails(403, who, 'ist.approve', istId=i)
         api.fails(403, who, 'ist.reject', istId=i, reason='không được phép')
+    assert api(first, 'ist.approve', istId=i)['completed'] is False
+    api.fails(409, first, 'ist.approve', istId=i, side='lender' if first == 'ql1' else 'borrower')  # không ký thay bên kia
+    assert stocks(api) == [10, 0]
+    assert api(second, 'ist.approve', istId=i)['completed'] is True
+    assert stocks(api) == [6, 4]
+    for who in ('ql1', 'ql2', 'thit1', 'chef'):  # hàng đã đi, không ai hủy được
+        assert 'phiếu ngược' in api.fails(409, who, 'ist.cancel', istId=i, reason='đổi ý không mượn')['error']
+    api.fails(409, 'chef', 'ist.approve', istId=i, side='lender')
+    api.fails(400, 'thit1', 'ist.receive', istId=i)
+    # Trả hàng bằng phiếu ngược.
+    back = api('ql1', 'ist.create', lender='CN1', borrower='CN2', sku=BO, qty=4, urgency='yellow')['istId']
+    api('ql2', 'ist.approve', istId=back)
+    assert stocks(api) == [10, 0]
+
+
+def test_quan_ly_lap_phieu_la_ben_minh_da_duyet(api):
+    api('chef', 'opening.set', outletId='CN2', sku=BO, qty=10)
+    ist = dict(lender='CN2', borrower='CN1', sku=BO, qty=2, urgency='red')
+    for who, other in (('ql1', 'ql2'), ('ql2', 'ql1')):
+        i = api(who, 'ist.create', **ist)['istId']
+        api.fails(409, who, 'ist.approve', istId=i)
+        assert api(other, 'ist.approve', istId=i)['completed']
+    i = api('chef', 'ist.create', **ist)['istId']  # quản lý chuỗi không thuộc bên nào nên phải duyệt từng bên
+    api.fails(400, 'chef', 'ist.approve', istId=i)
+    assert [api('chef', 'ist.approve', istId=i, side=s)['completed'] for s in ('borrower', 'lender')] == [False, True]
+    assert stocks(api) == [4, 6]
+
+
+def test_het_hang_sau_khi_ben_cho_muon_duyet_thi_khong_chuyen(api):
+    api('chef', 'opening.set', outletId='CN2', sku=BO, qty=10)
+    i = api('ql2', 'ist.create', lender='CN2', borrower='CN1', sku=BO, qty=8, urgency='red')['istId']
+    api('chef', 'consumption.set', outletId='CN2', sku=BO, qty=5)
+    assert 'chỉ còn 5' in api.fails(409, 'ql1', 'ist.approve', istId=i)['error']
+    assert stocks(api) == [5, 0]
+    assert api.conn.execute('SELECT status, borrower_approved_by FROM tbl_ist').fetchone()[:] == ('PENDING', None)
+
+
+def test_hai_ben_bam_duyet_cung_luc(api, params):
+    import threading
+    api('chef', 'opening.set', outletId='CN2', sku=BO, qty=200)
+    ids = [api('thit1', 'ist.create', lender='CN2', borrower='CN1', sku=BO, qty=1, urgency='red')['istId'] for _ in range(10)]
+    errors, gate = [], threading.Barrier(2)
+
+    def run(who):
+        a = Api(database.connect(), params)
+        for i in ids:
+            gate.wait()
+            try:
+                a(who, 'ist.approve', istId=i)
+            except Exception as e:
+                errors.append(e)
+        a.conn.close()
+    ts = [threading.Thread(target=run, args=(w,)) for w in ('ql1', 'ql2')]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+    assert not errors and stocks(api) == [190, 10]
+    assert {r[0] for r in api.conn.execute('SELECT status FROM tbl_ist')} == {'COMPLETED'}
+
+
+def test_bao_phieu_cho_duyet_dung_nguoi(api, params):
+    def waiting(who, day=D1):
+        station, outlet = USERS[who]
+        return [w['id'] for w in service.get_state(api.conn, {'username': who, 'station': station, 'outlet': outlet}, params, day)['istWaiting']]
+    api('chef', 'opening.set', outletId='CN2', sku=BO, qty=10)
+    before = service.revision(api.conn)
+    i = api('ql1', 'ist.create', lender='CN2', borrower='CN1', sku=BO, qty=2, urgency='red')['istId']
+    assert service.revision(api.conn) > before
+    assert [waiting(w) for w in ('ql1', 'ql2', 'chef', 'thit2')] == [[], [i], [i], []]
+    assert waiting('ql2', D2) == [i]  # đang xem ngày khác vẫn thấy
     api('ql2', 'ist.approve', istId=i)
-    api.fails(409, 'ql2', 'ist.approve', istId=i)
-    assert service.stock_until(api.conn, 'CN2', BO, D1) == 6 and service.stock_until(api.conn, 'CN1', BO, D1) == 0
-    api.fails(403, 'thit2', 'ist.receive', istId=i)
-    api('thit1', 'ist.receive', istId=i)
-    api.fails(409, 'thit1', 'ist.receive', istId=i)
-    assert service.stock_until(api.conn, 'CN1', BO, D1) == 4
-    api('thit1', 'consumption.set', sku=BO, qty=3)
-    api.fails(409, 'chef', 'ist.cancel', istId=i, reason='nhập nhầm')  # hàng đã dùng
+    assert waiting('ql2') == waiting('chef') == []
 
 
 def test_tu_choi_phieu_va_khong_khoa_so_khi_con_phieu_cho(api):
@@ -209,7 +274,6 @@ def test_tu_choi_phieu_va_khong_khoa_so_khi_con_phieu_cho(api):
     assert 'chờ duyệt' in api.fails(409, 'ql2', 'eod.lock', outletId='CN2')['error']
     api('ql2', 'ist.reject', istId=i, reason='bên này cũng thiếu')
     api.fails(409, 'ql2', 'ist.approve', istId=i)
-    api.fails(409, 'thit1', 'ist.receive', istId=i)
     api.fails(409, 'thit1', 'ist.cancel', istId=i, reason='không cần nữa')
     assert service.stock_until(api.conn, 'CN2', BO, D1) == 12
     api('ql2', 'eod.lock', outletId='CN2')
@@ -218,6 +282,7 @@ def test_tu_choi_phieu_va_khong_khoa_so_khi_con_phieu_cho(api):
 def test_duyet_kiem_lai_ton_luc_duyet(api):
     api('chef', 'opening.set', outletId='CN2', sku=BO, qty=10)
     ids = [api('thit1', 'ist.create', lender='CN2', borrower='CN1', sku=BO, qty=6, urgency='red')['istId'] for _ in range(2)]
+    api('ql1', 'ist.approve', istId=ids[0])
     api('ql2', 'ist.approve', istId=ids[0])
     assert 'chỉ còn 4' in api.fails(409, 'ql2', 'ist.approve', istId=ids[1])['error']
 
@@ -328,7 +393,7 @@ def test_khong_cho_muon_than_can_cho_minh(api):
     spare = float(error.split('tối đa ')[1].split()[0])
     assert 0 < spare < 200
     api.fails(409, 'chef', 'ist.create', **lend, qty=round(spare + 0.1, 1))
-    api('ql2', 'ist.approve', istId=api('chef', 'ist.create', **lend, qty=spare)['istId'])
+    api('ql2', 'ist.approve', istId=api('ql1', 'ist.create', **lend, qty=spare)['istId'])
     api.fails(409, 'chef', 'ist.create', **lend, qty=0.1)
     api('chef', 'ist.create', **{**lend, 'sku': BO}, qty=10)
 
@@ -339,7 +404,7 @@ def test_cho_muon_truoc_khi_gui_don_thi_don_phai_bu(api):
         return int(error.split('ít nhất ')[1].split()[0])
     api('chef', 'opening.set', date=MON, outletId='CN2', sku='NL-01', qty=50)
     before = least()
-    i = api('chef', 'ist.create', date=MON, lender='CN2', borrower='CN1', sku='NL-01', qty=30, urgency='red')['istId']
+    i = api('ql1', 'ist.create', date=MON, lender='CN2', borrower='CN1', sku='NL-01', qty=30, urgency='red')['istId']
     api('ql2', 'ist.approve', istId=i)
     assert least() == before + 3
 
@@ -384,8 +449,7 @@ def test_chua_khoa_ngay_truoc_thi_chua_gui_don_va_chua_cho_muon_than(api):
 def test_huy_phieu_tra_lai_ton_va_giu_lich_su(api):
     api('chef', 'opening.set', outletId='CN2', sku=BO, qty=10)
     i = api('thit1', 'ist.create', lender='CN2', borrower='CN1', sku=BO, qty=4, urgency='yellow')['istId']
-    api('ql2', 'ist.approve', istId=i)
-    assert service.stock_until(api.conn, 'CN2', BO, D1) == 6
+    api('ql2', 'ist.approve', istId=i)  # mới một bên duyệt thì còn rút được
     api('thit1', 'ist.cancel', istId=i, reason='không cần nữa')
     assert service.stock_until(api.conn, 'CN2', BO, D1) == 10
     assert api.conn.execute('SELECT status FROM tbl_ist').fetchone()[0] == 'CANCELLED'
@@ -506,7 +570,9 @@ def test_nang_cap_v2_giu_phieu_vay_muon(tmp_path):
     database.init_db(path)
     c = database.connect(path)
     r = c.execute('SELECT * FROM tbl_ist').fetchone()
-    assert (r['ist_id'], r['qty'], r['status'], r['approved_by']) == ('P1', 4, 'IN_TRANSIT', None)
+    assert (r['ist_id'], r['qty'], r['status'], r['approved_by']) == ('P1', 4, 'COMPLETED', None)
+    # Phiếu đang đi: bên mượn được cộng kho đúng một lần.
+    assert [tuple(m) for m in c.execute('SELECT outlet_id, kind, qty FROM tbl_stock_moves')] == [('CN1', 'IST_NHAN', 4)]
     c.execute("UPDATE tbl_ist SET status = 'PENDING'")
     c.close()
     assert len(os.listdir(tmp_path / 'backups')) == 1

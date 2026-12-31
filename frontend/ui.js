@@ -9,7 +9,7 @@
 
     let user = null, params = null, catalog = [], bySku = new Map(), keyItems = [];
     let queue = null, server = null, view = null, calibration = null;
-    let group = 'ALL', quad = 'ALL', loadSeq = 0, deferred = false;
+    let group = 'ALL', quad = 'ALL', loadSeq = 0, deferred = false, connected = false;
 
     // ---------- Máy chủ ----------
     async function request(path, body) {
@@ -106,7 +106,7 @@
             const b = await request('/api/bootstrap').catch(() => null);
             if (b && b.status === 200) setCatalog(b.body.catalog);
         }
-        const date = $('targetDate').value;
+        const date = $('targetDate').value, knew = server && new Set(server.istWaiting.map(w => w.id));
         let res = null, cal = null;
         try {
             if (r.online) [res, cal] = await Promise.all([request(`/api/state?date=${encodeURIComponent(date)}`), request('/api/calibration')]);
@@ -116,6 +116,8 @@
         if (res && res.status === 200) {
             server = res.body;
             calibration = cal.status === 200 ? cal.body.items : calibration;
+            const fresh = knew ? server.istWaiting.filter(w => !knew.has(w.id)) : [];
+            if (fresh.length) toast(`🔔 ${fresh.length} phiếu mượn mới chờ bạn duyệt (ngày ${fresh.map(w => dayMonth(w.date)).join(', ')}). Xem Tab 3.`);
         }
         if (server && server.date !== date) {
             $('targetDate').value = server.date;
@@ -124,10 +126,21 @@
         freeze();
         const waiting = queue.ops().length;
         const ok = res && res.status === 200;
+        connected = !!ok;
         badge(ok ? `🟢 Đã đồng bộ ${server.serverTime}${waiting ? ` · ${waiting} chờ gửi` : ''}`
             : `🔴 Mất kết nối · ${waiting} thao tác chờ gửi`, ok ? '' : 'off');
         if (res && !ok) toast(res.body.error, true);
         render();
+    }
+
+    // Hỏi máy chủ có số liệu mới không (rất nhẹ); có mới tải lại. Nhờ vậy phiếu mượn của chi nhánh khác hiện ra sau vài giây.
+    async function checkNews() {
+        if (!user || !server || document.hidden || queue.running) return;
+        let res = null;
+        try { res = await request('/api/version'); } catch { /* mất mạng */ }
+        const ok = !!res && res.status === 200;
+        if (res && res.status === 401) return showLogin();
+        if (ok !== connected || (ok && res.body.rev !== server.rev)) await sync();
     }
 
     function describeRejected({ op, body }) {
@@ -387,25 +400,30 @@
             <td>${sent ? (r.st.received === null ? 'Chờ nhận' : `Đã nhận ${num(r.st.received)}`) : r.packages === 0 ? (r.plan.delivers ? 'Đủ tồn' : `Giao ${dayMonth(r.plan.next)}`) : r.plan.delivers ? 'Chưa gửi' : 'Đặt khẩn'}</td></tr>`).join('');
     }
 
-    const IST_STATUS = { PENDING: 'Chờ bên cho mượn duyệt', REJECTED: 'Bị từ chối', IN_TRANSIT: 'Đang vận chuyển', COMPLETED: 'Đã nhận hàng', CANCELLED: 'Đã hủy' };
+    const IST_STATUS = { PENDING: 'Chờ duyệt', REJECTED: 'Bị từ chối', COMPLETED: 'Đã chuyển kho', CANCELLED: 'Đã hủy' };
     function renderIst() {
         const code = outlet();
         const list = view.ist.filter(i => !$('chkFilterISTByOutlet').checked || code === 'CK' || i.lender === code || i.borrower === code);
-        const canDecide = i => i.status === 'PENDING' && isManager() && canEditOutlet(i.lender);
-        const waiting = view.ist.filter(canDecide).length;
+        const SIDES = [['lender', 'approvedBy', 'approvedAt', 'Bên cho mượn'], ['borrower', 'borrowerApprovedBy', 'borrowerApprovedAt', 'Bên mượn']];
+        const canDecide = i => i.status === 'PENDING' && isManager() && (canEditOutlet(i.lender) || canEditOutlet(i.borrower));
+        const waiting = view.istWaiting.length, others = [...new Set(view.istWaiting.map(w => w.date).filter(d => d !== view.date))].sort();
+        $('istOtherDays').hidden = !others.length;
+        $('istOtherDays').innerHTML = `⏳ Ngày khác cũng có phiếu chờ bạn duyệt: ${others.map(d => `<button class="btn-secondary" data-do="open-day" data-day="${d}">${dayMonth(d)}</button>`).join(' ')}`;
         $('istCountBadge').textContent = `${view.ist.filter(i => !['CANCELLED', 'REJECTED'].includes(i.status)).length} phiếu${waiting ? ` · ${waiting} chờ bạn duyệt` : ''}`;
         $('istCardsContainer').innerHTML = list.map(i => {
             const item = bySku.get(i.sku);
-            const receive = i.status === 'IN_TRANSIT' && canEditOutlet(i.borrower) && canItem(item);
-            const cancel = (['PENDING', 'IN_TRANSIT'].includes(i.status) || (i.status === 'COMPLETED' && isManager()))
-                && (canEditOutlet(i.borrower) || canEditOutlet(i.lender)) && canItem(item);
+            const signs = SIDES.map(([, by, at, name]) => `${name}: ${i[by] ? `✅ ${esc(i[by])} ${esc(i[at])}` : i.status === 'PENDING' ? '⏳ chưa duyệt' : '—'}`).join(' · ');
+            const approve = !canDecide(i) ? '' : SIDES.filter(([side, by]) => !i[by] && canEditOutlet(i[side]))
+                .map(([side, , , name]) => `<button class="btn-ist-confirm" data-do="ist-approve" data-id="${esc(i.id)}" data-side="${side}">✅ Duyệt ${name.toLowerCase()}</button>`).join('');
+            const cancel = i.status === 'PENDING' && (canEditOutlet(i.borrower) || canEditOutlet(i.lender)) && canItem(item);
             return `<div class="ist-card ist-${i.urgency === 'red' ? 'red' : 'yellow'}">
                 <div class="ist-card-header"><span class="ist-code">${esc(i.id)}</span><span class="ist-status-badge ${i.status === 'COMPLETED' ? 'approved' : ''}">${IST_STATUS[i.status]}</span></div>
                 <div class="ist-route"><strong>${esc(label(i.lender))}</strong> ➔ <strong>${esc(label(i.borrower))}</strong></div>
                 <div>${esc(i.item)}: <strong>${num(i.qty)} ${esc(i.uom)}</strong> · ${i.urgency === 'red' ? '🔴 Khẩn cấp' : '🟡 Cảnh báo'}</div>
                 <div class="item-sub-sku">${esc(i.reason || 'Không ghi lý do')}</div>
-                <div class="item-sub-sku">Lập: ${esc(i.by)} ${esc(i.at)}${i.approvedBy ? ` · Duyệt: ${esc(i.approvedBy)} ${esc(i.approvedAt)}` : ''}${i.closedBy ? ` · ${{ CANCELLED: 'Hủy', REJECTED: 'Từ chối' }[i.status] || 'Nhận'}: ${esc(i.closedBy)} ${esc(i.closedAt)}` : ''}</div>
-                <div class="ist-action-bar">${canDecide(i) ? `<button class="btn-ist-confirm" data-do="ist-approve" data-id="${esc(i.id)}">✅ Duyệt cho mượn</button><button class="btn-ist-delete" data-do="ist-reject" data-id="${esc(i.id)}">Từ chối</button>` : ''}${receive ? `<button class="btn-ist-confirm" data-do="ist-receive" data-id="${esc(i.id)}">✅ Đã nhận hàng</button>` : ''}
+                <div class="item-sub-sku">Lập: ${esc(i.by)} ${esc(i.at)}${i.closedBy && i.status !== 'COMPLETED' ? ` · ${i.status === 'CANCELLED' ? 'Hủy' : 'Từ chối'}: ${esc(i.closedBy)} ${esc(i.closedAt)}` : ''}</div>
+                <div class="item-sub-sku">${signs}</div>
+                <div class="ist-action-bar">${approve}${canDecide(i) ? `<button class="btn-ist-delete" data-do="ist-reject" data-id="${esc(i.id)}">Từ chối</button>` : ''}
                     ${cancel ? `<button class="btn-ist-delete" data-do="ist-cancel" data-id="${esc(i.id)}">Hủy phiếu</button>` : ''}</div></div>`;
         }).join('') || '<div class="empty-row">Không có phiếu vay mượn nào trong ngày này.</div>';
     }
@@ -478,7 +496,7 @@
     const ACTIONS = { 'forecast.set': 'Nhập số khách', 'override.set': 'Sửa dự trù', 'override.delete': 'Bỏ số sửa dự trù', 'override.reset': 'Bỏ mọi số sửa dự trù',
         'order.line': 'Sửa số kiện đặt', 'order.send': 'Gửi đơn', 'order.reopen': 'Mở lại đơn', 'receipt.set': 'Nhập số nhận', 'opening.set': 'Nhập tồn đầu',
         'consumption.set': 'Nhập số bán', 'count.set': 'Nhập số đếm', 'eod.lock': 'Khóa sổ', 'eod.unlock': 'Mở khóa sổ', 'ist.create': 'Lập phiếu mượn',
-        'ist.approve': 'Duyệt phiếu mượn', 'ist.reject': 'Từ chối phiếu mượn', 'ist.receive': 'Nhận hàng mượn', 'ist.cancel': 'Hủy phiếu mượn',
+        'ist.approve': 'Duyệt phiếu mượn', 'ist.reject': 'Từ chối phiếu mượn', 'ist.cancel': 'Hủy phiếu mượn',
         'calibration.apply': 'Đổi định mức', 'calibration.revert': 'Quay về định mức gốc' };
     const FIELDS = { booked_morning: 'Đặt lúc 9h', booked_afternoon: 'Đặt lúc 15h', group_pax: 'Đoàn lúc 9h', group_afternoon: 'Đoàn lúc 15h', actual_pax: 'Khách thực tế',
         ist: 'Phiếu', borrower: 'Bên mượn', qty: 'Số lượng' };
@@ -585,9 +603,9 @@
     const actions = {
         revert: b => send({ type: 'override.delete', sku: b.dataset.sku, baseVersion: view.outlets[outlet()].overrides[b.dataset.sku].version }),
         'revert-order': b => send({ type: 'order.line', sku: b.dataset.sku, packages: null, baseVersion: view.outlets[outlet()].order.lines[b.dataset.sku].version }),
-        'ist-approve': b => send({ type: 'ist.approve', istId: b.dataset.id }),
+        'ist-approve': b => send({ type: 'ist.approve', istId: b.dataset.id, side: b.dataset.side }),
+        'open-day': b => changeDate(b.dataset.day),
         'ist-reject': b => { const reason = askReason('Lý do từ chối:'); if (reason) send({ type: 'ist.reject', istId: b.dataset.id, reason }); },
-        'ist-receive': b => send({ type: 'ist.receive', istId: b.dataset.id }),
         'ist-cancel': b => { const reason = askReason('Lý do hủy phiếu:'); if (reason) send({ type: 'ist.cancel', istId: b.dataset.id, reason }); },
         'cal-apply': b => send({ type: 'calibration.apply', sku: b.dataset.sku }),
         'cal-revert': b => send({ type: 'calibration.revert', sku: b.dataset.sku })
@@ -766,6 +784,7 @@ ${sheets.map(([name, title, sub, head, rows]) => `<Worksheet ss:Name="${name}"><
         start().then(function poll() {
             setTimeout(() => { Promise.resolve(sync()).finally(poll); }, (params ? params.syncIntervalMinutes : 1) * 60000);
         });
+        (function watch() { setTimeout(() => Promise.resolve(checkNews()).finally(watch), params ? params.newsSeconds * 1000 : 5000); })();
         // Còn thao tác chờ gửi thì thử lại sớm hơn chu kỳ thường.
         setInterval(() => { if (user && queue.ops().length && !queue.running) sync(); }, 15000);
     }

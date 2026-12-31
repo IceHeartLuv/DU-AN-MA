@@ -82,6 +82,15 @@ def test_nhat_ky_chi_cho_quan_ly_dung_chi_nhanh(server, login):
     assert get('ql1', '2026-12-03')[1]['rows'] == []
 
 
+def test_so_phien_ban_doi_khi_co_nguoi_ghi(server, login):
+    assert call(server, 'GET', '/api/version')[0] == 401
+    k, rev = login('ql2'), lambda: call(server, 'GET', '/api/version', cookie=k)[1]['rev']
+    first = rev()
+    assert first == rev() == call(server, 'GET', '/api/state?date=2026-12-01', cookie=k)[1]['rev']
+    assert call(server, 'POST', '/api/op', op(), login('chef'))[0] == 200
+    assert rev() > first
+
+
 def test_bao_khi_may_chu_chay_ban_cu(server, login, monkeypatch):
     k = login('chef')
     assert call(server, 'GET', '/api/bootstrap', cookie=k)[1]['stale'] is False

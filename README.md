@@ -69,7 +69,7 @@ Ca trưa 11h–14h, ca tối 18h–22h. Khoảng nghỉ 14h–18h dùng để nh
 1. **9h, Tab 1:** nhập khách đặt lẻ và khách đoàn lúc 9h, rã đợt 1 cho thịt buffet. Đợt 1 không vượt tồn đầu ngày, phần thiếu chuyển sang đợt 2. Thịt gọi món giữ lạnh −2 đến 2°C, chỉ lấy ra khi khách gọi.
 2. **Trước giờ nhập hàng, Tab 2:** gửi đơn cho Bếp Trung Tâm. Phải khóa sổ hôm trước rồi mới gửi được, vì tồn đầu lấy từ số đếm. Đơn tính đủ tới hết ca trưa của ngày giao kế tiếp.
 3. **14h–18h:** nhập lượng nhận thực tế ở Tab 4 (không giao thì nhập 0); 15h nhập khách đặt lẻ và khách đoàn lúc 15h, chỉ lượng rã đợt 2 được tính lại.
-4. **Tab 3:** lập và nhận phiếu vay mượn, nếu có.
+4. **Tab 3:** lập phiếu vay mượn, nếu có. Quản lý hai bên cùng duyệt thì hai kho đổi cùng lúc.
 5. **22h30, Tab 4:** nhập lượng dùng và số đếm, rồi khóa sổ. Số đếm trở thành tồn đầu ngày mai. Sau khi khóa vẫn nhập được khách thực tế. Chỉ khóa được hôm nay và hôm qua; ngày cũ hơn thì quản lý toàn chuỗi khóa bù, có ghi lý do.
 
 Quản lý xem mọi thao tác ghi ở **Tab 6, Nhật Ký** (giờ Việt Nam). Quản lý chi nhánh chỉ thấy chi nhánh mình.
@@ -104,7 +104,7 @@ Không chạy `generate_december_2026_dataset.py --ghi-de`: lệnh này ghi đè
 - Kết nối là HTTP, không mã hóa. Chỉ dùng trong mạng nội bộ tin cậy.
 - Số viết theo quy ước quốc tế: `1.5` là một rưỡi, `2,000` là hai nghìn. Gõ `1,5` hoặc `2.000` lon thì bị từ chối, không tự đoán.
 - Lượng bán nhập tay hoặc bằng CSV; chưa nối máy POS.
-- Phiếu vay mượn phải được quản lý chi nhánh cho mượn (hoặc tổng bếp trưởng) duyệt mới trừ kho. Còn phiếu chờ duyệt thì hai chi nhánh chưa khóa sổ được.
+- Phiếu vay mượn phải được quản lý cả hai chi nhánh duyệt (tổng bếp trưởng duyệt thay được từng bên). Quản lý chi nhánh tự lập phiếu thì bên mình coi như đã duyệt. Duyệt đủ thì không hủy được, muốn trả hàng thì lập phiếu ngược lại. Còn phiếu chờ duyệt thì hai chi nhánh chưa khóa sổ được.
 - Nhân viên quầy không thấy giá vốn, giá trị đơn, giá trị lệch và lãi; máy chủ không gửi các số này cho họ.
 - Danh sách thịt gọi món (7 mã) lấy theo tên trong danh mục ("thịt lạnh", "ALC"), chỉnh ở `defrost.chilledSkus` trong `config/params.json`.
 - Tỷ lệ khách đã đặt vào buổi sáng (35%) học từ số liệu lúc 10h của dữ liệu mô phỏng; chưa có số liệu lúc 9h.

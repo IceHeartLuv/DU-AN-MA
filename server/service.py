@@ -474,9 +474,6 @@ def op_eod_lock(c):
     require_open(c.conn, outlet, day)
     reason = lock_reason(c, day)
     require_previous_closed(c.conn, outlet, day)
-    if c.conn.execute("SELECT 1 FROM tbl_ist WHERE plan_date = ? AND borrower_id = ? AND status = 'IN_TRANSIT' LIMIT 1",
-                      (day, outlet)).fetchone():
-        raise ApiError(409, 'Còn phiếu vay mượn đang vận chuyển tới chi nhánh. Hãy xác nhận hoặc hủy phiếu trước.')
     if c.conn.execute("SELECT 1 FROM tbl_ist WHERE plan_date = ? AND ? IN (lender_id, borrower_id) AND status = 'PENDING' LIMIT 1",
                       (day, outlet)).fetchone():
         raise ApiError(409, 'Còn phiếu vay mượn chờ duyệt. Hãy duyệt, từ chối hoặc hủy phiếu trước.')
@@ -539,7 +536,7 @@ def _require_can_lend(c, lender, it, day, qty):
 
 
 def op_ist_create(c):
-    """Phiếu mới chỉ là đề nghị. Kho bên cho mượn chỉ bị trừ khi quản lý bên đó duyệt."""
+    """Phiếu mới chỉ là đề nghị; hai kho chỉ đổi khi quản lý cả hai bên đã duyệt. Quản lý chi nhánh tự lập thì coi như bên mình đã duyệt."""
     day = c.day()
     lender, borrower = clean_branch(c.op.get('lender')), clean_branch(c.op.get('borrower'))
     if lender == borrower:
@@ -564,6 +561,9 @@ def op_ist_create(c):
                    "created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', ?, ?)",
                    (ist_id, day, lender, borrower, it['item_sku'], qty, urgency, reason, c.who, now()))
     c.audit(day, lender, it['item_sku'], new={'ist': ist_id, 'borrower': borrower, 'qty': qty}, reason=reason)
+    side = {lender: 'lender', borrower: 'borrower'}.get(c.user['outlet'])
+    if c.access.manager and side:
+        _sign(c, ist_id, side)
     return {'istId': ist_id}
 
 
@@ -574,67 +574,65 @@ def _ist(c):
     return r
 
 
-def _lender_decides(c):
+SIDES = {'lender': ('lender_id', 'approved_by', 'approved_at'), 'borrower': ('borrower_id', 'borrower_approved_by', 'borrower_approved_at')}
+
+
+def _sign(c, ist_id, side):
+    _, by, at = SIDES[side]
+    c.conn.execute(f'UPDATE tbl_ist SET {by} = ?, {at} = ? WHERE ist_id = ?', (c.who, now(), ist_id))
+
+
+def _pending(c):
     r = _ist(c)
     c.access.need_manager()
-    c.access.outlet(r['lender_id'])
+    _either_side(c, r['lender_id'], r['borrower_id'])
     if r['status'] != 'PENDING':
         raise ApiError(409, 'Phiếu này đã được xử lý.')
     return r
 
 
 def op_ist_approve(c):
-    """Quản lý bên cho mượn duyệt: trừ kho và chuyển hàng đi."""
-    r = _lender_decides(c)
-    it, day, lender = get_item(c.conn, r['item_sku']), r['plan_date'], r['lender_id']
-    for o in (lender, r['borrower_id']):
+    """Mỗi bên duyệt một lần. Đủ hai bên thì trừ kho cho mượn và cộng kho mượn trong cùng một giao dịch."""
+    r = _pending(c)
+    side = c.op.get('side') if c.access.chain else 'lender' if c.user['outlet'] == r['lender_id'] else 'borrower'
+    if not isinstance(side, str) or side not in SIDES:
+        raise ApiError(400, 'Cần chọn duyệt cho bên cho mượn hay bên mượn.')
+    if r[SIDES[side][1]]:
+        raise ApiError(409, 'Bên này đã duyệt, đang chờ bên kia.')
+    it, day, lender, borrower = get_item(c.conn, r['item_sku']), r['plan_date'], r['lender_id'], r['borrower_id']
+    for o in (lender, borrower):
         require_open(c.conn, o, day)
-    _require_can_lend(c, lender, it, day, r['qty'])
-    put_move(c.conn, day, lender, it['item_sku'], 'IST_XUAT', -r['qty'], r['ist_id'], c.who)
-    require_no_negative(c.conn, lender, it, day)
-    c.conn.execute("UPDATE tbl_ist SET status = 'IN_TRANSIT', approved_by = ?, approved_at = ? WHERE ist_id = ?", (c.who, now(), r['ist_id']))
-    c.audit(day, lender, it['item_sku'], old='PENDING', new='IN_TRANSIT', reason=r['ist_id'])
-    return {}
+    done = bool(r[SIDES['borrower' if side == 'lender' else 'lender'][1]])
+    if done or side == 'lender':  # kiểm lại lúc duyệt đủ, vì tồn có thể đã đổi từ lúc bên kia duyệt
+        _require_can_lend(c, lender, it, day, r['qty'])
+    _sign(c, r['ist_id'], side)
+    if done:
+        put_move(c.conn, day, lender, it['item_sku'], 'IST_XUAT', -r['qty'], r['ist_id'], c.who)
+        put_move(c.conn, day, borrower, it['item_sku'], 'IST_NHAN', r['qty'], r['ist_id'], c.who)
+        require_no_negative(c.conn, lender, it, day)
+        c.conn.execute("UPDATE tbl_ist SET status = 'COMPLETED', closed_by = ?, closed_at = ? WHERE ist_id = ?", (c.who, now(), r['ist_id']))
+    c.audit(day, r[SIDES[side][0]], it['item_sku'], old='PENDING', new='COMPLETED' if done else 'PENDING', reason=r['ist_id'])
+    return {'completed': done}
 
 
 def op_ist_reject(c):
-    r = _lender_decides(c)
+    r = _pending(c)
     reason = clean_text(c.op.get('reason'), 'Lý do từ chối', minimum=5)
     c.conn.execute("UPDATE tbl_ist SET status = 'REJECTED', closed_by = ?, closed_at = ? WHERE ist_id = ?", (c.who, now(), r['ist_id']))
     c.audit(r['plan_date'], r['lender_id'], r['item_sku'], old='PENDING', new='REJECTED', reason=f"{r['ist_id']}: {reason}")
     return {}
 
 
-def op_ist_receive(c):
-    r = _ist(c)
-    c.access.outlet(r['borrower_id'])
-    it = get_item(c.conn, r['item_sku'])
-    c.access.item(it)
-    if r['status'] == 'PENDING':
-        raise ApiError(409, f"Phiếu chưa được quản lý {r['lender_id']} duyệt.")
-    if r['status'] != 'IN_TRANSIT':
-        raise ApiError(409, 'Phiếu này đã được xử lý.')
-    require_open(c.conn, r['borrower_id'], r['plan_date'])
-    put_move(c.conn, r['plan_date'], r['borrower_id'], r['item_sku'], 'IST_NHAN', r['qty'], r['ist_id'], c.who)
-    c.conn.execute("UPDATE tbl_ist SET status = 'COMPLETED', closed_by = ?, closed_at = ? WHERE ist_id = ?", (c.who, now(), r['ist_id']))
-    c.audit(r['plan_date'], r['borrower_id'], r['item_sku'], old='IN_TRANSIT', new='COMPLETED', reason=r['ist_id'])
-    return {}
-
-
 def op_ist_cancel(c):
+    """Rút phiếu chưa duyệt đủ. Phiếu đã duyệt đủ thì hàng đã đi, không hủy được."""
     r = _ist(c)
     _either_side(c, r['lender_id'], r['borrower_id'])
     reason = clean_text(c.op.get('reason'), 'Lý do hủy phiếu', minimum=5)
-    if r['status'] in ('CANCELLED', 'REJECTED'):
-        raise ApiError(409, 'Phiếu đã hủy hoặc bị từ chối.')
     if r['status'] == 'COMPLETED':
-        c.access.need_manager()
-    it = get_item(c.conn, r['item_sku'])
-    c.access.item(it)
-    for o in (r['lender_id'], r['borrower_id']):
-        require_open(c.conn, o, r['plan_date'])
-    c.conn.execute("DELETE FROM tbl_stock_moves WHERE ref = ? AND kind IN ('IST_XUAT', 'IST_NHAN')", (r['ist_id'],))
-    require_no_negative(c.conn, r['borrower_id'], it, r['plan_date'])
+        raise ApiError(409, 'Hai bên đã duyệt nên hàng đã chuyển, không hủy được. Muốn trả hàng thì lập phiếu ngược lại.')
+    if r['status'] != 'PENDING':
+        raise ApiError(409, 'Phiếu đã hủy hoặc bị từ chối.')
+    c.access.item(get_item(c.conn, r['item_sku']))
     c.conn.execute("UPDATE tbl_ist SET status = 'CANCELLED', closed_by = ?, closed_at = ? WHERE ist_id = ?", (c.who, now(), r['ist_id']))
     c.audit(r['plan_date'], r['lender_id'], r['item_sku'], old=r['status'], new='CANCELLED', reason=f"{r['ist_id']}: {reason}")
     return {}
@@ -698,7 +696,7 @@ def op_calibration_revert(c):
 OPS = {'forecast.set': op_forecast_set, 'override.set': op_override_set, 'override.delete': op_override_delete,
        'override.reset': op_override_reset, 'order.line': op_order_line, 'order.send': op_order_send, 'order.reopen': op_order_reopen,
        'receipt.set': op_receipt_set, 'opening.set': op_opening_set, 'consumption.set': op_consumption_set, 'count.set': op_count_set,
-       'eod.lock': op_eod_lock, 'eod.unlock': op_eod_unlock, 'ist.create': op_ist_create, 'ist.approve': op_ist_approve, 'ist.reject': op_ist_reject, 'ist.receive': op_ist_receive,
+       'eod.lock': op_eod_lock, 'eod.unlock': op_eod_unlock, 'ist.create': op_ist_create, 'ist.approve': op_ist_approve, 'ist.reject': op_ist_reject, 
        'ist.cancel': op_ist_cancel, 'calibration.apply': op_calibration_apply, 'calibration.revert': op_calibration_revert}
 
 
@@ -788,17 +786,34 @@ def outlet_state(conn, outlet, day, params):
                 'closed': bool(last_lock and last_lock >= day), 'previousOpen': previous_open(conn, outlet, day)}}
 
 
+def revision(conn):
+    """Mọi thao tác ghi đều có dòng nhật ký, nên số dòng cuối đổi nghĩa là có số liệu mới."""
+    return conn.execute('SELECT COALESCE(MAX(log_id), 0) FROM tbl_audit_log').fetchone()[0]
+
+
+def ist_waiting(conn, access):
+    """Phiếu mọi ngày đang chờ người này duyệt."""
+    if not access.manager:
+        return []
+    rows = conn.execute("SELECT ist_id, plan_date, lender_id, borrower_id, approved_by, borrower_approved_by FROM tbl_ist WHERE status = 'PENDING' ORDER BY ist_id")
+    return [{'id': r['ist_id'], 'date': r['plan_date']} for r in rows
+            if access.chain or (r['lender_id'] == access.user['outlet'] and not r['approved_by'])
+            or (r['borrower_id'] == access.user['outlet'] and not r['borrower_approved_by'])]
+
+
 def get_state(conn, user, params, day):
     day = clean_date(day)
     access = Access(user, params)
+    rev = revision(conn)  # đọc trước số liệu: có ghi chen giữa thì trình duyệt chỉ tải lại thêm một lần
     visible = [b for b in BRANCHES if access.can_read(b)]
     ist = [{'id': r['ist_id'], 'lender': r['lender_id'], 'borrower': r['borrower_id'], 'sku': r['item_sku'], 'item': r['item_name'],
             'qty': r['qty'], 'uom': r['uom'], 'urgency': r['urgency'], 'reason': r['reason'], 'status': r['status'], 'by': r['created_by'],
             'at': r['created_at'], 'closedBy': r['closed_by'], 'closedAt': r['closed_at'],
-            'approvedBy': r['approved_by'], 'approvedAt': r['approved_at']}
+            'approvedBy': r['approved_by'], 'approvedAt': r['approved_at'],
+            'borrowerApprovedBy': r['borrower_approved_by'], 'borrowerApprovedAt': r['borrower_approved_at']}
            for r in conn.execute('SELECT t.*, i.item_name, i.uom FROM tbl_ist t JOIN tbl_items i USING (item_sku) WHERE plan_date = ? '
                                  'ORDER BY ist_id DESC', (day,)) if r['lender_id'] in visible or r['borrower_id'] in visible]
-    return {'ok': True, 'date': day, 'today': today(), 'serverTime': clock().strftime('%H:%M:%S'),
+    return {'ok': True, 'date': day, 'rev': rev, 'istWaiting': ist_waiting(conn, access), 'today': today(), 'serverTime': clock().strftime('%H:%M:%S'),
             'outlets': {b: outlet_state(conn, b, day, params) for b in visible}, 'ist': ist}
 
 

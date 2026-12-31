@@ -122,8 +122,8 @@ def _build(conn, params):
             try:
                 res = op('ist.create', day, lender=t['Lender_Outlet'], borrower=t['Borrower_Outlet'], sku=t['SKU'], qty=float(t['Qty']),
                          urgency=t['Urgency'].lower(), reason=t['Reason'])
-                op('ist.approve', day, istId=res['istId'])
-                op('ist.receive', day, istId=res['istId'])
+                for side in ('lender', 'borrower'):
+                    op('ist.approve', day, istId=res['istId'], side=side)
                 stats['phieu_vay_muon'] += 1
             except ApiError as e:
                 stats['phieu_bi_tu_choi'] += 1
@@ -151,7 +151,7 @@ def _build(conn, params):
             pax(day, o, 'closed')
             stats['ngay_khoa_so'] += 1
 
-    # Ngày đang làm: mới có số khách lúc 9h và một phiếu mượn chờ CN3 duyệt. Khách đặt cho tuần sau.
+    # Ngày đang làm: mới có số khách lúc 9h và một phiếu mượn chờ hai bên duyệt. Khách đặt cho tuần sau.
     set_clock(TODAY, '09:15')
     for o in outlets:
         pax(TODAY, o, 'morning')

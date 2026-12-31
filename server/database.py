@@ -14,7 +14,7 @@ ROOT_DIR = os.path.abspath(os.path.join(SERVER_DIR, '..'))
 DATA_DIR = os.path.join(ROOT_DIR, 'data')
 CONFIG_DIR = os.path.join(ROOT_DIR, 'config')
 DB_PATH = os.environ.get('KBBQ_DB') or os.path.join(DATA_DIR, 'kbbq_erp.db')
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 # Giờ Việt Nam; CURRENT_TIMESTAMP của SQLite là giờ UTC.
 NOW_SQL = "(datetime('now', '+7 hours'))"
 UTC_COLUMNS = {'tbl_daily_forecast': 'updated_at', 'tbl_forecast_details': 'updated_at', 'tbl_ck_order_lines': 'updated_at',
@@ -61,7 +61,8 @@ CREATE TABLE IF NOT EXISTS tbl_ist (
     lender_id TEXT NOT NULL REFERENCES tbl_outlets(outlet_id), borrower_id TEXT NOT NULL REFERENCES tbl_outlets(outlet_id),
     item_sku TEXT NOT NULL REFERENCES tbl_items(item_sku), qty REAL NOT NULL CHECK (qty > 0),
     urgency TEXT NOT NULL, reason TEXT, status TEXT NOT NULL CHECK (status IN ('PENDING', 'IN_TRANSIT', 'COMPLETED', 'CANCELLED', 'REJECTED')),
-    created_by TEXT, created_at TEXT, closed_by TEXT, closed_at TEXT, approved_by TEXT, approved_at TEXT, CHECK (lender_id <> borrower_id));
+    created_by TEXT, created_at TEXT, closed_by TEXT, closed_at TEXT, approved_by TEXT, approved_at TEXT,
+    borrower_approved_by TEXT, borrower_approved_at TEXT, CHECK (lender_id <> borrower_id));
 CREATE TABLE IF NOT EXISTS tbl_consumption (
     plan_date TEXT NOT NULL, outlet_id TEXT NOT NULL REFERENCES tbl_outlets(outlet_id),
     item_sku TEXT NOT NULL REFERENCES tbl_items(item_sku), qty REAL NOT NULL CHECK (qty >= 0),
@@ -218,6 +219,14 @@ def init_db(path=None):
             if 0 < version < 4:  # các bản trước ghi giờ UTC
                 for table, col in UTC_COLUMNS.items():
                     conn.execute(f"UPDATE {table} SET {col} = COALESCE(datetime({col}, '+7 hours'), {col})")
+            if 'borrower_approved_by' not in {r['name'] for r in conn.execute('PRAGMA table_info(tbl_ist)')}:
+                conn.execute('ALTER TABLE tbl_ist ADD COLUMN borrower_approved_by TEXT')
+                conn.execute('ALTER TABLE tbl_ist ADD COLUMN borrower_approved_at TEXT')
+            if 0 < version < 5:
+                # Trước đây hàng rời kho rồi mới chờ bên mượn nhận. Nay hai kho đổi cùng lúc, nên phiếu đang đi được cộng luôn cho bên mượn.
+                conn.execute("INSERT OR IGNORE INTO tbl_stock_moves (plan_date, outlet_id, item_sku, kind, qty, ref, created_by) "
+                             "SELECT plan_date, borrower_id, item_sku, 'IST_NHAN', qty, ist_id, 'nang_cap' FROM tbl_ist WHERE status = 'IN_TRANSIT'")
+                conn.execute("UPDATE tbl_ist SET status = 'COMPLETED', closed_by = 'nang_cap' WHERE status = 'IN_TRANSIT'")
             _seed(conn)
             if version == 0:
                 _copy_legacy_overrides(conn)

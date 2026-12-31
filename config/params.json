@@ -279,5 +279,6 @@
     "shortageVndPerKg": 380000,
     "spoilRate": 0.7
   },
-  "syncIntervalMinutes": 5
+  "syncIntervalMinutes": 5,
+  "newsSeconds": 5
 }
