@@ -11,3 +11,4 @@ Thumbs.db
 .pytest_cache/
 *.db-wal
 *.db-shm
+docs/results/*.xlsx

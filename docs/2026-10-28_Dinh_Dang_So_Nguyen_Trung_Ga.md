@@ -1,5 +1,7 @@
 # TÀI LIỆU KỸ THUẬT: ĐỊNH DẠNG SỐ NGUYÊN CHO NGUYÊN VẬT LIỆU RỜI (TRỨNG GÀ - ĐƠN VỊ TỒN: QUẢ)
 
+> **Cập nhật 31/12/2026.** Tài liệu này mô tả bản tháng 10. Quy tắc làm tròn số nguyên vẫn đúng, nhưng tỷ lệ pha 1 nay là 75%, pha 2 tính lại theo khách đặt lúc 15h, tồn đầu lấy từ sổ kho (không còn là 25% nhu cầu). Mã nguồn nằm ở `frontend/forecast.js` và `server/forecast_core.py`; `app.js` và `build_app_js.py` đã bỏ.
+
 > **Dự án:** PRJ1 RESTAURANT™ | Hệ Thống Dự Trù Nguyên Vật Liệu & Quản Trị Kho Bếp Chuỗi KBBQ  
 > **Ngày thực hiện:** 28/10/2026  
 > **Nhiệm vụ:** Chuẩn hóa định dạng số nguyên cho nguyên vật liệu đếm rời (Trứng gà tươi SKU: `10001236`, ĐVT: `QUA` / quả).  
@@ -32,14 +34,14 @@ Trong vận hành thực tế tại chuỗi nhà hàng nướng KBBQ:
 Các thay đổi được triển khai đồng bộ ở hai tầng mã nguồn:
 
 ### 2.1. Tầng Generator / Build Script
-- **Đường dẫn tệp:** [`c:/Project 1/etl_scripts/build_app_js.py`](file:///c:/Project%201/etl_scripts/build_app_js.py)
+- **Đường dẫn tệp:** `c:/Project 1/etl_scripts/build_app_js.py`
 - **Vị trí cụ thể:**
   - *Hàm nhận diện đơn vị nguyên & xử lý override:* Dòng 480 – 540.
   - *Hàm render bảng dự trù Bếp (`filterAndRenderKitchenTable`):* Dòng 650 – 750.
 - **Ý nghĩa:** Đây là tệp nguồn Master sinh ra mã logic frontend từ tệp Excel chuẩn ERP. Việc cập nhật trực tiếp tại đây đảm bảo khi chạy lại build tự động (`python build_app_js.py`), định dạng số nguyên không bị mất.
 
 ### 2.2. Tầng Runtime Client-side
-- **Đường dẫn tệp:** [`c:/Project 1/frontend/app.js`](file:///c:/Project%201/frontend/app.js)
+- **Đường dẫn tệp:** `c:/Project 1/frontend/app.js`
 - **Vị trí cụ thể:**
   - *Hàm `isIntegerUom(uom)`:* Dòng 1830.
   - *Hàm `saveOverride(sku, field, value, formulaTotal)`:* Dòng 1835 – 1885.
@@ -159,8 +161,6 @@ Khi nhân viên chỉnh sửa số liệu trứng gà, đối tượng JSON đư
    - **Tối (Ca 2):** `28` quả *(Đã làm tròn số nguyên)*
    - **Tổng cả ngày:** `93` quả *(Khớp $65 + 28 = 93$)*
    - **Thuộc tính input HTML:** `<input type="number" step="1" min="0" value="93">`
-2. **Ảnh chụp màn hình thực tế:** Lưu tại artifact hệ thống: [`trung_ga_row_1793159310227.png`](file:///C:/Users/ADMIN/.gemini/antigravity-ide/brain/4a1e0c43-f400-45a7-a123-34ed5a04906b/trung_ga_row_1793159310227.png).
-3. **Video ghi hình phiên kiểm thử:** [`trung_ga_integer_test_1793159251200.webp`](file:///C:/Users/ADMIN/.gemini/antigravity-ide/brain/4a1e0c43-f400-45a7-a123-34ed5a04906b/trung_ga_integer_test_1793159251200.webp).
 
 ---
-*Tài liệu được lưu trữ tự động trong hệ thống quản trị dự án [Project 1/docs/](file:///c:/Project%201/docs/).*
+*Tài liệu được lưu trữ tự động trong hệ thống quản trị dự án `Project 1/docs/`.*

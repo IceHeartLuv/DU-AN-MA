@@ -183,7 +183,8 @@
     <div class="title-block">
         <h1>MÔ HÌNH HÓA TOÁN HỌC BÀI TOÁN QUẢN TRỊ KHO BẾP &amp; CHUỖI CUNG ỨNG NHÀ HÀNG K-BBQ</h1>
         <p><strong>Mô hình mạng lưới:</strong> Chuỗi cung ứng 2 cấp (Two-Echelon Supply Chain) gồm <strong>1 Bếp Trung Tâm (CK)</strong> &amp; <strong>4 Chi Nhánh (CN1..CN4)</strong></p>
-        <p><strong>Quy mô vận hành:</strong> 24 bàn / 118 ghế mỗi chi nhánh • 166 mã nguyên vật liệu &amp; vật tư chia theo 6 khu vực nhà hàng</p>
+        <p><strong>Quy mô vận hành:</strong> 24 bàn / 118 ghế mỗi chi nhánh • 167 mã nguyên vật liệu &amp; vật tư chia theo 6 khu vực nhà hàng</p>
+        <p><strong>Phạm vi:</strong> mục 3 là phát biểu lý thuyết; app dùng các quy tắc ở mục 4. Hệ số học từ <strong>dữ liệu mô phỏng</strong> tháng 12/2026.</p>
     </div>
 
     <!-- SƠ ĐỒ LUỒNG MÔ HÌNH HÓA -->
@@ -212,7 +213,7 @@
 
             <rect x="472" y="10" width="130" height="52" rx="6" fill="#d97706"/>
             <text x="537" y="29" fill="#ffffff" font-size="9.5" font-weight="bold" text-anchor="middle">MÔ HÌNH 3: KHO CK</text>
-            <text x="537" y="43" fill="#fef3c7" font-size="8.2" text-anchor="middle">SS, ROP (99%), EOQ</text>
+            <text x="537" y="43" fill="#fef3c7" font-size="8.2" text-anchor="middle">Tồn an toàn theo nhóm</text>
             <text x="537" y="54" fill="#fef3c7" font-size="8.2" text-anchor="middle">Làm tròn kiện n_kit</text>
 
             <rect x="624" y="10" width="130" height="52" rx="6" fill="#dc2626"/>
@@ -227,8 +228,8 @@
             <text x="262" y="140" fill="#ffe4e6" font-size="8.2" text-anchor="middle">Tối đa hóa tổng lợi nhuận đóng góp Π</text>
 
             <rect x="405" y="94" width="215" height="50" rx="6" fill="#7c3aed"/>
-            <text x="512" y="114" fill="#ffffff" font-size="9.5" font-weight="bold" text-anchor="middle">MÔ HÌNH 5: AI TỰ HỌC BOM (α = 0.30)</text>
-            <text x="512" y="129" fill="#ede9fe" font-size="8.2" text-anchor="middle">Học từ lịch sử sửa tay &amp; kiểm kê EOD</text>
+            <text x="512" y="114" fill="#ffffff" font-size="9.5" font-weight="bold" text-anchor="middle">MÔ HÌNH 5: HIỆU CHỈNH ĐỊNH MỨC</text>
+            <text x="512" y="129" fill="#ede9fe" font-size="8.2" text-anchor="middle">Lượng dùng thật / khách thực tế, α = 0,30</text>
             <text x="512" y="140" fill="#ede9fe" font-size="8.2" text-anchor="middle">Cập nhật ngược định mức r_i,t+1 về MRP-I</text>
 
             <!-- Arrows -->
@@ -268,13 +269,13 @@
             </tr>
             <tr>
                 <td style="text-align:center;"><i>i</i> &isin; <b>I</b></td>
-                <td>|<b>I</b>| = 166 mã SKU</td>
-                <td>Tập toàn bộ 166 mã nguyên vật liệu thực phẩm &amp; vật tư phi thực phẩm chuẩn ERP.</td>
+                <td>|<b>I</b>| = 167 mã SKU</td>
+                <td>Tập toàn bộ 167 mã nguyên vật liệu thực phẩm &amp; vật tư phi thực phẩm chuẩn ERP.</td>
             </tr>
             <tr>
                 <td style="text-align:center;"><b>I</b><sub>1</sub> &sqcup; ... &sqcup; <b>I</b><sub>6</sub></td>
                 <td>6 khu vực không giao nhau</td>
-                <td><b>I</b><sub>1</sub> Bếp Thịt (39), <b>I</b><sub>2</sub> Bếp Nóng (33), <b>I</b><sub>3</sub> Bếp Lạnh (36), <b>I</b><sub>4</sub> Quầy Bar (32), <b>I</b><sub>5</sub> Khu Than &amp; Sảnh (20), <b>I</b><sub>6</sub> Rửa Bát &amp; Vệ Sinh (6).</td>
+                <td><b>I</b><sub>1</sub> Bếp Thịt (40), <b>I</b><sub>2</sub> Bếp Nóng (33), <b>I</b><sub>3</sub> Bếp Lạnh (36), <b>I</b><sub>4</sub> Quầy Bar (32), <b>I</b><sub>5</sub> Khu Than &amp; Sảnh (20), <b>I</b><sub>6</sub> Rửa Bát &amp; Vệ Sinh (6).</td>
             </tr>
             <tr>
                 <td style="text-align:center;"><b>I</b><sub>pax</sub>, <b>I</b><sub>table</sub></td>
@@ -298,7 +299,7 @@
     <h3>2.1. Tham Số Đầu Vào (Input Parameters)</h3>
     <ul>
         <li><strong>Công suất mặt bằng 24 bàn:</strong> Khu A (10 bàn 4 = 40 ghế) + Khu B (8 bàn 6 = 48 ghế) &rArr; <i>S</i><sub>base</sub> = 88 ghế (18 bàn); Khu C mở động (3 bàn 4 + 3 bàn 6 = 30 ghế) &rArr; <i>S</i><sub>full</sub> = 118 ghế (24 bàn).</li>
-        <li><strong>Nhu cầu &amp; lịch vận hành ngày <i>t</i> tại chi nhánh <i>k</i>:</strong> <i>B</i><sub>k,t</sub> (khách đặt lẻ 40–50 khách); <i>G</i><sub>k,t</sub> (khách bàn đoàn công ty/trường học có đặt cọc); <i>W</i><sub>t</sub> &isin; {0,1} (2 ngày cuối tuần Thứ 7 &amp; CN); <i>H</i><sub>t</sub> &isin; {0,1} (10 ngày Lễ Tết); tỷ lệ hủy đặt lẻ &alpha;<sub>t</sub> &isin; {5%, 6%, 8%}; tỷ lệ khách vãng lai &beta;<sub>t</sub> &isin; {50%, 66%, 72%}; hệ số xoay bàn <i>R</i><sub>t</sub> &isin; [1.7 ; 2.8].</li>
+        <li><strong>Nhu cầu &amp; lịch vận hành ngày <i>t</i> tại chi nhánh <i>k</i>:</strong> <i>B</i><sub>k,t</sub> (khách đặt lẻ); <i>G</i><sub>k,t</sub> (khách bàn đoàn công ty/trường học có đặt cọc); <i>W</i><sub>t</sub> &isin; {0,1} (2 ngày cuối tuần Thứ 7 &amp; CN); <i>H</i><sub>t</sub> &isin; {0,1} (10 ngày Lễ Tết); tỷ lệ không đến &alpha;<sub>t</sub>: 7,0% ngày thường, 5,7% T7/CN, 5,0% lễ; hệ số khách vãng lai (<i>a</i><sub>t</sub>; <i>b</i><sub>t</sub>): (10,03; 0,693) ngày thường, (3,22; 1,407) T7/CN, (21,29; 1,288) lễ (chỉ 3 ngày dữ liệu); hệ số xoay bàn <i>R</i><sub>t</sub> &isin; [1.7 ; 2.8].</li>
         <li><strong>Kho, BOM &amp; tài chính mặt hàng <i>i</i>:</strong> Định mức tiêu hao <i>r</i><sub>i,t</sub> = NetPortion<sub>i</sub> / (1 &minus; <i>w</i><sub>i</sub>) (đã gồm tỷ lệ hao hụt sơ chế <i>w</i><sub>i</sub>); đơn giá vốn <i>c</i><sub>i</sub> (VNĐ); quy cách đóng gói nguyên kiện <i>u</i><sub>i</sub>; Lead time <i>L</i><sub>i</sub> (ngày); chi phí đặt hàng <i>S</i><sub>i</sub>; chi phí lưu kho năm <i>h</i><sub>i</sub> = 0.15 &middot; <i>c</i><sub>i</sub>.</li>
     </ul>
 
@@ -335,7 +336,7 @@
             <tr>
                 <td style="text-align:center;"><i>r</i><sub>i, t+1</sub></td>
                 <td style="text-align:center;"><b>R</b><sub>&ge; 0</sub></td>
-                <td>Định mức tiêu hao BOM cập nhật cho chu kỳ kế tiếp bởi thuật toán AI San bằng mũ.</td>
+                <td>Định mức tiêu hao BOM cập nhật cho chu kỳ kế tiếp bằng san bằng mũ.</td>
             </tr>
         </tbody>
     </table>
@@ -356,7 +357,7 @@
             + &Sigma;<sub>i&isin;I</sub> ( <span class="frac"><span class="num"><i>D</i><sub>i,năm</sub></span><span class="den"><i>Q</i><sub>i</sub></span></span> <i>S</i><sub>i</sub> + <span class="frac"><span class="num"><i>Q</i><sub>i</sub></span><span class="den">2</span></span> <i>h</i><sub>i</sub> )
         </div>
     </div>
-    <p>Trong đó (<i>a</i>)<sup>+</sup> = max(0, <i>a</i>). Năm thành phần chi phí lần lượt đại diện cho: <strong>(1)</strong> Chi phí hủy thịt rã đông thừa qua 24h (&gamma;<sub>spoil</sub> giảm từ 70% ở cách cũ xuống 20% nhờ rã đông 2 pha); <strong>(2)</strong> Chi phí phạt đứt hàng (Stockout); <strong>(3)</strong> Chi phí điện điều hòa, hút khói và nhân sự mở Khu C; <strong>(4)</strong> Chi phí vận chuyển vay mượn nội bộ IST; và <strong>(5)</strong> Tổng chi phí đặt hàng và lưu kho lạnh theo mô hình EOQ.</p>
+    <p>Trong đó (<i>a</i>)<sup>+</sup> = max(0, <i>a</i>). Năm thành phần chi phí lần lượt đại diện cho: <strong>(1)</strong> Chi phí hủy thịt rã đông thừa qua 24h (&gamma;<sub>spoil</sub> giả định 70%, như nhau cho mọi cách rã đông); <strong>(2)</strong> Chi phí phạt đứt hàng (Stockout); <strong>(3)</strong> Chi phí điện điều hòa, hút khói và nhân sự mở Khu C; <strong>(4)</strong> Chi phí vận chuyển vay mượn nội bộ IST; và <strong>(5)</strong> Tổng chi phí đặt hàng và lưu kho lạnh theo mô hình EOQ.</p>
 
     <h3>3.2. Hàm Mục Tiêu 2 — Tối Đa Hóa Tổng Lợi Nhuận Đóng Góp Thực Đơn (&Pi;)</h3>
     <div class="math-box">
@@ -374,8 +375,9 @@
         <strong>(1b) Ghế &amp; bàn mở:</strong> &nbsp;
         <i>S</i><sub>k,t</sub><sup>active</sup> = 88 + 30 &middot; <i>z</i><sub>k,t</sub> , &nbsp;&nbsp; <i>N</i><sub>k,t</sub><sup>tables</sup> = 18 + 6 &middot; <i>z</i><sub>k,t</sub><br>
         <strong>(1c) Khách đón &amp; lượt bàn:</strong> &nbsp;
-        <i>P</i><sub>k,t</sub><sup>final</sup> = min( round( <span class="frac"><span class="num"><i>B</i><sub>k,t</sub> (1 &minus; &alpha;<sub>t</sub>)</span><span class="den">1 &minus; &beta;<sub>t</sub></span></span> + 0.98 &middot; <i>G</i><sub>k,t</sub> ) , &nbsp; round(<i>S</i><sub>k,t</sub><sup>active</sup> &middot; <i>R</i><sub>t</sub>) ) ; &nbsp;&nbsp;
-        <i>T</i><sub>k,t</sub><sup>served</sup> = min( round(<i>P</i><sub>k,t</sub><sup>final</sup> / 4.2) , &nbsp; round(<i>N</i><sub>k,t</sub><sup>tables</sup> &middot; <i>R</i><sub>t</sub>) )
+        <i>P</i><sub>k,t</sub><sup>final</sup> = min( round( <i>B</i>(1 &minus; &alpha;<sub>t</sub>) + <i>a</i><sub>t</sub> + <i>b</i><sub>t</sub><i>B</i> + 0,98 &middot; <i>G</i> ) , &nbsp; round(<i>S</i><sup>active</sup> <i>R</i><sub>t</sub>) , &nbsp; &lfloor;3,6 &middot; round(<i>N</i><sup>tables</sup> <i>R</i><sub>t</sub>)&rfloor; ) ; &nbsp;&nbsp;
+        <i>T</i><sub>k,t</sub><sup>served</sup> = min( &lceil;<i>P</i><sub>k,t</sub><sup>final</sup> / 3,6&rceil; , &nbsp; round(<i>N</i><sup>tables</sup> <i>R</i><sub>t</sub>) )<br>
+        <strong>(1d) Chưa có số đặt:</strong> &nbsp; dùng trung bình khách lẻ cùng loại ngày: 81,2 (thường), 152,9 (T7/CN), 210,3 (lễ)
     </div>
 
     <h3>4.2. Mô Hình Con 2 — Bóc Tách Nhu Cầu MRP-I 2 Driver, Rã Đông 2 Pha &amp; Tính Rời Rạc</h3>
@@ -383,21 +385,17 @@
         <strong>(2a) Nhu cầu theo Driver:</strong> &nbsp;
         <i>D</i><sub>k,i,t</sub> = <i>P</i><sub>k,t</sub><sup>final</sup> &middot; <i>r</i><sub>i,t</sub> (nếu <i>i</i> &isin; <b>I</b><sub>pax</sub>) &nbsp;&nbsp;|&nbsp;&nbsp;
         <i>D</i><sub>k,i,t</sub> = <i>T</i><sub>k,t</sub><sup>served</sup> &middot; <i>d</i><sub>i</sub><sup>table</sup> (nếu <i>i</i> &isin; <b>I</b><sub>table</sub>: Than 0.45 kg/bàn, Cồn 1.5 cốc/bàn, Vỉ 3.5 lượt/bàn)<br>
-        <strong>(2b) Ràng buộc 2 pha &amp; số nguyên:</strong> &nbsp;
-        <i>x</i><sub>k,i,t</sub><sup>(1)</sup> + <i>x</i><sub>k,i,t</sub><sup>(2)</sup> = <i>D&#770;</i><sub>k,i,t</sub> ; &nbsp;&nbsp;
-        <i>x</i><sub>k,i,t</sub><sup>(1)</sup> &approx; 0.70 &middot; <i>D&#770;</i><sub>k,i,t</sub> (Thịt rã đông: 75% Sáng / 25% Chiều) ; &nbsp;&nbsp;
-        <i>x</i><sub>k,i,t</sub><sup>(1)</sup>, <i>x</i><sub>k,i,t</sub><sup>(2)</sup> &isin; <b>Z</b><sub>&ge; 0</sub> (&forall; <i>i</i> &isin; <b>I</b><sub>int</sub>)
+        <strong>(2b) Hai pha &amp; số nguyên:</strong> &nbsp;
+        <i>x</i><sup>(1)</sup> = 0,75 (1 + &delta;<sub>i</sub>) <i>D</i><sup>sáng</sup> ; &nbsp;&nbsp; <i>x</i><sup>(2)</sup> = max(0, (1 + &delta;<sub>i</sub>) <i>D</i><sup>15h</sup> &minus; <i>x</i><sup>(1)</sup>) ; &nbsp;&nbsp; &delta;<sub>i</sub> = 10% cho thịt, hải sản theo kg, 0 cho hàng khác ; &nbsp;&nbsp;
+        <i>x</i><sup>(1)</sup>, <i>x</i><sup>(2)</sup> &isin; <b>Z</b><sub>&ge; 0</sub> (&forall; <i>i</i> &isin; <b>I</b><sub>int</sub>)
     </div>
 
     <div style="page-break-inside: avoid;">
-    <h3>4.3. Mô Hình Con 3 — Kiểm Soát Tồn Kho Ngẫu Nhiên (SS, ROP, EOQ) &amp; Làm Tròn Kiện CK</h3>
-    <p>Với nhu cầu ngày phân phối chuẩn <i>D</i><sub>i</sub> ~ <i>N</i>(&mu;<sub>i</sub>, &sigma;<sub>i</sub><sup>2</sup>) và mức độ phục vụ <i>SL</i> = 99% &rArr; <i>Z</i><sub>0.99</sub> = 2.33:</p>
+    <h3>4.3. Mô Hình Con 3 — Tồn Kho An Toàn &amp; Làm Tròn Kiện CK</h3>
+    <p>App dùng tồn an toàn theo tỷ lệ nhu cầu một ngày: <i>SS</i> = <i>s</i><sub>g(i)</sub> &middot; <i>D&#770;</i> (thịt 0,3; hải sản 0,25; than, đồ uống lon chai 1,0; mặc định 0,5), là giả định vận hành. Công thức <i>SS</i> = <i>Z</i>&sigma;&radic;<i>L</i>, ROP, EOQ chỉ để tham khảo; mức phục vụ một phía: <i>Z</i> = 1,65 &asymp; 95%, 1,96 &asymp; 97,5%, 2,33 &asymp; 99%.</p>
     <div class="math-box">
-        <i>SS</i><sub>i</sub> = <i>Z</i><sub>0.99</sub> &middot; &radic;(<i>L</i><sub>i</sub> &middot; &sigma;<sub>i</sub><sup>2</sup>) , &nbsp;&nbsp;
-        <i>ROP</i><sub>i</sub> = &mu;<sub>i</sub> &middot; <i>L</i><sub>i</sub> + <i>SS</i><sub>i</sub> , &nbsp;&nbsp;
-        <i>EOQ</i><sub>i</sub> = &radic;( <span class="frac"><span class="num">2 &middot; (365 &middot; &mu;<sub>i</sub>) &middot; <i>S</i><sub>i</sub></span><span class="den"><i>h</i><sub>i</sub></span></span> )<br>
         <strong>Số kiện đặt Bếp Trung Tâm (Tab 2):</strong> &nbsp;
-        <i>n</i><sub>k,i,t</sub> = &lceil; <span class="frac"><span class="num">max(0, &nbsp; <i>D&#770;</i><sub>k,i,t+1</sub> + <i>SS</i><sub>k,i</sub> &minus; <i>I</i><sub>k,i,t</sub><sup>cur</sup>)</span><span class="den"><i>u</i><sub>i</sub></span></span> &rceil; &isin; <b>Z</b><sub>&ge; 0</sub> , &nbsp;&nbsp;
+        <i>n</i><sub>k,i,t</sub> = &lceil; <span class="frac"><span class="num">max(0, &nbsp; <i>D&#770;</i><sub>k,i,t+1</sub> + <i>SS</i><sub>k,i</sub> &minus; <i>I</i><sub>k,i,t+1</sub><sup>beg</sup>)</span><span class="den"><i>u</i><sub>i</sub></span></span> &rceil; &isin; <b>Z</b><sub>&ge; 0</sub> , &nbsp;&nbsp;
         <i>Q</i><sub>k,i,t</sub><sup>CK</sup> = <i>n</i><sub>k,i,t</sub> &middot; <i>u</i><sub>i</sub>
     </div>
     </div>
@@ -409,13 +407,13 @@
         <strong>(4b) Sai lệch kiểm toán &amp; Vòng lặp 24h:</strong> &nbsp;
         &Delta;<sub>k,i,t</sub> = <i>I</i><sub>k,i,t</sub><sup>actual</sup> &minus; <i>I</i><sub>k,i,t</sub><sup>theo</sup> ; &nbsp;&nbsp;
         <i>V</i><sub>k,i,t</sub><sup>var</sup> = &Delta;<sub>k,i,t</sub> &middot; <i>c</i><sub>i</sub> ; &nbsp;&nbsp;
-        <i>I</i><sub>k,i,t+1</sub><sup>cur</sup> = <i>I</i><sub>k,i,t</sub><sup>actual</sup> (Áp tồn sang Tab 2)
+        <i>I</i><sub>k,i,t+1</sub><sup>beg</sup> = <i>I</i><sub>k,i,t</sub><sup>actual</sup> (khóa sổ 22h30, chuyển đúng một lần)
     </div>
 
-    <h3>4.5. Mô Hình Con 5 — Học Máy Thích Nghi Hiệu Chỉnh Định Mức BOM (San Bằng Mũ &alpha; = 0.30)</h3>
+    <h3>4.5. Mô Hình Con 5 — Hiệu Chỉnh Định Mức Bằng San Bằng Mũ (&alpha; = 0,30)</h3>
     <div class="math-box">
-        <i>r</i><sub>i, t</sub><sup>obs</sup> = <span class="frac"><span class="num"><i>Q</i><sub>k,i,t</sub><sup>manual</sup></span><span class="den"><i>P</i><sub>k,t</sub><sup>final</sup></span></span> &nbsp;&nbsp;&rArr;&nbsp;&nbsp;
-        <i>r</i><sub>i, t+1</sub> = (1 &minus; &alpha;<sub>learn</sub>) &middot; <i>r</i><sub>i, t</sub> + &alpha;<sub>learn</sub> &middot; <i>r</i><sub>i, t</sub><sup>obs</sup> = 0.70 &middot; <i>r</i><sub>i, t</sub> + 0.30 &middot; <span class="frac"><span class="num"><i>Q</i><sub>k,i,t</sub><sup>manual</sup></span><span class="den"><i>P</i><sub>k,t</sub><sup>final</sup></span></span>
+        <i>r</i><sub>i</sub><sup>obs</sup> = &Sigma; lượng dùng thật / &Sigma; khách thực tế &nbsp;&nbsp;&rArr;&nbsp;&nbsp;
+        <i>r</i><sub>i</sub><sup>mới</sup> = 0,70 &middot; <i>r</i><sub>i</sub> + 0,30 &middot; <i>r</i><sub>i</sub><sup>obs</sup> , &nbsp; giới hạn ±10% mỗi lần; tối thiểu 7 mẫu, mỗi ngày-chi nhánh dùng một lần
     </div>
 
     <h3>4.6. Mô Hình Con 6 — Ma Trận Kỹ Thuật Thực Đơn (Kasavana &amp; Smith 4 Quadrants)</h3>
@@ -432,7 +430,7 @@
             <tr>
                 <td style="text-align:center;"><span class="badge-quad q-star">STAR (Ngôi sao)</span></td>
                 <td style="text-align:center;"><i>Q</i><sub>m</sub> &ge; <i>Q&#772;</i> &nbsp;&and;&nbsp; <i>CM</i><sub>m</sub> &ge; <i>CM&#772;</i></td>
-                <td>Món chủ lực sinh lời cao nhất; tăng Safety Stock +15%, cấm tuyệt đối đứt hàng.</td>
+                <td>Món chủ lực sinh lời cao nhất; không để đứt hàng.</td>
             </tr>
             <tr>
                 <td style="text-align:center;"><span class="badge-quad q-plow">PLOWHORSE (Ngựa thồ)</span></td>

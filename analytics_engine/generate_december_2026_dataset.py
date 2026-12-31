@@ -15,7 +15,12 @@ SINH BỘ DỮ LIỆU VẬN HÀNH THÁNG 12/2026 (01/12/2026 - 31/12/2026) CHO C
   - c:\Project 1\data\december_2026\*.csv (6 file CSV chuẩn UTF-8-SIG để nạp thẳng vào thuật toán)
 """
 import os
+import sys
 from datetime import date, timedelta
+
+if '--ghi-de' not in sys.argv:
+    sys.exit('Script này sinh lại và GHI ĐÈ dữ liệu gốc trong data/. Chỉ chạy kèm --ghi-de khi thật sự muốn vậy.')
+
 import numpy as np
 import pandas as pd
 

@@ -8,12 +8,25 @@ Thư mục này được sử dụng để lưu trữ tập trung tất cả cá
 
 | Ngày lập | Tên tài liệu / Báo cáo | Mô tả tóm tắt | Liên kết mở file |
 | :---: | :--- | :--- | :--- |
-| **2026-10-28** | **Báo Cáo Thuật Toán & Cơ Sở Dữ Liệu K-BBQ** | Phân tích cơ chế lưu trữ khi điều chỉnh dự trù, thiết kế ERD 4 bảng Database chuẩn ERP, cam kết 4 bước giải thích code và thống kê chi tiết 9 thuật toán cốt lõi. | [Xem chi tiết](./2026-10-28_Bao_Cao_Thuat_Toan_Va_CSDL_KBBQ.md) |
-| **2026-10-28** | **Bộ Câu Hỏi & Hướng Dẫn Trả Lời Bảo Vệ Đồ Án** | Tổng hợp 9 câu hỏi xoáy sâu của giảng viên về toán học, cốt lõi code, thuật toán rã đông, EOQ, Menu Engineering kèm câu trả lời mẫu điểm 10. | [Xem chi tiết](./2026-10-28_Bo_Cau_Hoi_Va_Tra_Loi_Bao_Cao_Do_An.md) |
-| **2026-10-28** | **Cấu Trúc Thư Mục Dự Án Chuẩn Hóa** | Bản đồ quy hoạch 6 phân hệ thư mục con chức năng (frontend, server, analytics_engine, data, etl_scripts, docs). | [Xem chi tiết](./2026-10-28_Cau_Truc_Thu_Muc_Project_Chuan_Hoa.md) |
-| **2026-10-28** | **Hướng Dẫn Chạy Host & Web Server** | Giải thích nguyên nhân không mở được link host và cách chạy hệ thống 1-click qua file batch. | [Xem chi tiết](./2026-10-28_Huong_Dan_Chay_Host_Va_Web_Server.md) |
+| **2026-10-28** | **Báo Cáo Thuật Toán & Cơ Sở Dữ Liệu K-BBQ** | Nơi lưu dữ liệu, cơ sở dữ liệu 17 bảng và 9 thuật toán. | [Xem chi tiết](./2026-10-28_Bao_Cao_Thuat_Toan_Va_CSDL_KBBQ.md) |
+| **2026-10-28** | **Bộ Câu Hỏi & Hướng Dẫn Trả Lời Bảo Vệ Đồ Án** | Tổng hợp 9 câu hỏi xoáy sâu của giảng viên về toán học, cốt lõi code, thuật toán rã đông, EOQ, Menu Engineering kèm câu trả lời mẫu. | [Xem chi tiết](./2026-10-28_Bo_Cau_Hoi_Va_Tra_Loi_Bao_Cao_Do_An.md) |
+| **2026-10-28** | **Cấu Trúc Thư Mục Dự Án Chuẩn Hóa** | Vai trò của từng thư mục và file. | [Xem chi tiết](./2026-10-28_Cau_Truc_Thu_Muc_Project_Chuan_Hoa.md) |
+| **2026-10-28** | **Hướng Dẫn Chạy Host & Web Server** | Chạy máy chủ, vào từ máy khác cùng mạng, lỗi thường gặp. | [Xem chi tiết](./2026-10-28_Huong_Dan_Chay_Host_Va_Web_Server.md) |
 | **2026-10-28** | **Tính Năng Chỉnh Sửa Dự Trù Trực Tiếp** | Hướng dẫn và giải thích kỹ thuật 4 bước: cho phép nhân viên nhấp trực tiếp vào ô số lượng để sửa theo thực tế chuẩn bị của bếp. | [Xem chi tiết](./2026-10-28_Tinh_Nang_Sua_Du_Tru_Truc_Tiep.md) |
 | **2026-10-28** | **Định Dạng Số Nguyên Cho Trứng Gà (ĐVT: Quả)** | Chuẩn hóa định dạng số nguyên cho mặt hàng đếm rời (Trứng gà SKU 10001236, ĐVT: QUA), tự động làm tròn, đảm bảo Ca 1 + Ca 2 khớp 100% tổng và bước nhảy input step=1. | [Xem chi tiết](./2026-10-28_Dinh_Dang_So_Nguyen_Trung_Ga.md) |
+| **2026-11-25** | **Báo Cáo Tiến Độ (Điểm Quá Trình)** | Báo cáo 4 trang. Bản in: `Bao_Cao_Diem_QT_Project1_In_A4.html`. | [Xem chi tiết](./2026-11-25_Bao_Cao_Tong_Hop_Diem_QT_Project1.md) |
+| **2026-12-31** | **Mô Hình Hóa Toán Học** | Tập chỉ số, tham số, 6 mô hình con. | [Xem chi tiết](./2026-12-31_Mo_Hinh_Hoa_Toan_Hoc_Bai_Toan_KBBQ.md) |
+| **2026-12-31** | **Phân Tích Độ Nhạy** | Kết quả đổi bao nhiêu khi đổi từng tham số. | [Xem chi tiết](./2026-12-31_Phan_Tich_Do_Nhay_Tham_So_KBBQ.md) |
 
----
-*Ghi chú: Tất cả các báo cáo sinh ra tiếp theo sẽ được tự động cập nhật vào thư mục này.*
+## 📊 Số liệu
+
+* Mọi số vận hành là **dữ liệu mô phỏng**, tính từ `data/`. Kết quả rã đông nằm ở [results/backtest_defrost.json](results/backtest_defrost.json); hình vẽ lại bằng `python analytics_engine/make_figures.py`.
+* Đã bỏ các con số không tính lại được: giảm 90,9% / 68,7% / 99,1% thịt hủy, đứt hàng 4,8% → 0, vốn tồn kho 185 → 118 triệu, lãi gộp 64,2% → 68,7%, hao hụt 8,5% → 2,1%. Trang `Executive_Summary` trong `data/He_Thong_Toi_Uu_Kho_Nha_Hang_KBBQ.xlsx` vẫn còn các số này vì dữ liệu gốc được giữ nguyên; không trích dẫn trang đó.
+
+## ⚠️ File Word và PDF cần xuất lại
+
+| File | Cách làm |
+| :--- | :--- |
+| `Bao_Cao_Diem_QT_Project1.docx` | Sửa theo bản `.md` hoặc `.html` cùng tên, thay 4 hình |
+| `2026-12-31_Mo_Hinh_Hoa_Toan_Hoc_Bai_Toan_KBBQ.pdf` | Mở file `.html` cùng tên, in ra PDF |
+| `Bo_Cau_Hoi_Va_Tra_Loi_Bao_Ve_Do_An_KBBQ.pdf` | Mở file `.html` cùng tên, in ra PDF |

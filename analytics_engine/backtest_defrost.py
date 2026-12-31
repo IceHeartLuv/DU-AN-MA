@@ -63,7 +63,8 @@ def evaluate(f, p1, p2, params):
 
 
 def two_phase(f, ratio, buffer):
-    p1 = f.am * ratio
+    # Giống app (frontend/forecast.js, itemPlan): mức đệm áp cho cả hai pha.
+    p1 = f.am * (1 + buffer) * ratio
     return p1, (f.pm * (1 + buffer) - p1).clip(lower=0)
 
 

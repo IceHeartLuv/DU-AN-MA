@@ -145,10 +145,10 @@
       "ratio": 0.5,
       "du_kg": 250.5,
       "hong_kg": 175.4,
-      "thieu_kg": 4.4,
-      "luot_thieu": 3,
+      "thieu_kg": 0.0,
+      "luot_thieu": 0,
       "so_luot": 48,
-      "chi_phi_trieu": 40.25
+      "chi_phi_trieu": 38.58
     },
     {
       "ratio": 0.55,
@@ -233,12 +233,12 @@
     },
     {
       "ratio": 1.0,
-      "du_kg": 250.5,
-      "hong_kg": 175.4,
+      "du_kg": 263.7,
+      "hong_kg": 184.6,
       "thieu_kg": 0.0,
       "luot_thieu": 0,
       "so_luot": 48,
-      "chi_phi_trieu": 38.58
+      "chi_phi_trieu": 40.61
     }
   ],
   "do_nhay_muc_dem": [

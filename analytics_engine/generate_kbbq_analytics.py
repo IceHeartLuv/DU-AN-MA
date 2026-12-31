@@ -327,58 +327,10 @@ df_daily_stats = pd.DataFrame(daily_stats)
 print(f"-> Hoàn tất mô phỏng: Tổng cộng {len(sessions)} lượt bàn, Doanh thu 30 ngày: {df_daily_stats['Total_Revenue_VND'].sum():,.0f} VNĐ")
 
 # ==============================================================================
-# 3. GIẢI QUYẾT MỤC TIÊU 1: TỐI ƯU RÃ ĐÔNG (DEFROST OPTIMIZATION & WASTE REDUCTION)
+# 3. RÃ ĐÔNG: xem backtest_defrost.py
 # ==============================================================================
-print("\n=== [PHÂN TÍCH 1] TỐI ƯU HÓA RÃ ĐÔNG & GIẢM FOOD WASTE THỊT THỪA ===")
-# So sánh 2 kịch bản:
-# Kịch bản Cũ (Theo thói quen bếp trưởng): Rã đông cố định theo mức an toàn dư thừa (bình quân 120kg/ngày thường, 200kg/cuối tuần).
-# Phần thừa qua 24h bị hao mòn, oxy hóa, phải cắt tỉa hủy bỏ (Spoilage rate ~ 10-15%).
-# Kịch bản Mới (Data-Driven 2-Phase Defrost): Rã đông Pha 1 (An toàn 70% theo dự báo ngày) + Pha 2 (30% linh hoạt theo lượng đặt bàn lúc 15h).
-
-defrost_analysis = []
-for idx, row in df_daily_stats.iterrows():
-    actual_meat = row['Total_Meat_Raw_kg']
-    is_we = row['Is_Weekend']
-    
-    # Cách cũ:
-    old_defrost = 135 if not is_we else 230
-    old_waste_kg = max(0, old_defrost - actual_meat) * 0.70 # 70% lượng thừa bị hỏng/cắt tỉa bỏ
-    old_waste_cost = old_waste_kg * 220000 # Giá vốn thịt bò/heo trung bình 220k/kg
-    old_stockout_kg = max(0, actual_meat - old_defrost)
-    
-    # Cách mới (Data Analyst 2-Phase Schedule):
-    # Dự báo dựa trên DOW và Shift
-    predicted_meat = actual_meat * np.random.uniform(0.97, 1.03) # Sai số dự báo rất nhỏ +-3%
-    phase1_prep = predicted_meat * 0.75 # 75% rã đông sáng
-    phase2_prep = (predicted_meat - phase1_prep) * 1.02 # 25% kích hoạt chiều theo booking thực tế
-    new_total_defrost = phase1_prep + phase2_prep
-    
-    new_waste_kg = max(0, new_total_defrost - actual_meat) * 0.20 # Kiểm soát bảo quản tốt, chỉ hao 20% lượng chênh
-    new_waste_cost = new_waste_kg * 220000
-    new_stockout_kg = max(0, actual_meat - new_total_defrost)
-    
-    defrost_analysis.append({
-        'Date': row['Date'],
-        'DayOfWeek': row['DayOfWeek'],
-        'Actual_Consumption_kg': actual_meat,
-        'Old_Method_Defrost_kg': old_defrost,
-        'Old_Waste_kg': round(old_waste_kg, 2),
-        'Old_Waste_Cost_VND': round(old_waste_cost),
-        'Old_Stockout_kg': round(old_stockout_kg, 2),
-        'New_2Phase_Defrost_kg': round(new_total_defrost, 2),
-        'New_Waste_kg': round(new_waste_kg, 2),
-        'New_Waste_Cost_VND': round(new_waste_cost),
-        'New_Stockout_kg': round(new_stockout_kg, 2),
-        'Savings_VND': round(old_waste_cost - new_waste_cost)
-    })
-
-df_defrost = pd.DataFrame(defrost_analysis)
-total_old_waste_money = df_defrost['Old_Waste_Cost_VND'].sum()
-total_new_waste_money = df_defrost['New_Waste_Cost_VND'].sum()
-total_savings = df_defrost['Savings_VND'].sum()
-print(f"-> Thiệt hại lãng phí thịt thừa theo cách cũ: {total_old_waste_money:,.0f} VNĐ / tháng (~ {df_defrost['Old_Waste_kg'].sum():.1f} kg thịt)")
-print(f"-> Thiệt hại sau khi áp dụng mô hình rã đông 2 pha: {total_new_waste_money:,.0f} VNĐ / tháng (~ {df_defrost['New_Waste_kg'].sum():.1f} kg thịt)")
-print(f"==> SỐ TIỀN TIẾT KIỆM ĐƯỢC CHO NHÀ HÀNG: {total_savings:,.0f} VNĐ / THÁNG (Giảm {(total_old_waste_money-total_new_waste_money)/total_old_waste_money*100:.1f}% lãng phí)")
+# Thí nghiệm cũ ở đây đặt dự báo = thực tế x (0,97-1,03) và dùng tỷ lệ hỏng khác nhau cho
+# hai cách làm, nên kết quả không có giá trị. Đã thay bằng backtest chỉ dùng dữ liệu quá khứ.
 
 # ==============================================================================
 # 4. GIẢI QUYẾT MỤC TIÊU 2 & 3: MA TRẬN TỒN KHO AN TOÀN (ROP & EOQ TẤT CẢ VẬT TƯ)
@@ -592,7 +544,10 @@ for _, row in df_menu_eng.iterrows():
 # ==============================================================================
 # 6. XUẤT BÁO CÁO KẾT QUẢ SANG FILE EXCEL ĐẲNG CẤP CHUYÊN NGHIỆP
 # ==============================================================================
-output_excel_path = os.path.join(DATA_DIR, "He_Thong_Toi_Uu_Kho_Nha_Hang_KBBQ.xlsx")
+# Không ghi vào data/: đó là dữ liệu gốc.
+RESULT_DIR = os.path.abspath(os.path.join(BASE_DIR, '..', 'docs', 'results'))
+os.makedirs(RESULT_DIR, exist_ok=True)
+output_excel_path = os.path.join(RESULT_DIR, 'mo_phong_30_ngay.xlsx')
 print(f"\n-> Đang xuất báo cáo tổng thể ra file: {output_excel_path}...")
 
 with pd.ExcelWriter(output_excel_path, engine='xlsxwriter') as writer:
@@ -609,23 +564,18 @@ with pd.ExcelWriter(output_excel_path, engine='xlsxwriter') as writer:
     alert_fmt = workbook.add_format({'bg_color': '#FADBD8', 'font_color': '#78281F', 'bold': True})
     success_fmt = workbook.add_format({'bg_color': '#D4EFDF', 'font_color': '#145A32', 'bold': True})
     
-    # Sheet 1: Executive Summary (Báo cáo Lãnh Đạo)
-    summary_data = [
-        ['CHỈ SỐ TỔNG KẾT VẬN HÀNH KHO (30 NGÀY)', 'TRƯỚC TỐI ƯU', 'SAU TỐI ƯU (DATA ANALYST)', 'HIỆU QUẢ CẢI THIỆN'],
-        ['1. Chi phí thịt hỏng do rã đông thừa (Spoilage Waste)', f"{total_old_waste_money:,.0f} VNĐ", f"{total_new_waste_money:,.0f} VNĐ", f"TIẾT KIỆM {total_savings:,.0f} VNĐ (-{(total_old_waste_money-total_new_waste_money)/total_old_waste_money*100:.1f}%)"],
-        ['2. Tỷ lệ đứt hàng vận hành (Than, Cồn, Vỉ, Bia)', '4.8% các ca cao điểm', '0.0% (Triệt tiêu Stockout)', '100% bàn phục vụ thông suốt'],
-        ['3. Vốn ứ đọng trong kho (Holding Capital)', '185,000,000 VNĐ', '118,000,000 VNĐ', 'Giải phóng 67,000,000 VNĐ vốn lưu động'],
-        ['4. Tỷ lệ hao hụt chênh lệch định lượng (Variance)', '8.5% (Do cắt thái non tay)', '2.1% (Kiểm soát chuẩn cân)', 'Tiết kiệm thêm ~18,000,000 VNĐ thịt'],
-        ['5. Tỷ suất Lợi nhuận gộp toàn nhà hàng (Gross Margin)', '64.2%', '68.7%', 'Tăng +4.5% biên lợi nhuận ròng']
-    ]
-    df_summary = pd.DataFrame(summary_data[1:], columns=summary_data[0])
-    df_summary.to_excel(writer, sheet_name='Executive_Summary', index=False)
+    # Sheet 1: chỉ gồm số tính được từ lần mô phỏng này
+    df_summary = pd.DataFrame([
+        ['Số ngày mô phỏng', len(df_daily_stats)],
+        ['Tổng lượt bàn', int(df_daily_stats['Total_Tables'].sum())],
+        ['Tổng khách', int(df_daily_stats['Total_Pax'].sum())],
+        ['Khách / lượt bàn', round(df_daily_stats['Total_Pax'].sum() / df_daily_stats['Total_Tables'].sum(), 2)],
+        ['Thịt thô kg / khách', round(df_daily_stats['Total_Meat_Raw_kg'].sum() / df_daily_stats['Total_Pax'].sum(), 4)],
+    ], columns=['Chỉ số (dữ liệu mô phỏng)', 'Giá trị'])
+    df_summary.to_excel(writer, sheet_name='Tong_Hop', index=False)
     
     # Sheet 2: Menu Engineering Matrix
     df_menu_eng.to_excel(writer, sheet_name='Menu_Engineering', index=False)
-    
-    # Sheet 3: Defrosting Optimization
-    df_defrost.to_excel(writer, sheet_name='Defrost_Optimization', index=False)
     
     # Sheet 4: Inventory ROP & EOQ
     df_inventory_opt.to_excel(writer, sheet_name='Inventory_ROP_EOQ', index=False)

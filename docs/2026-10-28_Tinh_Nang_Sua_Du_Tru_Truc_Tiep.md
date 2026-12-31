@@ -1,4 +1,6 @@
 # ✏️ TÀI LIỆU KỸ THUẬT: TÍNH NĂNG CHỈNH SỬA DỰ TRÙ BẾP TRỰC TIẾP TRÊN GIAO DIỆN
+
+> **Cập nhật 31/12/2026.** Tài liệu này mô tả bản tháng 10 và được giữ để tham khảo. Hiện tại số sửa tay lưu ở máy chủ (`tbl_forecast_details`, kèm nhật ký `tbl_audit_log`), không lưu trong `localStorage`; mã nguồn nằm ở `frontend/ui.js` và `server/service.py`, không còn `app.js` hay `build_app_js.py`. Sửa pha 1 hoặc pha 2, tổng luôn bằng hai pha cộng lại.
 **Ngày cập nhật:** 28/10/2026  
 **Chức năng:** Cho phép nhân viên bếp / quản lý nhấp trực tiếp vào ô số lượng dự trù để sửa theo thực tế chuẩn bị của nhà hàng  
 **Lưu trữ tại:** `c:\Project 1\docs\2026-10-28_Tinh_Nang_Sua_Du_Tru_Truc_Tiep.md`
@@ -18,17 +20,17 @@
 ## 2. VỊ TRÍ LƯU TRỮ TRONG MÃ NGUỒN (FILE PATH & LOCATION)
 
 Các file mã nguồn đã được cập nhật triển khai tính năng:
-1. **[frontend/index.html](file:///c:/Project%201/frontend/index.html#L237-L256):**
+1. **`frontend/index.html`:**
    * Dòng 237 - 242: Thêm thanh trạng thái can thiệp `#overrideToolbarStatus` hiển thị số lượng món đã chỉnh tay kèm nút `↺ Khôi phục gốc`.
    * Dòng 248 - 253: Cập nhật tiêu đề bảng với biểu tượng bút chì `✏️` cho 3 cột: **Sáng (Ca 1)**, **Tối (Ca 2)**, và **Tổng Cả Ngày**.
-2. **[frontend/styles.css](file:///c:/Project%201/frontend/styles.css#L1399-L1530):**
+2. **`frontend/styles.css`:**
    * Định nghĩa style cho ô input chỉnh sửa `.erp-cell-input`, hiệu ứng hover, focus box-shadow màu hổ phách.
    * Định nghĩa class `.cell-edited` (nền vàng cam hổ phách `#fef3c7`, chữ đậm `#b45309`) để làm nổi bật ngay lập tức các dòng đã bị chỉnh sửa.
    * Nút hoàn tác tròn `.btn-revert-override` (`↺`) và nhãn người sửa `.override-tag`.
-3. **[frontend/app.js](file:///c:/Project%201/frontend/app.js#L1812-L1980):**
+3. **`frontend/app.js`:**
    * Dòng 1812 - 1880: Module quản lý ghi đè `KBBQ_MANUAL_OVERRIDES` (hàm `loadOverrides()`, `saveOverride()`, `removeOverride()`, `resetAllOverrides()`).
    * Dòng 1881 - 1980: Render các ô `<input>` kiểu số vào 3 cột dự trù, gắn sự kiện `change` tự động lưu và tái tính toán.
-4. **[etl_scripts/build_app_js.py](file:///c:/Project%201/etl_scripts/build_app_js.py#L464-L630):**
+4. **`etl_scripts/build_app_js.py`:**
    * Đồng bộ hóa toàn bộ logic trên vào template ETL script để không bị mất tính năng khi biên dịch lại dữ liệu danh mục.
 
 ---

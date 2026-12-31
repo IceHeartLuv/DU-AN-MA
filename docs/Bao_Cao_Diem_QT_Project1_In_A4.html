@@ -201,6 +201,11 @@
                 padding: 0;
                 box-shadow: none;
             }
+            /* Thu gọn để mỗi phần vừa đúng một trang A4 */
+            body { font-size: 10.3pt; line-height: 1.2; }
+            .data-table, .formula-box, .sign-table { font-size: 9.6pt !important; }
+            .figure-box img { max-height: 54mm; }
+            .figure-caption { font-size: 9pt; }
             .page-break {
                 border-top: none;
                 margin-top: 0;
@@ -256,17 +261,17 @@
         <h3>1.1. Mô Tả Nội Dung Đã Thực Hiện (Content &amp; Implementation Description)</h3>
         <p>Đề tài giải quyết bài toán quản trị kho bếp và dự trù nguyên vật liệu ca cho mô hình chuỗi nhà hàng nướng Hàn Quốc gồm <strong>1 Bếp Trung Tâm (Central Commissary - Hub) &amp; 4 Chi Nhánh Nhà Hàng</strong> (mỗi chi nhánh 24 bàn / 118 ghế, phục vụ Buffet Standard 299k, Buffet VIP 399k và Gọi món À la carte). Từ đầu học kỳ đến nay, nhóm đã hoàn thành:</p>
         <ul>
-            <li><strong>Chuẩn hóa dữ liệu Master Data ERP:</strong> Bóc tách và làm sạch <strong>124 mã nguyên vật liệu chuẩn ERP</strong> từ 4 bộ dữ liệu BOM gốc (<code>Danh_Muc_NVL_Chuan_ERP.xlsx</code>, <code>Bang_BOM_Chi_Tiet_ALC_BF.xlsx</code>, <code>BOM_Pha_Che_Chuan.xlsx</code>) chia theo 5 trạm bếp chuyên biệt.</li>
-            <li><strong>Xây dựng kiến trúc phần mềm 4 tầng hoàn chỉnh:</strong> Kết nối từ tầng Phân tích dữ liệu Python (Pandas/NumPy) ➔ Cơ sở dữ liệu SQLite 9 bảng (<code>data/kbbq_erp.db</code>) ➔ Máy chủ HTTP &amp; REST API đa cổng (<code>server/chain_server.py</code>) ➔ Giao diện Web ERP 5 phân hệ liên thông.</li>
+            <li><strong>Chuẩn hóa dữ liệu Master Data ERP:</strong> Bóc tách và làm sạch <strong>167 mã nguyên vật liệu</strong> từ các bộ dữ liệu BOM gốc (<code>Danh_Muc_NVL_Chuan_ERP.xlsx</code>, <code>Bang_BOM_Chi_Tiet_ALC_BF.xlsx</code>, <code>BOM_Do_Uong_Pha_Che_Chuan.xlsx</code>) chia theo 6 khu vực. Mọi số vận hành trong báo cáo là <strong>dữ liệu mô phỏng</strong>.</li>
+            <li><strong>Xây dựng kiến trúc phần mềm 4 tầng hoàn chỉnh:</strong> Kết nối từ tầng Phân tích dữ liệu Python (Pandas/NumPy) ➔ Cơ sở dữ liệu SQLite 17 bảng (<code>data/kbbq_erp.db</code>) ➔ Máy chủ HTTP &amp; REST API đa cổng (<code>server/chain_server.py</code>) ➔ Giao diện Web ERP 5 phân hệ liên thông.</li>
             <li><strong>Tự động hóa điều phối mặt bằng 24 bàn (3 Phân khu A, B, C):</strong> Hệ thống tự động đóng <strong>Khu C (6 bàn / 30 ghế)</strong> vào ngày thường vắng khách để tiết kiệm điện điều hòa, hệ thống hút khói âm bàn và nhân sự; chỉ mở Khu A (10 bàn 4 = 40 ghế) và Khu B (8 bàn 6 = 48 ghế).</li>
         </ul>
 
         <h3>1.2. Phân Tích Cơ Sở Lý Thuyết: Mô Hình Xác Suất Dự Báo Khách &amp; Trần Công Suất</h3>
-        <p>Thay vì dự trù cảm tính, hệ thống áp dụng lý thuyết <strong>Quản trị Công suất Dịch vụ (Service Capacity &amp; Yield Management)</strong>. Gọi <em>P<sub>booked</sub></em> là số khách đặt bàn trước lúc 16h, <em>α<sub>no-show</sub></em> là xác suất khách hủy lịch (8% ngày thường; 5% ngày lễ) và <em>β<sub>walk-in</sub></em> là tỷ trọng khách vãng lai không đặt trước (55% ngày thường; 35%–45% cuối tuần/lễ tết). Tổng lượng khách thực tế đón (<em>P<sub>final</sub></em>) và số lượt bàn phục vụ (<em>T<sub>served</sub></em>) được xác định bởi hệ phương trình:</p>
+        <p>Gọi <em>B</em> là khách đặt lẻ, <em>G</em> là khách đoàn, <em>α</em> là tỷ lệ không đến. Khách vãng lai được dự báo bằng hồi quy tuyến tính <em>a + bB</em>, học riêng từng loại ngày từ dữ liệu mô phỏng tháng 12/2026. (α; a; b): ngày thường (7,0%; 10,03; 0,693), cuối tuần (5,7%; 3,22; 1,407), ngày lễ (5,0%; 21,29; 1,288 – chỉ 3 ngày dữ liệu). Sai số trung bình khi thử trên 17–31/12, không tính lễ: 4,9% lúc sáng, 4,7% lúc 15h.</p>
         <div class="formula-box">
-            <strong>(1) Dự báo nhu cầu khách:</strong> P<sub>est</sub> = [ P<sub>booked</sub> × (1 − α<sub>no-show</sub>) ] / (1 − β<sub>walk-in</sub>) &nbsp;&nbsp;|&nbsp;&nbsp;
-            <strong>(2) Hàm đóng/mở Khu C:</strong> S<sub>active</sub> = 118 ghế (24 bàn) nếu (P<sub>booked</sub> &gt; 65 ∨ Cuối tuần ∨ Lễ Tết), ngược lại S<sub>active</sub> = 88 ghế (18 bàn)<br>
-            <strong>(3) Chặn trần công suất vật lý:</strong> P<sub>final</sub> = min( round(P<sub>est</sub>), S<sub>active</sub> × R<sub>turn</sub> ) &nbsp;&nbsp;với hệ số xoay bàn R<sub>turn</sub> ∈ [1.7 ; 2.8] lượt/ca
+            <strong>(1) Dự báo khách:</strong> P = B(1 − α) + a + bB + 0,98G &nbsp;&nbsp;|&nbsp;&nbsp;
+            <strong>(2) Mở Khu C:</strong> 118 ghế (24 bàn) nếu B ≥ 50 ∨ G ≥ 20 ∨ Cuối tuần ∨ Lễ, ngược lại 88 ghế (18 bàn)<br>
+            <strong>(3) Chặn trần:</strong> P<sub>final</sub> = min( round(P), ghế × R, 3,6 × round(bàn × R) ) &nbsp;&nbsp;với R ∈ [1,7 ; 2,8] lượt/ngày
         </div>
 
         <h3>1.3. Hình Ảnh Minh Họa Phần 1 (Kiến Trúc Hệ Thống 4 Tầng &amp; Công Suất Phân Khu 24 Bàn)</h3>
@@ -276,77 +281,83 @@
         </div>
 
         <!-- ========================================================================= -->
-        <!-- TRANG 2: CƠ SỞ DỮ LIỆU QUAN HỆ 9 BẢNG SQLITE & SERVER ĐA CỔNG REST API     -->
+        <!-- TRANG 2: CƠ SỞ DỮ LIỆU QUAN HỆ 17 BẢNG SQLITE & SERVER ĐA CỔNG REST API     -->
         <!-- ========================================================================= -->
         <div class="page-break"></div>
-        <h2>PHẦN 2 (TRANG 2): CƠ SỞ DỮ LIỆU 9 BẢNG SQLITE &amp; ĐỒNG BỘ ĐA CỔNG THỜI GIAN THỰC</h2>
+        <h2>PHẦN 2 (TRANG 2): CƠ SỞ DỮ LIỆU 17 BẢNG SQLITE &amp; MÁY CHỦ NHIỀU MÁY CÙNG MẠNG</h2>
 
         <h3>2.1. Mô Tả Nội Dung Đã Thực Hiện (Content &amp; Implementation Description)</h3>
         <p>Để vận hành cho cả chuỗi nhà hàng nhiều cơ sở, nhóm đã xây dựng tầng Backend hoàn chỉnh trong thư mục <code>server/</code>:</p>
         <ul>
-            <li><strong>Cơ sở dữ liệu SQLite 9 bảng (<code>server/database.py</code> &amp; <code>data/kbbq_erp.db</code>):</strong> Quản lý tập trung toàn bộ dữ liệu danh mục, dự trù, đơn hàng Bếp Trung Tâm, phiếu vay mượn nội bộ, kiểm kê cuối ngày và lịch sử AI hiệu chỉnh định mức BOM.</li>
-            <li><strong>Máy chủ Đa luồng Đa cổng (<code>server/chain_server.py</code>):</strong> Vận hành trên kiến trúc <code>ReusableThreadingHTTPServer</code> hỗ trợ đồng thời <strong>Dual-Stack IPv4 (<code>0.0.0.0</code>) và IPv6 (<code>::1</code>)</strong>, tích hợp hàm Win32 API vô hiệu hóa chế độ khóa chuột <code>QuickEdit</code> của Windows CMD. Máy chủ mở song song 10 cổng mạng: <code>:8080</code> (Toàn chuỗi), <code>:8000</code> (Bếp Trung Tâm - CK) và <code>:8001</code>..<code>:8004</code> (Nhà hàng CN1..CN4).</li>
+            <li><strong>Cơ sở dữ liệu SQLite 17 bảng (<code>server/database.py</code>):</strong> trung tâm là sổ giao dịch kho <code>tbl_stock_moves</code>. Tồn kho bằng tổng giao dịch: tồn đầu, nhập, tiêu thụ, vay mượn, chênh lệch kiểm kê.</li>
+            <li><strong>Máy chủ HTTP (<code>server/chain_server.py</code>):</strong> 6 cổng: <code>:8080</code> (toàn chuỗi), <code>:8000</code> (Bếp Trung Tâm), <code>:8001</code>–<code>:8004</code> (CN1–CN4). Máy khác cùng mạng vào bằng địa chỉ IP của máy chủ.</li>
+            <li><strong>Đăng nhập ở máy chủ (<code>server/auth.py</code>):</strong> mật khẩu băm PBKDF2; mỗi thao tác kiểm tra trạm và chi nhánh của tài khoản.</li>
         </ul>
 
-        <h3>2.2. Phân Tích Cơ Sở Lý Thuyết: Toàn Vẹn Giao Dịch ACID &amp; Đồng Bộ Kép (Dual-Persistence)</h3>
-        <p>Hệ thống CSDL được thiết kế đạt chuẩn dạng chuẩn thứ ba (<strong>3NF - Third Normal Form</strong>) kết hợp lưu trữ lai JSON (Hybrid Relational-JSON) cho các chứng từ theo lô. Để giải quyết bài toán <strong>Tương tranh đa luồng (Multi-Thread Concurrency)</strong> khi 5 cơ sở cùng đọc/ghi vào một tệp SQLite duy nhất, hệ thống áp dụng 3 cơ chế lý thuyết:</p>
+        <h3>2.2. Toàn Vẹn Dữ Liệu &amp; Làm Việc Khi Mất Mạng</h3>
         <ol>
-            <li><strong>Khóa loại trừ tương hỗ (Mutual Exclusion Lock - <code>DB_LOCK = threading.Lock()</code>):</strong> Đảm bảo tính tuần tự hóa (Serializability) cho mọi giao dịch ghi (<code>INSERT ... ON CONFLICT DO UPDATE</code>), ngăn chặn hoàn toàn lỗi <em>Database Locked</em>.</li>
-            <li><strong>Nhật ký kiểm toán bất biến (Immutable Audit Trail):</strong> Mỗi khi Bếp trưởng sửa số lượng tại Tab 1, hệ thống vừa cập nhật bảng trạng thái <code>tbl_forecast_details</code>, vừa ghi thêm một bản ghi lịch sử vào <code>tbl_forecast_adjustments</code> (lưu rõ <code>system_qty</code>, <code>manual_qty</code>, người sửa, thời gian) nhằm chống gian lận và làm dữ liệu huấn luyện cho thuật toán AI ở Tab 5.</li>
-            <li><strong>Kiến trúc Offline-First &amp; Đồng bộ Polling 5 giây:</strong> Dữ liệu được ghi tức thời vào <code>localStorage</code> của trình duyệt (độ trễ 0 ms) đồng thời đẩy bất đồng bộ qua <strong>6 REST API Endpoints</strong> (<code>GET /api/state</code>, <code>POST /api/override</code>, <code>POST /api/ck-order</code>, <code>POST /api/ist</code>, <code>POST /api/eod</code>, <code>POST /api/calibrate-bom</code>), đảm bảo mọi thay đổi giữa các cổng <code>:8000</code>..<code>:8004</code> tự động đồng bộ sau tối đa 5 giây.</li>
+            <li><strong>Giao dịch và ràng buộc:</strong> mỗi thao tác chạy trong một giao dịch SQLite; khóa ngoại và <code>CHECK</code> chặn số âm, mã lạ. Dữ liệu sai trả mã 400, thiếu quyền 401/403, bản ghi cũ hơn trả 409 để không đè số của người khác.</li>
+            <li><strong>Nhật ký thay đổi:</strong> ai sửa, lúc nào, số cũ và số mới đều ghi vào <code>tbl_audit_log</code>. Mở khóa sổ cần quyền quản lý và lý do.</li>
+            <li><strong>Mất mạng:</strong> thao tác nằm trong hàng đợi của trình duyệt, có mã riêng nên gửi lặp không bị ghi hai lần. Có mạng lại thì gửi hết rồi mới tải dữ liệu về. Dữ liệu máy khác được tải mỗi 5 phút hoặc khi bấm nút đồng bộ.</li>
         </ol>
 
         <table class="data-table">
             <thead>
                 <tr>
-                    <th width="6%">STT</th>
-                    <th width="24%">Tên Bảng SQLite</th>
-                    <th width="26%">Khóa Chính / Ràng Buộc</th>
-                    <th width="44%">Chức Năng Lưu Trữ &amp; Liên Kết Nghiệp Vụ</th>
+                    <th width="8%">Số bảng</th>
+                    <th width="44%">Tên Bảng</th>
+                    <th width="12%">Thuộc phần</th>
+                    <th width="36%">Lưu trữ</th>
                 </tr>
             </thead>
             <tbody>
                 <tr>
-                    <td style="text-align:center;">1–2</td>
+                    <td style="text-align:center;">2</td>
                     <td><code>tbl_outlets</code>, <code>tbl_items</code></td>
-                    <td><code>outlet_id</code> (PK), <code>item_sku</code> (PK)</td>
-                    <td>Lưu danh mục 5 điểm vận hành (CK, CN1..CN4) và 124 mã SKU chuẩn ERP, ĐVT, <code>rate_per_pax</code>.</td>
+                    <td>Danh mục</td>
+                    <td>5 điểm vận hành, 167 mã hàng, định mức, giá vốn, quy cách.</td>
                 </tr>
                 <tr>
-                    <td style="text-align:center;">3–5</td>
-                    <td><code>tbl_daily_forecast</code>, <code>tbl_forecast_details</code>, <code>tbl_forecast_adjustments</code></td>
-                    <td><code>UNIQUE(plan_date, outlet_id, item_sku)</code></td>
-                    <td>Lưu kế hoạch khách đón, chi tiết số lượng sửa tay Ca 1 / Ca 2 ở <strong>Tab 1</strong> và bảng lịch sử kiểm toán (Audit Log).</td>
+                    <td style="text-align:center;">4</td>
+                    <td><code>tbl_daily_forecast</code>, <code>tbl_forecast_details</code>, <code>tbl_ck_orders</code>, <code>tbl_ck_order_lines</code></td>
+                    <td>Tab 1, 2</td>
+                    <td>Khách đặt, số bếp trưởng sửa, đơn gửi Bếp Trung Tâm, lượng nhận thực tế.</td>
                 </tr>
                 <tr>
-                    <td style="text-align:center;">6–8</td>
-                    <td><code>tbl_ck_orders</code>, <code>tbl_ist_transfers</code>, <code>tbl_eod_audits</code></td>
-                    <td><code>UNIQUE(plan_date, outlet_id)</code> / <code>plan_date</code></td>
-                    <td>Lưu đơn đặt hàng Bếp TT (<strong>Tab 2</strong>), phiếu vay mượn nội bộ (<strong>Tab 3</strong>) và biên bản chốt sổ kiểm kê 22h30 (<strong>Tab 4</strong>).</td>
+                    <td style="text-align:center;">5</td>
+                    <td><code>tbl_stock_moves</code>, <code>tbl_consumption</code>, <code>tbl_ist</code>, <code>tbl_eod_counts</code>, <code>tbl_eod_locks</code></td>
+                    <td>Tab 3, 4</td>
+                    <td>Sổ giao dịch, lượng dùng thật, vay mượn, kiểm kê, khóa sổ.</td>
                 </tr>
                 <tr>
-                    <td style="text-align:center;">9</td>
-                    <td><code>tbl_bom_calibrations</code></td>
-                    <td><code>item_sku</code> (PK)</td>
-                    <td>Lưu định mức gốc và định mức mới do AI hiệu chỉnh (<strong>Tab 5</strong>), cập nhật trực tiếp vào <code>tbl_items</code>.</td>
+                    <td style="text-align:center;">2</td>
+                    <td><code>tbl_calibrations</code>, <code>tbl_calibration_samples</code></td>
+                    <td>Tab 5</td>
+                    <td>Định mức cũ và mới, mẫu đã dùng.</td>
+                </tr>
+                <tr>
+                    <td style="text-align:center;">4</td>
+                    <td><code>tbl_users</code>, <code>tbl_sessions</code>, <code>tbl_ops</code>, <code>tbl_audit_log</code></td>
+                    <td>Kiểm soát</td>
+                    <td>Đăng nhập, chống gửi lặp, nhật ký thay đổi.</td>
                 </tr>
             </tbody>
         </table>
 
-        <h3>2.3. Hình Ảnh Minh Họa Phần 2 (Lược Đồ ERD 9 Bảng SQLite &amp; Luồng Đồng Bộ Đa Cổng)</h3>
+        <h3>2.3. Hình Ảnh Minh Họa Phần 2 (17 Bảng SQLite &amp; Sổ Giao Dịch Kho)</h3>
         <div class="figure-box">
-            <img src="figures/fig2_erd_database_sync.png" alt="Hình 2: Lược đồ quan hệ thực thể 9 bảng SQLite">
-            <div class="figure-caption">Hình 2.1: Lược đồ quan hệ thực thể (ERD) của 9 bảng trong CSDL kbbq_erp.db và luồng đồng bộ thời gian thực qua Multi-Port Server.</div>
+            <img src="figures/fig2_erd_database.png" alt="Hình 2: 17 bảng SQLite và sổ giao dịch kho">
+            <div class="figure-caption">Hình 2.1: 17 bảng của CSDL. Mọi chứng từ kho đều ghi vào sổ giao dịch tbl_stock_moves.</div>
         </div>
 
         <!-- ========================================================================= -->
         <!-- TRANG 3: MÔ HÌNH MRP-I, RÃ ĐÔNG 2 PHA & TỐI ƯU TỒN KHO (ROP / SS / EOQ)   -->
         <!-- ========================================================================= -->
         <div class="page-break"></div>
-        <h2>PHẦN 3 (TRANG 3): LÝ THUYẾT MRP-I, LẬP LỊCH RÃ ĐÔNG 2 PHA &amp; TỐI ƯU TỒN KHO (ROP / EOQ)</h2>
+        <h2>PHẦN 3 (TRANG 3): LÝ THUYẾT MRP-I, LẬP LỊCH RÃ ĐÔNG 2 PHA &amp; TỒN KHO AN TOÀN</h2>
 
         <h3>3.1. Mô Tả Nội Dung Đã Thực Hiện (Content &amp; Implementation Description)</h3>
-        <p>Trong tệp <code>analytics_engine/generate_kbbq_analytics.py</code> (636 dòng Python) và <code>frontend/app.js</code>, nhóm đã xây dựng động cơ mô phỏng <strong>Monte Carlo 30 ngày hoạt động liên tục</strong> (mô phỏng hơn <strong>1.500 lượt bàn</strong> ăn trưa/tối) để kiểm chứng hiệu quả của lịch rã đông thịt 2 pha, thiết lập bộ chỉ số tồn kho an toàn cho toàn bộ vật tư trọng yếu, chuẩn hóa làm tròn số nguyên cho các mặt hàng nguyên chiếc (<code>isIntegerUom</code>: Trứng gà, Bia, Soju, Cồn thạch) và tự động tính số kiện đặt hàng về Bếp Trung Tâm.</p>
+        <p>Lượng dự trù được tính từ khách dự báo và định mức; lịch rã đông chia hai pha; hàng đếm chiếc làm tròn số nguyên; số kiện đặt làm tròn lên theo quy cách. Hiệu quả rã đông được đo bằng <code>analytics_engine/backtest_defrost.py</code> trên bộ dữ liệu mô phỏng tháng 12/2026 (31 ngày × 4 chi nhánh).</p>
 
         <h3>3.2. Phân Tích Cơ Sở Lý Thuyết &amp; Các Mô Hình Toán Học Tối Ưu Kho</h3>
         <ol>
@@ -359,66 +370,59 @@
                 </ul>
             </li>
             <li><strong>Lý thuyết Lập lịch Rã đông Thịt 2 Pha (Two-Stage Stochastic Defrost Scheduling):</strong>
-                Thịt sau rã đông quá 24 giờ bị chảy dịch (Drip Loss) và oxy hóa myoglobin khiến 70% lượng dư phải cắt bỏ. Mô hình chia quy trình rã đông thành <strong>Pha 1 lúc 07:00 sáng (70%–75% nhu cầu dự báo)</strong> và <strong>Pha 2 lúc 15:00 chiều (25%–30% điều chỉnh theo lượng đặt bàn thực tế buổi chiều)</strong>. Kết quả mô phỏng 30 ngày cho thấy lượng thịt thừa bị hủy giảm từ <strong>185,4 kg/tháng xuống 16,8 kg/tháng (giảm 90,9%, tiết kiệm ~37,1 triệu VNĐ/tháng/chi nhánh)</strong>.
+                Thịt đã rã đông chỉ giữ được khoảng 24 giờ. <strong>Pha 1 lúc 07:00</strong> rã 75% nhu cầu theo dự báo sáng; <strong>Pha 2 lúc 15:00</strong> tính lại theo số khách đã đặt rồi rã phần còn thiếu. Nhu cầu có đệm 10%. <strong>Backtest trên dữ liệu mô phỏng 17–31/12/2026</strong> (48 ngày-chi nhánh, không tính lễ, mỗi dự báo chỉ học từ các ngày trước): so với rã đông cố định mức cao (P95), lượng thịt dư giảm từ <strong>1.009,4 kg xuống 250,5 kg (−75,2%)</strong>, lượng thiếu giảm từ 25,4 kg xuống 0. Phần lớn lợi ích đến từ việc dự báo theo số khách đặt: cùng dự báo đó mà chỉ rã đông 1 pha cũng cho 242,6 kg dư và 0,5 kg thiếu. Các cách làm chịu cùng tỷ lệ hỏng giả định 70%. Tiêu chí chọn mức đệm đã đổi sau khi xem kết quả, nên phần đánh giá không độc lập hoàn toàn.
             </li>
-            <li><strong>Mô hình Tồn kho An toàn (SS), Điểm đặt hàng lại (ROP), Lượng đặt kinh tế (EOQ) &amp; Làm tròn kiện CK:</strong>
-                Với nhu cầu tiêu thụ ngẫu nhiên tuân theo phân phối chuẩn <em>D ~ N(μ<sub>d</sub>, σ<sub>d</sub>²)</em>, thời gian giao hàng <em>L</em> ngày, để đạt mức phục vụ <strong>SL = 99% (Z = 2.33)</strong> không đứt hàng giữa ca:
-                <div class="formula-box">
-                    <strong>Safety Stock:</strong> SS = Z × √(L × σ<sub>d</sub>²) &nbsp;|&nbsp;
-                    <strong>Reorder Point:</strong> ROP = (μ<sub>d</sub> × L) + SS &nbsp;|&nbsp;
-                    <strong>Wilson EOQ:</strong> EOQ = √[ (2 × D<sub>năm</sub> × S) / H ] &nbsp;|&nbsp;
-                    <strong>Số Kiện CK:</strong> N<sub>pkg</sub> = ⌈ max(0, D<sub>mai</sub> + SS − I<sub>tồn</sub>) / PkgSize ⌉
-                </div>
+            <li><strong>Đặt hàng Bếp Trung Tâm và tồn an toàn:</strong>
+                <div class="formula-box">N<sub>kiện</sub> = ⌈ max(0, D + s<sub>g</sub>D − I<sub>tồn đầu</sub>) / Quy cách ⌉</div>
+                Tỷ lệ s<sub>g</sub> theo nhóm hàng (thịt 30%, hải sản 25%, than và đồ uống 100% nhu cầu một ngày) là giả định vận hành. SS = Zσ√L, ROP và EOQ chỉ được khảo sát trong phần phân tích; app không dùng để đặt hàng vì Bếp Trung Tâm giao mỗi ngày.
             </li>
         </ol>
 
-        <h3>3.3. Hình Ảnh Minh Họa Phần 3 (Thực Nghiệm Giảm 90.9% Lãng Phí Thịt &amp; Đồ Thị Răng Cưa ROP/EOQ)</h3>
+        <h3>3.3. Hình Ảnh Minh Họa Phần 3 (Backtest Rã Đông Trên Dữ Liệu Mô Phỏng)</h3>
         <div class="figure-box">
-            <img src="figures/fig3_algorithms_defrost_rop.png" alt="Hình 3: Thực nghiệm rã đông 2 pha 30 ngày và Mô hình ROP/EOQ">
-            <div class="figure-caption">Hình 3.1: (A) Kết quả mô phỏng 30 ngày chứng minh Rã đông 2 pha giảm 90.9% thịt hủy bỏ và (B) Đồ thị răng cưa kiểm soát tồn kho ROP, Safety Stock &amp; EOQ.</div>
+            <img src="figures/fig3_defrost_backtest.png" alt="Hình 3: Backtest rã đông">
+            <div class="figure-caption">Hình 3.1: (A) Thịt dư và thiếu theo cách rã đông, 48 ngày-chi nhánh; (B) Ảnh hưởng của mức đệm. Dữ liệu mô phỏng.</div>
         </div>
 
         <!-- ========================================================================= -->
-        <!-- TRANG 4: LIÊN THÔNG 5 TAB ERP, ĐỐI SOÁT EOD, MENU ENGINEERING & AI BOM     -->
+        <!-- TRANG 4: LIÊN THÔNG 5 TAB ERP, ĐỐI SOÁT EOD, MENU ENGINEERING & HIỆU CHỈNH     -->
         <!-- ========================================================================= -->
         <div class="page-break"></div>
-        <h2>PHẦN 4 (TRANG 4): LIÊN THÔNG 5 PHÂN HỆ ERP, ĐỐI SOÁT EOD, MENU ENGINEERING &amp; AI TỰ HỌC BOM</h2>
+        <h2>PHẦN 4 (TRANG 4): LIÊN THÔNG 5 PHÂN HỆ ERP, ĐỐI SOÁT EOD, MENU ENGINEERING &amp; HIỆU CHỈNH ĐỊNH MỨC</h2>
 
         <h3>4.1. Mô Tả Nội Dung Đã Thực Hiện (Content &amp; Implementation Description)</h3>
-        <p>Nhóm đã hoàn thiện ứng dụng Web ERP gồm <strong>5 Tab nghiệp vụ liên thông khép kín</strong> kèm <strong>Phân quyền 5 Trạm Bếp</strong> và <strong>Bộ xuất báo cáo Excel 5 Worksheets thực tế (<code>.xls</code>)</strong>:</p>
+        <p>Nhóm đã hoàn thiện ứng dụng Web ERP gồm <strong>5 Tab nghiệp vụ liên thông khép kín</strong> kèm <strong>phân quyền 7 trạm</strong> và <strong>Bộ xuất báo cáo Excel 5 Worksheets thực tế (<code>.xls</code>)</strong>:</p>
         <ul>
-            <li><strong>Tab 1 (Dự trù Bếp 124 SKU) ➔ Tab 2 (Đặt hàng Bếp Trung Tâm):</strong> Cho phép sửa trực tiếp số lượng Sáng/Tối/Cả ngày tại Tab 1, tự động đồng bộ sang nhu cầu đặt hàng ngày mai ở Tab 2 (hỗ trợ sửa Tồn hiện tại, nút <code>−</code>/<code>+</code> chỉnh số kiện đặt và khóa đơn PO).</li>
-            <li><strong>Tab 3 (Vay mượn nội bộ IST) ➔ Tab 4 (Kiểm kê cuối ngày EOD 22h30):</strong> Mọi phiếu điều chuyển khẩn cấp giữa 4 chi nhánh ở Tab 3 tự động cộng vào cột <code>Mượn (+)</code> và trừ vào cột <code>Cho Mượn (-)</code> ở Tab 4. Nút <strong>🔄 Áp Tồn Sang Tab 2</strong> đẩy số đếm thực tế 22h30 sang làm tồn đầu đặt hàng ngày hôm sau.</li>
-            <li><strong>Tab 5 (Phân tích Menu Engineering &amp; AI Tự học định mức BOM):</strong> Tự động phân hạng 12 món chủ lực K-BBQ vào 4 góc phần tư chiến lược và tự động học từ dữ liệu sửa tay của Bếp trưởng để đề xuất định mức <code>rate_per_pax</code> mới.</li>
+            <li><strong>Tab 1 ➔ Tab 2:</strong> dự trù theo khách dự báo, sửa được từng pha; từ đó đề xuất số kiện đặt Bếp Trung Tâm. Lượng nhận thực tế ghi riêng với lượng đặt.</li>
+            <li><strong>Tab 3 ➔ Tab 4:</strong> phiếu vay mượn trừ kho bên cho khi xuất, cộng kho bên mượn khi nhận. Khóa sổ 22h30 chuyển số đếm thành tồn đầu ngày sau, đúng một lần. Chưa có số bán thì để trống, không thay bằng số dự trù.</li>
+            <li><strong>Tab 5:</strong> ma trận thực đơn 12 món (ước tính từ tỷ lệ gọi món giả định) và đề xuất hiệu chỉnh định mức từ lượng dùng thật.</li>
         </ul>
 
         <h3>4.2. Phân Tích Cơ Sở Lý Thuyết: Phương Trình Cân Bằng Vật Chất, Ma Trận Kasavana &amp; San Bằng Mũ</h3>
         <ol>
             <li><strong>Phương trình Bảo toàn &amp; Cân bằng Vật chất Cuối ngày (EOD Mass Balance &amp; Variance Equation):</strong>
                 <div class="formula-box">
-                    I<sub>lý thuyết</sub> = I<sub>tồn đầu (Tab 1)</sub> + Q<sub>nhập CK (Tab 2)</sub> + Σ Q<sub>mượn vào (Tab 3)</sub> − Σ Q<sub>cho mượn (Tab 3)</sub> − Q<sub>bán POS (Tab 1)</sub> &nbsp;&nbsp;|&nbsp;&nbsp;
+                    I<sub>lý thuyết</sub> = I<sub>tồn đầu</sub> + Q<sub>nhập CK (Tab 2)</sub> + Σ Q<sub>mượn vào (Tab 3)</sub> − Σ Q<sub>cho mượn (Tab 3)</sub> − Q<sub>lượng dùng thật</sub> &nbsp;&nbsp;|&nbsp;&nbsp;
                     Δ<sub>VNĐ</sub> = (I<sub>đếm thực tế 22h30</sub> − I<sub>lý thuyết</sub>) × Giá Vốn
                 </div>
             </li>
             <li><strong>Lý thuyết Ma trận Kỹ thuật Thực đơn 4 Góc phần tư (Kasavana &amp; Smith Matrix):</strong>
                 Đánh giá từng món ăn <em>i</em> trên 2 trục: <strong>Độ phổ biến</strong> (Số đĩa bán <em>Q<sub>i</sub></em> so với ngưỡng trung bình <em>Q<sub>avg</sub></em>) và <strong>Lãi gộp đóng góp đơn vị</strong> (<em>CM<sub>i</sub> = Giá bán<sub>i</sub> − Giá vốn<sub>i</sub></em> so với ngưỡng trung bình <em>CM<sub>avg</sub></em>):
-                <strong>[1] STAR</strong> (<em>Q<sub>i</sub> ≥ Q<sub>avg</sub>, CM<sub>i</sub> ≥ CM<sub>avg</sub></em>: Món chủ lực sinh lời cao, tăng Safety Stock +15%);
+                <strong>[1] STAR</strong> (<em>Q<sub>i</sub> ≥ Q<sub>avg</sub>, CM<sub>i</sub> ≥ CM<sub>avg</sub></em>: Món chủ lực sinh lời cao, không để đứt hàng);
                 <strong>[2] PLOWHORSE</strong> (<em>Q<sub>i</sub> ≥ Q<sub>avg</sub>, CM<sub>i</sub> &lt; CM<sub>avg</sub></em>: Hút khách nhưng lãi mỏng, kiểm soát hao hụt cắt thái);
                 <strong>[3] PUZZLE</strong> (<em>Q<sub>i</sub> &lt; Q<sub>avg</sub>, CM<sub>i</sub> ≥ CM<sub>avg</sub></em>: Lãi rất cao nhưng ít gọi, đẩy mạnh Upsell);
                 <strong>[4] DOG</strong> (<em>Q<sub>i</sub> &lt; Q<sub>avg</sub>, CM<sub>i</sub> &lt; CM<sub>avg</sub></em>: Bán chậm lãi thấp, giảm lượng rã đông ca sáng).
             </li>
-            <li><strong>Thuật toán AI Tự học &amp; Hiệu chỉnh Định mức BOM bằng San bằng mũ (Exponential Smoothing, α = 0.30):</strong>
-                Từ lượng thực tế sử dụng <em>Q<sub>manual</sub></em> trên <em>P<sub>final</sub></em> khách, định mức thực tế quan sát được là <em>r<sub>obs</sub> = Q<sub>manual</sub> / P<sub>final</sub></em>. Hệ thống cập nhật định mức mới <em>r<sub>new</sub></em> theo bộ lọc thông thấp San bằng mũ với hệ số học <strong>α = 0.30</strong> để vừa thích nghi xu hướng tiêu dùng mới vừa lọc nhiễu bất thường:
-                <div class="formula-box">
-                    r<sub>new</sub> = (1 − α) × r<sub>old</sub> + α × r<sub>obs</sub> = 0.70 × r<sub>old</sub> + 0.30 × (Q<sub>manual</sub> / P<sub>final</sub>)
-                </div>
+            <li><strong>Hiệu chỉnh định mức bằng san bằng mũ (α = 0,30):</strong>
+                <div class="formula-box">r<sub>mới</sub> = 0,70 × r<sub>cũ</sub> + 0,30 × r<sub>qs</sub>, &nbsp; r<sub>qs</sub> = Σ lượng dùng thật / Σ khách thực tế</div>
+                Mỗi ngày của mỗi chi nhánh chỉ dùng một lần, tối thiểu 7 mẫu, mỗi lần đổi tối đa ±10%.
             </li>
         </ol>
 
-        <h3>4.3. Hình Ảnh Minh Họa Phần 4 (Ma Trận Thực Đơn Kasavana &amp; Smith &amp; Biểu Đồ AI Tự Học BOM)</h3>
+        <h3>4.3. Hình Ảnh Minh Họa Phần 4 (Ma Trận Thực Đơn &amp; Hiệu Chỉnh Định Mức)</h3>
         <div class="figure-box">
-            <img src="figures/fig4_erp_ui_menu_matrix.png" alt="Hình 4: Ma trận thực đơn Kasavana & Smith và AI Tự học BOM">
-            <div class="figure-caption">Hình 4.1: (A) Biểu đồ phân tán Ma trận thực đơn Kasavana &amp; Smith 4 góc phần tư và (B) Kết quả hiệu chỉnh định mức BOM bằng San bằng mũ (α = 0.30).</div>
+            <img src="figures/fig4_menu_calibration.png" alt="Hình 4: Ma trận thực đơn và hiệu chỉnh định mức">
+            <div class="figure-caption">Hình 4.1: (A) Ma trận thực đơn 15 món, bộ mô phỏng tháng 9; (B) Hiệu chỉnh định mức trên dữ liệu mô phỏng tháng 12.</div>
         </div>
 
         <table class="sign-table">

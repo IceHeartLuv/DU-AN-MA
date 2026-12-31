@@ -19,12 +19,15 @@ print("=== KHỞI CHẠY HỆ THỐNG QUẢN TRỊ KHO ĐA CHI NHÁNH (1 CK + 4 
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.abspath(os.path.join(BASE_DIR, '..', 'data'))
-EXCEL_PATH = os.path.join(DATA_DIR, "He_Thong_Toi_Uu_Kho_Nha_Hang_KBBQ.xlsx")
+# Không ghi vào data/: đó là dữ liệu gốc. Kết quả ở đây là số ngẫu nhiên, chỉ để minh họa.
+RESULT_DIR = os.path.abspath(os.path.join(BASE_DIR, '..', 'docs', 'results'))
+os.makedirs(RESULT_DIR, exist_ok=True)
+EXCEL_PATH = os.path.join(RESULT_DIR, 'mo_phong_chuoi_1_ngay.xlsx')
 
 # 1. CẤU HÌNH MẠNG LƯỚI CHUỖI NHÀ HÀNG
 NETWORK_NODES = {
     'CK': {'name': 'Kho Bếp Trung Tâm (Central Commissary)', 'type': 'Hub'},
-    'CN1': {'name': 'K-BBQ Chi nhánh 1 (Quận 1 / Trung tâm)', 'type': 'Outlet', 'tables': 24},
+    'CN1': {'name': 'K-BBQ Chi nhánh 1 (Hoàn Kiếm / Trung tâm)', 'type': 'Outlet', 'tables': 24},
     'CN2': {'name': 'K-BBQ Chi nhánh 2 (Cầu Giấy / Phố ẩm thực)', 'type': 'Outlet', 'tables': 24},
     'CN3': {'name': 'K-BBQ Chi nhánh 3 (Đống Đa / Khu văn phòng)', 'type': 'Outlet', 'tables': 24},
     'CN4': {'name': 'K-BBQ Chi nhánh 4 (Hà Đông / Khu dân cư)', 'type': 'Outlet', 'tables': 24}
@@ -243,7 +246,7 @@ def generate_inter_store_transfer_note(date_str):
             'Transfer_ID': f"IST-{date_str.replace('-','')}-001",
             'Transfer_Date': date_str,
             'Transfer_Time': '19:35',
-            'Lender_Outlet': 'CN1 (Quận 1 / Trung tâm)',
+            'Lender_Outlet': 'CN1 (Hoàn Kiếm / Trung tâm)',
             'Borrower_Outlet': 'CN2 (Cầu Giấy / Phố ẩm thực)',
             'Urgency_Level': '🔴 Khẩn cấp (Nguy cơ Out-of-Stock ca tối)',
             'Item_ID': 'NVL-BO-01',
@@ -317,7 +320,7 @@ def generate_ck_production_summary(df_orders):
     return ck_summary
 
 # ==============================================================================
-# CHẠY VÀ GHI ĐÈ VÀO FILE EXCEL CHÍNH THỨC
+# CHẠY VÀ GHI KẾT QUẢ MINH HỌA
 # ==============================================================================
 current_date_str = '2026-10-21'
 
@@ -335,7 +338,7 @@ print(f"-> Bảng tổng hợp sản xuất Bếp Trung Tâm: {len(df_ck_prod)} 
 
 # 2. Cập nhật vào File Excel
 print(f"\n-> Đang ghi dữ liệu vào file Excel: {EXCEL_PATH}...")
-with pd.ExcelWriter(EXCEL_PATH, engine='openpyxl', mode='a', if_sheet_exists='replace') as writer:
+with pd.ExcelWriter(EXCEL_PATH, engine='openpyxl') as writer:
     df_eod.to_excel(writer, sheet_name='Kiem_Ke_Cuoi_Ngay_EOD_4CN', index=False)
     df_orders.to_excel(writer, sheet_name='Don_Hang_Gui_Bep_Trung_Tam', index=False)
     df_transfers.to_excel(writer, sheet_name='Phieu_Vay_Muon_Noi_Bo_IST', index=False)
