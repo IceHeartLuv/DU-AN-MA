@@ -1,213 +1,230 @@
 # -*- coding: utf-8 -*-
-import os
-import sys
-import re
-import json
-import socket
+"""Máy chủ web và API cho chuỗi K-BBQ."""
 import ctypes
+import json
+import os
+import re
+import sqlite3
+import socket
+import sys
 import threading
-from urllib.parse import urlparse, parse_qs
-from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+import traceback
+from http.cookies import SimpleCookie
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
+
+SERVER_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, SERVER_DIR)
+import auth  # noqa: E402
+import database  # noqa: E402
+import forecast_core  # noqa: E402
+import service  # noqa: E402
+from errors import ApiError  # noqa: E402
+
+DOC_ROOT = os.path.join(database.ROOT_DIR, 'frontend')
+MAX_BODY = 256 * 1024
+COOKIE = 'kbbq_session'
+PORTS = [8080, 8000, 8001, 8002, 8003, 8004]
+CSP = ("default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; "
+       "img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
 
 
 def disable_windows_quickedit():
-    """Tắt chế độ QuickEdit của cửa sổ CMD trên Windows để khi người dùng click chuột vào màn hình đen copy link thì Server KHÔNG bị treo (Pause)."""
-    if os.name == 'nt':
-        try:
-            kernel32 = ctypes.windll.kernel32
-            stdin_handle = kernel32.GetStdHandle(-10)  # STD_INPUT_HANDLE
-            mode = ctypes.c_uint32()
-            if kernel32.GetConsoleMode(stdin_handle, ctypes.byref(mode)):
-                ENABLE_QUICK_EDIT_MODE = 0x0040
-                ENABLE_EXTENDED_FLAGS = 0x0080
-                new_mode = (mode.value & ~ENABLE_QUICK_EDIT_MODE) | ENABLE_EXTENDED_FLAGS
-                kernel32.SetConsoleMode(stdin_handle, new_mode)
-        except Exception:
-            pass
-
-try:
-    sys.stdout.reconfigure(encoding='utf-8')
-    sys.stderr.reconfigure(encoding='utf-8')
-except Exception:
-    pass
-
-SERVER_DIR = os.path.dirname(os.path.abspath(__file__))
-if SERVER_DIR not in sys.path:
-    sys.path.insert(0, SERVER_DIR)
-
-import database
-
-DOC_ROOT = os.path.abspath(os.path.join(SERVER_DIR, '..', 'frontend'))
+    """Tắt QuickEdit để việc bấm chuột vào cửa sổ CMD không làm máy chủ tạm dừng."""
+    if os.name != 'nt':
+        return
+    try:
+        k = ctypes.windll.kernel32
+        h = k.GetStdHandle(-10)
+        mode = ctypes.c_uint32()
+        if k.GetConsoleMode(h, ctypes.byref(mode)):
+            k.SetConsoleMode(h, (mode.value & ~0x0040) | 0x0080)
+    except Exception:
+        pass
 
 
-class ChainRequestHandler(SimpleHTTPRequestHandler):
-    def __init__(self, *args, default_branch=None, **kwargs):
-        self.default_branch = default_branch
+def _reject_constant(name):
+    raise ValueError(f'{name} không hợp lệ')
+
+
+class Handler(SimpleHTTPRequestHandler):
+    server_version = 'KBBQ'
+    sys_version = ''
+    timeout = 30
+    params = None
+
+    def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=DOC_ROOT, **kwargs)
 
+    def log_message(self, fmt, *args):
+        if args and str(args[1:2]) >= "('4":
+            super().log_message(fmt, *args)
+
     def end_headers(self):
-        self.send_header('Cache-Control', 'no-cache, no-store, must-revalidate')
-        self.send_header('Pragma', 'no-cache')
-        self.send_header('Expires', '0')
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        self.send_header('Content-Security-Policy', CSP)
+        self.send_header('Referrer-Policy', 'same-origin')
         super().end_headers()
 
-    def _send_json(self, data, status=200):
+    def list_directory(self, path):
+        self.send_error(404)
+
+    def _json(self, data, status=200, cookie=None):
         body = json.dumps(data, ensure_ascii=False).encode('utf-8')
         self.send_response(status)
         self.send_header('Content-Type', 'application/json; charset=utf-8')
-        self.send_header('Cache-Control', 'no-cache, no-store, must-revalidate')
-        self.send_header('Access-Control-Allow-Origin', '*')
-        self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
-        self.send_header('Access-Control-Allow-Headers', 'Content-Type')
         self.send_header('Content-Length', str(len(body)))
+        if cookie is not None:
+            age = auth.SESSION_SECONDS if cookie else 0
+            self.send_header('Set-Cookie', f'{COOKIE}={cookie}; Path=/; HttpOnly; SameSite=Strict; Max-Age={age}')
         self.end_headers()
         self.wfile.write(body)
 
-    def do_OPTIONS(self):
-        self.send_response(200)
-        self.send_header('Access-Control-Allow-Origin', '*')
-        self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
-        self.send_header('Access-Control-Allow-Headers', 'Content-Type')
-        self.end_headers()
+    def _token(self):
+        try:
+            c = SimpleCookie(self.headers.get('Cookie', ''))
+        except Exception:
+            return None
+        return c[COOKIE].value if COOKIE in c else None
+
+    def _body(self):
+        if self.headers.get_content_type() != 'application/json':
+            raise ApiError(415, 'Cần gửi JSON.')
+        # Trình duyệt luôn gửi Origin với POST; trang khác nguồn không được dùng phiên đăng nhập này.
+        origin = self.headers.get('Origin')
+        if origin and urlparse(origin).netloc != self.headers.get('Host'):
+            raise ApiError(403, 'Yêu cầu đến từ trang khác.')
+        try:
+            length = int(self.headers.get('Content-Length', ''))
+        except ValueError:
+            raise ApiError(411, 'Thiếu độ dài nội dung.')
+        if not 0 < length <= MAX_BODY:
+            self.close_connection = True
+            raise ApiError(413, 'Nội dung quá lớn hoặc rỗng.')
+        try:
+            data = json.loads(self.rfile.read(length).decode('utf-8'), parse_constant=_reject_constant)
+        except (ValueError, RecursionError):
+            raise ApiError(400, 'JSON không hợp lệ.')
+        if not isinstance(data, dict):
+            raise ApiError(400, 'JSON phải là một đối tượng.')
+        return data
+
+    def _api(self, action):
+        conn = None
+        try:
+            conn = database.connect()
+            self._json(*action(conn))
+        except ApiError as e:
+            self._json(e.body, e.status)
+        except sqlite3.OperationalError:
+            traceback.print_exc()
+            self._json({'ok': False, 'error': 'CSDL đang bận, vui lòng thử lại.'}, 503)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        except Exception:
+            traceback.print_exc()
+            self._json({'ok': False, 'error': 'Lỗi máy chủ.'}, 500)
+        finally:
+            if conn:
+                conn.close()
+
+    def _user(self, conn):
+        user = auth.user_from_token(conn, self._token())
+        if not user:
+            raise ApiError(401, 'Cần đăng nhập.')
+        return user
 
     def do_GET(self):
-        parsed = urlparse(self.path)
-        clean_path = parsed.path.rstrip('/')
-
-        # 1. REST API: GET /api/state?date=YYYY-MM-DD
-        if clean_path == '/api/state':
-            qs = parse_qs(parsed.query)
-            plan_date = qs.get('date', ['2026-10-29'])[0]
-            try:
-                res = database.get_full_state(plan_date)
-                self._send_json(res, 200)
-            except Exception as e:
-                self._send_json({"ok": False, "error": str(e)}, 500)
-            return
-
-        # 2. Định tuyến đường dẫn chi nhánh: /0, /1, /2, /3, /4 hoặc /
-        match = re.match(r'^/([0-4])$', clean_path)
-        if match or clean_path == '' or clean_path == '/':
-            index_file = os.path.join(DOC_ROOT, 'index.html')
-            if os.path.exists(index_file):
-                self.send_response(200)
-                self.send_header('Content-Type', 'text/html; charset=utf-8')
-                self.send_header('Cache-Control', 'no-cache, no-store, must-revalidate')
-                with open(index_file, 'rb') as f:
-                    content = f.read()
-                self.send_header('Content-Length', str(len(content)))
-                self.end_headers()
-                self.wfile.write(content)
-                return
-
+        url = urlparse(self.path)
+        path = url.path.rstrip('/')
+        if path == '/api/bootstrap':
+            return self._api(lambda c: ({'ok': True, 'user': self._user(c), 'params': self.params, 'catalog': service.catalog(c)},))
+        if path == '/api/state':
+            day = parse_qs(url.query).get('date', [None])[0]
+            return self._api(lambda c: (service.get_state(c, self._user(c), self.params, day),))
+        if path == '/api/calibration':
+            return self._api(self._calibration)
+        if path.startswith('/api/'):
+            return self._json({'ok': False, 'error': 'Không có API này.'}, 404)
+        if path == '' or re.fullmatch(r'/[0-4]', path):
+            self.path = '/index.html'
         return super().do_GET()
 
+    def _calibration(self, conn):
+        self._user(conn)
+        rows = service.calibration_proposals(conn, self.params)
+        return ({'ok': True, 'items': [{k: v for k, v in r.items() if k != '_samples'} for r in rows]},)
+
     def do_POST(self):
-        parsed = urlparse(self.path)
-        clean_path = parsed.path.rstrip('/')
+        path = urlparse(self.path).path.rstrip('/')
+        if path == '/api/login':
+            return self._api(self._login)
+        if path == '/api/logout':
+            return self._api(self._logout)
+        if path == '/api/op':
+            return self._api(lambda c: (service.run_op(c, self._user(c), self.params, self._body()),))
+        self.close_connection = True
+        self._json({'ok': False, 'error': 'Không có API này.'}, 404)
 
-        content_length = int(self.headers.get('Content-Length', 0))
-        raw_body = self.rfile.read(content_length).decode('utf-8') if content_length > 0 else '{}'
-        try:
-            payload = json.loads(raw_body)
-        except Exception:
-            payload = {}
+    def _login(self, conn):
+        b = self._body()
+        if not isinstance(b.get('username'), str) or not isinstance(b.get('password'), str) or len(b['password']) > 200:
+            raise ApiError(400, 'Thiếu tên tài khoản hoặc mật khẩu.')
+        token, user = auth.login(conn, b['username'], b['password'], self.client_address[0])
+        return {'ok': True, 'user': user}, 200, token
 
-        try:
-            if clean_path == '/api/override':
-                res = database.save_override_action(payload)
-                self._send_json(res, 200)
-            elif clean_path == '/api/ck-order':
-                res = database.save_ck_order_action(payload)
-                self._send_json(res, 200)
-            elif clean_path == '/api/ist':
-                res = database.save_ist_action(payload)
-                self._send_json(res, 200)
-            elif clean_path == '/api/eod':
-                res = database.save_eod_action(payload)
-                self._send_json(res, 200)
-            elif clean_path == '/api/calibrate-bom':
-                res = database.save_bom_calibration_action(payload)
-                self._send_json(res, 200)
-            else:
-                self._send_json({"ok": False, "error": "Unknown API endpoint"}, 404)
-        except Exception as e:
-            self._send_json({"ok": False, "error": str(e)}, 500)
+    def _logout(self, conn):
+        self._body()
+        auth.logout(conn, self._token())
+        return {'ok': True}, 200, ''
 
 
-def make_handler(branch_num):
-    def handler(*args, **kwargs):
-        return ChainRequestHandler(*args, default_branch=branch_num, **kwargs)
-    return handler
-
-
-class ReusableThreadingHTTPServer(ThreadingHTTPServer):
+class Server(ThreadingHTTPServer):
     allow_reuse_address = False
     daemon_threads = True
 
 
-class ReusableThreadingHTTPServerV6(ThreadingHTTPServer):
+class ServerV6(Server):
     address_family = socket.AF_INET6
-    allow_reuse_address = False
-    daemon_threads = True
 
 
-def start_server(port, branch_num=None):
+def serve(port):
+    """Mở một cổng. Cổng bận thì báo, không đụng tới chương trình đang dùng nó."""
     try:
-        handler_cls = make_handler(branch_num)
-        server = ReusableThreadingHTTPServer(('0.0.0.0', port), handler_cls)
-        # Mở đồng thời kênh IPv6 (::1) để trình duyệt Edge/Chrome gọi localhost không bị trễ
-        try:
-            server_v6 = ReusableThreadingHTTPServerV6(('::1', port), handler_cls)
-            t_v6 = threading.Thread(target=server_v6.serve_forever, daemon=True)
-            t_v6.start()
-        except Exception:
-            pass
-        print(f"[ONLINE] Server listening on http://localhost:{port}/ and http://127.0.0.1:{port}/ (Branch: {branch_num if branch_num is not None else 'Dynamic /n'})")
-        server.serve_forever()
-    except Exception as e:
-        print(f"[WARNING] Could not bind port {port}: {e}")
+        server = Server(('0.0.0.0', port), Handler)
+    except OSError as e:
+        print(f'[CỔNG BẬN] {port}: {e.strerror}. Bỏ qua cổng này.')
+        return None
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        threading.Thread(target=ServerV6(('::1', port), Handler).serve_forever, daemon=True).start()
+    except OSError:
+        pass
+    print(f'[ĐANG CHẠY] http://localhost:{port}/')
+    return server
+
+
+def main():
+    for s in (sys.stdout, sys.stderr):
+        s.reconfigure(encoding='utf-8')
+    disable_windows_quickedit()
+    database.init_db()
+    Handler.params = forecast_core.load_params()
+    conn = database.connect()
+    if not conn.execute('SELECT 1 FROM tbl_users WHERE active = 1').fetchone():
+        print('\n[CHƯA CÓ TÀI KHOẢN] Tạo tài khoản quản lý trước khi đăng nhập:\n'
+              '  python server/manage_users.py add beptruong --name "Bếp trưởng" --station STATION_CHEF --outlet ALL\n')
+    conn.close()
+    ports = [int(p) for p in os.environ.get('KBBQ_PORTS', '').split(',') if p] or PORTS
+    if not [s for s in map(serve, ports) if s]:
+        sys.exit('Không mở được cổng nào.')
+    print('Nhấn Ctrl+C để dừng.')
+    try:
+        threading.Event().wait()
+    except KeyboardInterrupt:
+        print('Đã dừng.')
 
 
 if __name__ == '__main__':
-    disable_windows_quickedit()
-    print("[INIT] Initializing SQLite Enterprise Database (data/kbbq_erp.db)...")
-    database.init_db()
-    print("[INIT] SQLite Database initialized & Master Catalog seeded successfully!")
-
-    ports_to_run = [
-        (80, None),      # Standard HTTP: http://PRJ1restaurant/0, /1, /2, /3, /4
-        (8080, None),    # Dev port: http://PRJ1restaurant:8080/0, /1, /2, /3, /4
-        (8000, 0),       # Bep Trung Tam: http://PRJ1restaurant:8000/
-        (8001, 1),       # Nha Hang 1: http://PRJ1restaurant:8001/
-        (8002, 2),       # Nha Hang 2: http://PRJ1restaurant:8002/
-        (8003, 3),       # Nha Hang 3: http://PRJ1restaurant:8003/
-        (8004, 4),       # Nha Hang 4: http://PRJ1restaurant:8004/
-        (2, 2),          # Port 2 directly
-        (3, 3),          # Port 3 directly
-        (4, 4),          # Port 4 directly
-    ]
-
-    threads = []
-    for port, branch in ports_to_run:
-        t = threading.Thread(target=start_server, args=(port, branch), daemon=True)
-        t.start()
-        threads.append(t)
-
-    print("\n=======================================================")
-    print(" K-BBQ PRIME CHAIN SERVER + SQLITE API RUNNING!")
-    print(" Database: data/kbbq_erp.db (9 Tables Active)")
-    print(" Truy cap ngay bằng LOCALHOST (Khong can cau hinh hosts):")
-    print("  - Toan chuoi (Port 8080): http://localhost:8080/")
-    print("  - Bep Trung Tam (Port 8000): http://localhost:8000/ (hoac http://localhost:8080/0)")
-    print("  - Nha Hang 1 (Port 8001):    http://localhost:8001/ (hoac http://localhost:8080/1)")
-    print("  - Nha Hang 2 (Port 8002):    http://localhost:8002/ (hoac http://localhost:8080/2)")
-    print("  - Nha Hang 3 (Port 8003):    http://localhost:8003/ (hoac http://localhost:8080/3)")
-    print("  - Nha Hang 4 (Port 8004):    http://localhost:8004/ (hoac http://localhost:8080/4)")
-    print("=======================================================\n")
-
-    try:
-        for t in threads:
-            t.join()
-    except KeyboardInterrupt:
-        print("Server shutting down.")
+    main()

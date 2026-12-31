@@ -1,0 +1,81 @@
+# -*- coding: utf-8 -*-
+import http.client
+import json
+import uuid
+
+import pytest
+
+
+def call(port, method, path, body=None, cookie=None, headers=None):
+    c = http.client.HTTPConnection('127.0.0.1', port, timeout=10)
+    h = {'Content-Type': 'application/json', **(headers or {})}
+    if cookie:
+        h['Cookie'] = cookie
+    raw = body if isinstance(body, (bytes, type(None))) else json.dumps(body).encode()
+    c.request(method, path, raw, h)
+    r = c.getresponse()
+    data = r.read()
+    c.close()
+    try:
+        data = json.loads(data)
+    except ValueError:
+        pass
+    return r.status, data, r.headers
+
+
+@pytest.fixture
+def login(server):
+    def go(name):
+        s, _, h = call(server, 'POST', '/api/login', {'username': name, 'password': 'test-' + name})
+        assert s == 200
+        assert 'HttpOnly' in h['Set-Cookie'] and 'SameSite=Strict' in h['Set-Cookie']
+        return h['Set-Cookie'].split(';')[0]
+    return go
+
+
+def op(**kw):
+    return {'opId': str(uuid.uuid4()), 'date': '2026-12-01', 'outletId': 'CN1', 'type': 'count.set', 'sku': 'NVL-BO-01', 'qty': 3, **kw}
+
+
+def test_chua_dang_nhap_khong_doc_ghi_duoc(server):
+    assert call(server, 'GET', '/api/state?date=2026-12-01')[0] == 401
+    assert call(server, 'GET', '/api/bootstrap')[0] == 401
+    assert call(server, 'POST', '/api/op', op())[0] == 401
+
+
+def test_ghi_va_doc_lai(server, login):
+    k = login('thit1')
+    assert call(server, 'POST', '/api/op', op(), k)[:2] == (200, {'ok': True, 'version': 1})
+    s, d, h = call(server, 'GET', '/api/state?date=2026-12-01', cookie=k)
+    assert d['outlets']['CN1']['stock']['NVL-BO-01']['count'] == 3 and list(d['outlets']) == ['CN1']
+    assert 'Access-Control-Allow-Origin' not in h
+    assert call(server, 'POST', '/api/logout', {}, k)[0] == 200
+    assert call(server, 'GET', '/api/bootstrap', cookie=k)[0] == 401
+
+
+@pytest.mark.parametrize('body, status', [(b'{hong', 400), (b'[1]', 400), (b'', 413), (b'{"type":"x"}', 400), (b'\xff\xfe', 400),
+                                          (b'[' * 5000, 400), (b' ' * 300_000, 413)])
+def test_json_hong(server, login, body, status):
+    assert call(server, 'POST', '/api/op', body, login('chef'))[0] == status
+
+
+def test_nan_trong_json(server, login):
+    raw = json.dumps(op(qty=float('nan'))).encode()
+    assert call(server, 'POST', '/api/op', raw, login('chef'))[0] == 400
+
+
+def test_trang_khac_khong_dung_duoc_phien(server, login):
+    assert call(server, 'POST', '/api/op', op(), login('chef'), {'Origin': 'http://evil.example'})[0] == 403
+
+
+def test_sai_mat_khau_nhieu_lan_bi_khoa(server):
+    for _ in range(5):
+        assert call(server, 'POST', '/api/login', {'username': 'chef', 'password': 'sai'})[0] == 401
+    assert call(server, 'POST', '/api/login', {'username': 'chef', 'password': 'test-chef'})[0] == 429
+
+
+def test_khong_lay_duoc_file_ngoai_frontend(server):
+    for p in ('/../data/kbbq_erp.db', '/..%2fserver/auth.py', '/%2e%2e/config/params.json'):
+        assert call(server, 'GET', p)[0] == 404
+    s, body, h = call(server, 'GET', '/1/')
+    assert s == 200 and "default-src 'self'" in h['Content-Security-Policy']
